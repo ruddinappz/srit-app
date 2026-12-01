@@ -659,7 +659,7 @@ a{text-decoration:none}
    ========================================================================= */
 window.SRIT = window.SRIT || {};
 /* V1.9.93 — versi & tanggal rilis paket ini (tampilan). WAJIB sama dengan APP_INFO_ di Config.gs dan nama cache di srit-app/sw.js; build.py memeriksanya. */
-SRIT.VERSION = { v: '2.0.8', tgl: '2026-12-01' };
+SRIT.VERSION = { v: '2.0.9', tgl: '2026-12-01' };
 const $=(s,r=document)=>r.querySelector(s);
 const $$=(s,r=document)=>[...r.querySelectorAll(s)];
 
@@ -13342,7 +13342,7 @@ const F={
       $$('#pfBody [data-id]').forEach(d=>d.onclick=()=>{this.st.anakId=d.dataset.id;$('#pfQ').value=(this._anak()||{}).NAMA||'';this.load();});return;}
     const ta=+this.st.ta,key=a.ID+'|'+ta;
     if(!this.cache[key]){
-      body.innerHTML='<div class="skeleton" style="height:360px"></div>';
+      body.innerHTML='<div class="skeleton" style="height:360px"></div><div class="text-muted-2 mt-2 text-center" style="font-size:12px"><span class="spinner-border spinner-border-sm me-1"></span>Memuat rekap absensi tahun ajaran… pembukaan pertama setelah absensi berubah bisa lebih lama, berikutnya cepat.</div>';
       try{this.cache[key]=await SRIT.Server.call('apiProfilAbsen',a.ID,ta+'-07-01',(ta+1)+'-06-30');}
       catch(e){if(SRIT.currentFeature==='profiling'&&$('#pfBody'))$('#pfBody').innerHTML='<div class="empty-state"><i class="bi bi-exclamation-triangle d-block text-danger"></i>'+esc(e.message||'Gagal memuat absensi')+' <button class="btn btn-sm btn-outline-primary ms-2" id="pfRetry">Coba lagi</button></div>';
         const b=$('#pfRetry');if(b)b.onclick=()=>this.load();return;}
