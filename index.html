@@ -659,7 +659,7 @@ a{text-decoration:none}
    ========================================================================= */
 window.SRIT = window.SRIT || {};
 /* V1.9.93 — versi & tanggal rilis paket ini (tampilan). WAJIB sama dengan APP_INFO_ di Config.gs dan nama cache di srit-app/sw.js; build.py memeriksanya. */
-SRIT.VERSION = { v: '2.0.10', tgl: '2026-12-01' };
+SRIT.VERSION = { v: '2.0.11', tgl: '2026-12-01' };
 const $=(s,r=document)=>r.querySelector(s);
 const $$=(s,r=document)=>[...r.querySelectorAll(s)];
 
@@ -15093,8 +15093,12 @@ SRIT.anakKoord=(id,namaCadangan)=>{
   const kelas=String(a.KELAS||'').trim();
   const kel=R.getById('KELOMPOK_ASUH',a.KELOMPOK)||{},kmr=R.getById('KAMAR',a.KAMAR)||{};
   const waliAsuh=String((R.getById('WALI_ASUH',SRIT.Asuh.waliAnak(a))||R.getById('WALI_ASUH',kel.WALI_ASUH)||{}).NAME||'').trim();
-  let was=SRIT.Store.read('WALI_ASRAMA').filter(w=>w.STATUS!=='NONAKTIF'&&a.ASRAMA&&w.ASRAMA===a.ASRAMA);
-  const jj=String(a.JENJANG||'').toUpperCase();   // wali asrama bersifat umum: tidak dipersempit menurut jenjang
+  // V2.0.11: wali asrama dipilih menurut ASRAMA *dan* JENJANG anak (bukan seluruh wali asrama di asrama itu). Jenjang wali boleh lebih dari satu (dipisah koma/garis miring).
+  // Bila tidak ada yang jenjangnya cocok, dipakai wali asrama di asrama itu yang jenjangnya belum diisi (umum); bila tidak ada pula, tampil "-".
+  const jj=String(a.JENJANG||'').toUpperCase(),jset=s=>String(s||'').toUpperCase().split(/[\s,;\/|]+/).filter(Boolean);
+  const semua=SRIT.Store.read('WALI_ASRAMA').filter(w=>w.STATUS!=='NONAKTIF'&&a.ASRAMA&&w.ASRAMA===a.ASRAMA);
+  let was=jj?semua.filter(w=>jset(w.JENJANG).indexOf(jj)>=0):[];
+  if(!was.length)was=semua.filter(w=>!jset(w.JENJANG).length);
   const waliAsrama=was.map(w=>String(w.NAME||'').trim()).filter(Boolean).join(' / ');
   const k={nama,kelas,jenjang:jj,kamar:String(kmr.NAME||'').trim(),waliAsuh,waliAsrama};
   k.tag=nama+(kelas?' (Kelas '+kelas+')':'');
