@@ -659,7 +659,7 @@ a{text-decoration:none}
    ========================================================================= */
 window.SRIT = window.SRIT || {};
 /* V1.9.93 — versi & tanggal rilis paket ini (tampilan). WAJIB sama dengan APP_INFO_ di Config.gs dan nama cache di srit-app/sw.js; build.py memeriksanya. */
-SRIT.VERSION = { v: '2.0.9', tgl: '2026-12-01' };
+SRIT.VERSION = { v: '2.0.10', tgl: '2026-12-01' };
 const $=(s,r=document)=>r.querySelector(s);
 const $$=(s,r=document)=>[...r.querySelectorAll(s)];
 
@@ -757,6 +757,8 @@ SRIT.Store={
   read(t){const s=this._s[t];if(!s)return[];try{return JSON.parse(s)||[]}catch(e){return[]}},
   readObj(t){const s=this._s[t];if(!s)return{};try{return JSON.parse(s)||{}}catch(e){return{}}},
   write(t,d){const old=this._s[t];const nw=JSON.stringify(d);if(old===nw)return;this._s[t]=nw;SRIT.Sync.pushDiff(t,old,nw);},
+  /** Ubah salinan lokal TANPA mengantre ke server (pemanggil mengantre operasi sendiri, mis. izin peran 'RP'). */
+  writeLocal(t,d){this._s[t]=JSON.stringify(d);},
   writeObj(t,d){const old=this._s[t];const nw=JSON.stringify(d);if(old===nw)return;this._s[t]=nw;SRIT.Sync.pushObj(t,d);},
   _commit(t,d,ops){this._s[t]=JSON.stringify(d);ops.forEach(o=>SRIT.Sync.enqueue(Object.assign({t},o)));},
   _set(t,v){this._s[t]=JSON.stringify(v);},                // dari server: tanpa antrean
@@ -4472,7 +4474,7 @@ SRIT.Features.role={
     const acts=['VIEW','CREATE','UPDATE','DELETE','EXPORT','APPROVE','MANAGE'];
     const isSuper=role==='SUPER_ADMIN',edit=canManage&&!isSuper;
     const granted=new Set(rp.filter(x=>x.ROLE_ID===role).map(x=>x.PERMISSION_ID));
-    const rows=this._menuRows(perms);let html='',curSec=null,nOn=0,nAll=0;
+    const rows=this._menuRows(perms);let html='',curSec=null,nOn=0,nAll=0;const base=new Set();   // izin yang TERCENTANG saat matriks digambar = dasar perhitungan selisih saat Simpan (V2.0.10)
     // menu yang izinnya BELUM terdaftar di server (tabel PERMISSIONS tidak memuat modul itu): kotaknya tidak bisa dicentang
     const hilang=rows.filter(r=>!r.live&&r.mod&&!have.has(r.mod+':VIEW')&&r.sec!=='LAINNYA').map(r=>r.t);
     rows.forEach(r=>{
@@ -4482,13 +4484,14 @@ SRIT.Features.role={
       acts.forEach(a=>{
         const pid=r.mod+':'+a;
         if(!have.has(pid)){cells+='<td class="text-center text-muted-2">–</td>';return;}
-        const on=isSuper||granted.has(pid);nAll++;if(on)nOn++;rowIds.push(pid);
+        const on=isSuper||granted.has(pid);nAll++;if(on)nOn++;rowIds.push(pid);if(on&&!isSuper)base.add(pid);
         cells+=edit?`<td class="text-center"><input type="checkbox" class="form-check-input rl-cb" data-pid="${pid}" data-row="${r.mod}" ${on?'checked':''}></td>`
           :`<td class="text-center"><i class="bi bi-${on?'check-circle-fill text-success':'dash-circle text-muted-2'}"></i></td>`;
       });
       const all=edit&&rowIds.length>1?`<td class="text-center"><input type="checkbox" class="form-check-input rl-all" data-row="${r.mod}" title="Pilih semua aksi menu ini"></td>`:'<td></td>';
       html+=`<tr><td class="fw-semibold">${r.t}<div class="text-muted-2" style="font-size:10.5px;font-weight:400">${r.mod}</div></td>${cells}${all}</tr>`;
     });
+    this._base=base;
     $('#rlMatrix').innerHTML=`${hilang.length?`<div class="alert alert-danger py-2 mb-2" style="font-size:12px"><i class="bi bi-exclamation-triangle"></i> Izin untuk menu <b>${hilang.join(', ')}</b> belum terdaftar di server, sehingga kotaknya berupa “–” dan tidak bisa dicentang. Penyebab umum: Apps Script belum di-deploy versi terbaru. Lakukan <b>clasp push</b> lalu <b>Deploy → Kelola deployment → Edit → Versi baru</b>, kemudian login ulang.</div>`:''}<div class="text-muted-2 mb-2" style="font-size:12px">${nOn} dari ${nAll} izin aktif untuk peran ini · ${rows.filter(r=>!r.live).length} menu</div>
       <div class="table-responsive" style="max-height:68vh;overflow:auto"><table class="table table-sm table-srit mb-0"><thead><tr>
       <th style="position:sticky;top:0;z-index:2;background:var(--srit-card)">Menu</th>${acts.map(a=>`<th class="text-center" style="position:sticky;top:0;z-index:2;background:var(--srit-card)">${this.ACT[a]}</th>`).join('')}<th class="text-center" style="position:sticky;top:0;z-index:2;background:var(--srit-card)">Semua</th></tr></thead><tbody>${html}</tbody></table></div>
@@ -4504,10 +4507,18 @@ SRIT.Features.role={
   _save(){
     const role=$('#rlSel').value;
     if(role==='SUPER_ADMIN'){SRIT.Notify('SUPER_ADMIN tidak dapat diubah','warn');return;}
-    let rows=SRIT.Store.read('ROLE_PERMISSIONS').filter(x=>x.ROLE_ID!==role);
-    $$('.rl-cb').forEach(cb=>{if(cb.checked)rows.push({ROLE_ID:role,PERMISSION_ID:cb.dataset.pid});});
-    SRIT.Store.write('ROLE_PERMISSIONS',rows);
-    SRIT.Cache.invalidate('perm');SRIT.Audit.log('UPDATE','role',role);
+    // V2.0.10: kirim HANYA yang Anda ubah (centang baru / centang dicabut) untuk peran ini. Dulu seluruh matriks semua peran dikirim dari salinan lokal,
+    // sehingga salinan yang basi (admin lain baru mengubah, atau izin baru dari pembaruan aplikasi) menimpa dan "mereset" izin peran lain.
+    const base=this._base||new Set(),after=new Set();
+    $$('.rl-cb').forEach(cb=>{if(cb.checked)after.add(cb.dataset.pid);});
+    const grant=[...after].filter(p=>!base.has(p)),revoke=[...base].filter(p=>!after.has(p));
+    if(!grant.length&&!revoke.length){SRIT.Notify('Tidak ada perubahan untuk disimpan','info');return;}
+    const rows=SRIT.Store.read('ROLE_PERMISSIONS').filter(x=>!(x.ROLE_ID===role&&revoke.indexOf(x.PERMISSION_ID)>=0));
+    grant.forEach(p=>{if(!rows.some(x=>x.ROLE_ID===role&&x.PERMISSION_ID===p))rows.push({ROLE_ID:role,PERMISSION_ID:p});});
+    SRIT.Store.writeLocal('ROLE_PERMISSIONS',rows);
+    SRIT.Sync.enqueue({t:'ROLE_PERMISSIONS',op:'RP',role,grant,revoke});
+    this._base=after;
+    SRIT.Cache.invalidate('perm');SRIT.Audit.log('UPDATE','role',role,{},{tambah:grant.length,cabut:revoke.length});
     SRIT.Notify('Hak akses peran disimpan','ok');
     if(SRIT.Auth.user&&SRIT.Auth.user.ROLE===role)SRIT.renderNav();
   },
