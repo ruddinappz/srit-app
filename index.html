@@ -659,7 +659,7 @@ a{text-decoration:none}
    ========================================================================= */
 window.SRIT = window.SRIT || {};
 /* V1.9.93 — versi & tanggal rilis paket ini (tampilan). WAJIB sama dengan APP_INFO_ di Config.gs dan nama cache di srit-app/sw.js; build.py memeriksanya. */
-SRIT.VERSION = { v: '2.0.6', tgl: '2026-11-30' };
+SRIT.VERSION = { v: '2.0.8', tgl: '2026-12-01' };
 const $=(s,r=document)=>r.querySelector(s);
 const $$=(s,r=document)=>[...r.querySelectorAll(s)];
 
@@ -2555,6 +2555,7 @@ SRIT.Features.dashboard={
         <div><label class="form-label-sm">Tanggal</label><input type="date" class="form-control form-control-sm" id="dashDate" value="${d.iso}" max="${SRIT.Util.todayISO()}"></div>
         <div style="min-width:240px"><label class="form-label-sm">Kegiatan</label><select class="form-select form-select-sm" id="dashKeg"></select></div>
         ${!d.isToday?`<div><label class="form-label-sm d-block">&nbsp;</label><button class="btn btn-outline-secondary btn-sm" id="dashToday"><i class="bi bi-calendar-check"></i> Hari Ini</button></div>`:''}
+        ${SRIT.Auth.can('settings:UPDATE')?`<div><label class="form-label-sm d-block">&nbsp;</label><button class="btn btn-outline-primary btn-sm" id="dashSync" title="Muat ulang data dari spreadsheet DB MASTER (setelah edit manual)"><i class="bi bi-arrow-repeat"></i> Segarkan Data</button></div>`:''}
         <div class="flex-grow-1"></div>
         <div class="text-end"><div class="form-label-sm mb-0">${d.isToday?'<i class="bi bi-broadcast text-primary"></i> Kegiatan aktif':'<i class="bi bi-clock-history text-warning"></i> Data '+SRIT.Util.fmtDateShort(d.iso)}</div>
           <div style="font-size:13px"><b>${SRIT.Util.esc(d.curInfo.nama)}</b>${d.curInfo.jam?` <span class="text-muted-2">(${d.curInfo.jam})</span>`:''} · <span class="badge-soft st-HADIR">Hadir ${d.curInfo.pct}%</span></div></div>
@@ -2632,6 +2633,19 @@ SRIT.Features.dashboard={
     }
     const dt=$('#dashDate');if(dt)dt.onchange=()=>{this.date=dt.value;this.sesi=undefined;this.load();};
     const tb=$('#dashToday');if(tb)tb.onclick=()=>{this.date=SRIT.Util.todayISO();this.sesi=undefined;this.load();};
+    // V2.0.8: segarkan data setelah spreadsheet DB MASTER diedit manual (naikkan versi tabel di server, lalu tarik data baru ke browser ini)
+    const sb=$('#dashSync');if(sb)sb.onclick=async()=>{
+      if(SRIT.Sync.busy||(SRIT.Sync.q&&SRIT.Sync.q.length)){SRIT.Notify('Masih ada data yang sedang dikirim. Coba lagi beberapa detik.','warn');return;}
+      if(!confirm('Segarkan data dari spreadsheet DB MASTER?\n\nGunakan setelah Anda mengedit data langsung di spreadsheet. Seluruh pengguna akan memuat ulang data terbaru.'))return;
+      const lama=sb.innerHTML;sb.disabled=true;sb.innerHTML='<span class="spinner-border spinner-border-sm"></span> Menyegarkan...';
+      try{
+        await SRIT.Server.call('apiSegarkanData');
+        SRIT.Sync.lastPoll=0;const n=await SRIT.Sync.poll();
+        SRIT.Cache.invalidate('dash');
+        SRIT.Notify(n?'Data disegarkan ('+n+' tabel diperbarui)':'Data disegarkan','ok');
+        this.load();
+      }catch(e){SRIT.Notify((e&&e.message)||'Gagal menyegarkan data','err');sb.disabled=false;sb.innerHTML=lama;}
+    };
     // breakdown mengikuti tanggal + kegiatan terpilih
     this.renderBreakdown(d.iso,d.selectedSession||'',d);
   },
