@@ -16,7 +16,7 @@
 <script>
 /* SRIT — diagnostik pemuatan: bila halaman tampak putih/kosong, tampilkan PENYEBABNYA di layar (juga di HP tanpa konsol). */
 window.__srit=(function(){
-  var S={errs:[],booted:false,cur:'Index',parts:[],t0:Date.now(),server:null},EXPECT={"JS_Lib": ["SRITLib"], "Lib_Bootstrap": ["bootstrap"], "JS_Util": ["SRIT", "SRIT.Util"], "JS_Brand": ["SRIT.BrandAsset"], "JS_Data": ["SRIT.LS", "SRIT.Server", "SRIT.Store", "SRIT.Repo", "SRIT.Cache", "SRIT.Sync", "SRIT.Audit"], "JS_UI": ["SRIT.Notify", "SRIT.Loading", "SRIT.Modal", "SRIT.SS", "SRIT.Import"], "JS_Auth": ["SRIT.Auth"], "JS_Api": ["SRIT.Api"], "JS_Theme": ["SRIT.Theme", "SRIT.Brand"], "JS_Shell": ["SRIT.UI", "SRIT.MENU", "SRIT.Features"], "View_Shared": ["simpleFeature", "regFeature", "SRIT.anakKet", "SRIT.anakRefSearch", "SRIT.Place"], "JS_Router": ["SRIT.Router"], "View_LiveTV": ["SRIT.LiveTV"], "View_Dashboard": ["SRIT.Features.dashboard"], "View_Anak": ["SRIT.Features.anak"], "View_Absensi": ["SRIT.Features.absensi"], "View_AbsensiKamera": ["SRIT.Features.absensi._showCamError"], "View_Jadwal": ["SRIT.Features.jadwal"], "View_Kegiatan": ["SRIT.Features.kegiatan"], "View_JadwalPiket": ["SRIT.Features.jadwal-piket"], "View_Jabatan": ["SRIT.Features.jabatan"], "View_Role": ["SRIT.Features.role"], "View_Keasramaan": ["SRIT.Features.keasramaan", "SRIT.Features.ops-module"], "View_Sarpras": ["SRIT.Features.sarpras"], "View_Program": ["SRIT.Features.program"], "View_Izin": ["SRIT.Features.izin"], "View_IzinKeluar": ["SRIT.Features.izin-keluar"], "View_Tamu": ["SRIT.Features.tamu"], "View_TataTertib": ["SRIT.Features.tatatertib"], "View_Pelanggaran": ["SRIT.Features.pelanggaran"], "View_Pembinaan": ["SRIT.Features.pembinaan"], "View_Insiden": ["SRIT.Features.insiden"], "View_Inspeksi": ["SRIT.Features.inspeksi"], "View_Refleksi": ["SRIT.Features.refleksi"], "View_Penghuni": ["SRIT.Features.penghuni"], "View_Gamifikasi": ["SRIT.Features.gamifikasi"], "View_Peta": ["SRIT.Features.peta"], "View_Alert": ["SRIT.Features.alert-center"], "View_Audit": ["SRIT.Features.audit"]},CORE=["JS_Util", "JS_Data", "JS_UI", "JS_Auth", "JS_Api", "JS_Theme", "JS_Shell", "View_Shared", "JS_Router", "View_LiveTV"];
+  var S={errs:[],booted:false,cur:'Index',parts:[],t0:Date.now(),server:null},EXPECT={"JS_Lib": ["SRITLib"], "Lib_Bootstrap": ["bootstrap"], "JS_Util": ["SRIT", "SRIT.Util"], "JS_Brand": ["SRIT.BrandAsset"], "JS_Data": ["SRIT.LS", "SRIT.Server", "SRIT.Store", "SRIT.Repo", "SRIT.Cache", "SRIT.Sync", "SRIT.Audit"], "JS_UI": ["SRIT.Notify", "SRIT.Loading", "SRIT.Modal", "SRIT.SS", "SRIT.Import", "SRIT.Update"], "JS_Auth": ["SRIT.Auth"], "JS_Api": ["SRIT.Api"], "JS_Theme": ["SRIT.Theme", "SRIT.Brand"], "JS_Shell": ["SRIT.UI", "SRIT.MENU", "SRIT.Features"], "View_Shared": ["simpleFeature", "regFeature", "SRIT.anakKet", "SRIT.anakRefSearch", "SRIT.Place"], "JS_Router": ["SRIT.Router"], "View_LiveTV": ["SRIT.LiveTV"], "View_Dashboard": ["SRIT.Features.dashboard"], "View_Anak": ["SRIT.Features.anak"], "View_Absensi": ["SRIT.Features.absensi"], "View_AbsensiKamera": ["SRIT.Features.absensi._showCamError"], "View_Jadwal": ["SRIT.Features.jadwal"], "View_Kegiatan": ["SRIT.Features.kegiatan"], "View_JadwalPiket": ["SRIT.Features.jadwal-piket"], "View_Jabatan": ["SRIT.Features.jabatan"], "View_Role": ["SRIT.Features.role"], "View_Keasramaan": ["SRIT.Features.keasramaan", "SRIT.Features.ops-module"], "View_Sarpras": ["SRIT.Features.sarpras"], "View_Program": ["SRIT.Features.program"], "View_Izin": ["SRIT.Features.izin"], "View_IzinKeluar": ["SRIT.Features.izin-keluar"], "View_Tamu": ["SRIT.Features.tamu"], "View_TataTertib": ["SRIT.Features.tatatertib"], "View_Pelanggaran": ["SRIT.Features.pelanggaran"], "View_Pembinaan": ["SRIT.Features.pembinaan"], "View_Insiden": ["SRIT.Features.insiden"], "View_Inspeksi": ["SRIT.Features.inspeksi"], "View_Refleksi": ["SRIT.Features.refleksi"], "View_Penghuni": ["SRIT.Features.penghuni"], "View_Gamifikasi": ["SRIT.Features.gamifikasi"], "View_Peta": ["SRIT.Features.peta"], "View_Alert": ["SRIT.Features.alert-center"], "View_Audit": ["SRIT.Features.audit"]},CORE=["JS_Util", "JS_Data", "JS_UI", "JS_Auth", "JS_Api", "JS_Theme", "JS_Shell", "View_Shared", "JS_Router", "View_LiveTV"];
   S.n=function(name){S.cur=name;S.parts.push(name);};
   function get(p){try{return p.split('.').reduce(function(o,k){return o==null?undefined:o[k];},window);}catch(e){return undefined;}}
   function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
@@ -632,8 +632,8 @@ a{text-decoration:none}
         <div class="breadcrumb-mini" id="pageCrumb">SRIT / Dashboard</div>
       </div>
       <button class="icon-btn" onclick="location.hash='#/live'" title="Live TV"><i class="bi bi-display"></i></button>
-      <button class="icon-btn" id="updateApp" title="Perbarui aplikasi (unduh ulang tampilan &amp; data terbaru)" onclick="SRIT.Update.run()"><i class="bi bi-arrow-repeat"></i></button>
       <button class="icon-btn" id="themeToggle" title="Tema"><i class="bi bi-moon-stars"></i></button>
+      <button class="icon-btn" id="updateApp" title="Perbarui aplikasi (muat ulang tampilan &amp; data dari awal)"><i class="bi bi-arrow-repeat"></i></button>
       <div class="dropdown">
         <button class="icon-btn" data-bs-toggle="dropdown"><i class="bi bi-bell"></i></button>
         <div class="dropdown-menu dropdown-menu-end p-2" style="width:280px">
@@ -660,7 +660,7 @@ a{text-decoration:none}
    ========================================================================= */
 window.SRIT = window.SRIT || {};
 /* V1.9.93 — versi & tanggal rilis paket ini (tampilan). WAJIB sama dengan APP_INFO_ di Config.gs dan nama cache di srit-app/sw.js; build.py memeriksanya. */
-SRIT.VERSION = { v: '2.0.16', tgl: '2026-12-03' };
+SRIT.VERSION = { v: '2.0.16', tgl: '2026-12-04' };
 const $=(s,r=document)=>r.querySelector(s);
 const $$=(s,r=document)=>[...r.querySelectorAll(s)];
 
@@ -813,9 +813,7 @@ SRIT.Sync={
     o.forEach(r=>{if(!nm.has(r.ID))this.enqueue({t,op:'D',id:r.ID});});
   },
   pending(){return this.q.length+this.audits.length+(this.busy?1:0)+((SRIT.Api&&SRIT.Api.scansPending)?SRIT.Api.scansPending():0);},
-  _sched(){clearTimeout(this.timer);const w=Math.max(150,(this._hold||0)-Date.now());this.timer=setTimeout(()=>this.flush(),w);},   // V2.0.16: _hold = jeda sebelum kirim ulang saat server lambat
-  /** Hasil kiriman TIDAK PASTI (server lambat / jaringan putus / server sibuk): server bisa saja sudah menulis. Aman dikirim ulang (sisip ID sama = ubah). */
-  _ambigu(e){return !!e&&(e.code==='BUSY'||(!e.code&&/terlalu lama|Tidak terhubung|Failed to fetch|Gagal menghubungi|Server menjawab 5|Jawaban server tidak valid|network/i.test(String(e.message||''))));},
+  _sched(){clearTimeout(this.timer);this.timer=setTimeout(()=>this.flush(),150);},
   /** apiSync dengan ulang otomatis bila server sibuk (antrean kunci penuh, kode BUSY). Aman diulang: sisip dengan ID sama dianggap ubah. */
   async _syncRetry(chunk,aud){
     for(let a=1;;a++){
@@ -836,16 +834,9 @@ SRIT.Sync={
           const r=await this._syncRetry(ops.slice(i*1500,(i+1)*1500),i===0?aud:[]);
           Object.entries(r.vers||{}).forEach(([t,v])=>{if(this.vers[t]===v.from)this.vers[t]=v.to;});
         }
-        this._retry=0;this._hold=0;
         SRIT.Persist.schedule();
       }catch(e){
-        if(e.code!=='AUTH'&&this._ambigu(e)){
-          // V2.0.16: server lambat/tidak terjangkau → JANGAN buang perubahan & JANGAN muat ulang semua data (itu yang membuat sesi ikut terlempar). Antrekan lagi, kirim ulang bertahap.
-          this.q=ops.concat(this.q);this.audits=aud.concat(this.audits);
-          this._retry=(this._retry||0)+1;
-          const jeda=this._retry<=4?this._retry*5000:60000;this._hold=Date.now()+jeda;
-          SRIT.Notify(this._retry<=4?'Server lambat menjawab ('+(e.message||'')+'). Perubahan Anda TETAP tersimpan di perangkat dan dikirim ulang otomatis ('+this._retry+'/4)…':'Server belum menjawab. Perubahan tetap menunggu di perangkat dan terus dicoba tiap 1 menit — jangan tutup/refresh aplikasi.','warn',8000);
-        }else if(e.code!=='AUTH'){
+        if(e.code!=='AUTH'){
           SRIT.Notify('Gagal menyimpan ke server: '+(e.message||e)+' — data dimuat ulang dari server','err',7000);
           this.q=[];this.audits=[];try{await this.bootstrap();}catch(x){}
           try{SRIT.Router.go();}catch(x){}
@@ -866,6 +857,10 @@ SRIT.Sync={
   async bootstrap(cache){
     const c=cache===undefined?await SRIT.Persist.read():cache;
     const r=await SRIT.Server.call('apiBootstrap',c?c.vers:null,c?c.uid:null);
+    return this.applyBoot(r,c);
+  },
+  /** Terapkan hasil apiBootstrap (atau bagian boot dari apiLoginBoot, V2.0.16) ke cermin data. c = cache perangkat (Persist.read()) atau null. */
+  applyBoot(r,c){
     if(r.delta&&c){
       const keep=new Set(r.names||[]);
       Object.keys(c.tables).forEach(t=>{if(keep.has(t)&&r.tables[t]===undefined&&r.objs[t]===undefined)SRIT.Store._s[t]=c.tables[t];});
@@ -937,9 +932,10 @@ SRIT.Persist={
     if(!tabs||meta.tables.some(t=>tabs[t]===undefined))return null;
     return {uid:meta.uid,user:meta.user,vers:meta.vers||{},shift:meta.shift||null,tables:tabs};
   },
-  schedule(ms){clearTimeout(this._t);this._t=setTimeout(()=>this.save(),ms||2500);},
+  schedule(ms){if(this._halt)return;clearTimeout(this._t);this._t=setTimeout(()=>this.save(),ms||2500);},
   async save(){
     this._t=null;
+    if(this._halt)return;   // V2.0.15: sedang Perbarui Aplikasi — jangan menulis ulang cache
     const S=SRIT.Sync,u=SRIT.Auth.user;
     if(!SRIT.Server.token||!u||!u.ID)return;
     if(S.q.length||S.audits.length||S.busy){this.schedule(3000);return;}   // tunggu penulisan ke server selesai
@@ -1166,54 +1162,64 @@ SRIT.Import = {
       </tbody></table></div>${parsed.length>100?'<div class="text-muted-2 small mt-1">Menampilkan 100 baris pertama…</div>':''}`;
   }
 };
-
-/* ---- V2.0.14 — PERBARUI APLIKASI (tombol di bilah atas) ----
-   Memaksa perangkat ini mengunduh ulang SEMUA yang tersimpan lokal: tampilan dari GitHub Pages (cache service worker + cache HTTP index.html/config.js/gas-bridge.js/sw.js),
-   cache data dari Apps Script (IndexedDB) dan salinan konfigurasi. TIDAK menghapus: sesi masuk (tetap login), alamat server /exec, tema, antrean tulis (ditolak bila belum terkirim). */
-SRIT.Update={
-  _busy:false,
-  _isGh(){return typeof window.SRIT_EXEC_URL==='function';},
-  _verOf(txt){const m=/SRIT\.VERSION\s*=\s*\{\s*v:\s*'([^']+)'/.exec(String(txt||''));return m?m[1]:'';},
+/* ============ PERBARUI APLIKASI (V2.0.15) ============
+   Satu klik memaksa perangkat memuat ulang semuanya dari awal tanpa menghapus data situs secara manual.
+   - GitHub Pages: cache service worker dihapus; index.html/config.js/gas-bridge.js/sw.js diunduh ulang melewati cache HTTP browser; service worker didaftarkan ulang.
+   - Data dari Apps Script: cache data perangkat (IndexedDB) + salinan konfigurasi dihapus, lalu semua tabel diunduh ulang dari server.
+   Aman: (1) pra-pemeriksaan — server & GitHub harus terjangkau SEBELUM apa pun dihapus (offline → dibatalkan, aplikasi tidak diubah);
+         (2) ditolak bila masih ada data belum terkirim ke server; (3) login, alamat server /exec dan tema TIDAK dihapus. */
+SRIT.Update = {
+  KEY:'SRIT_UPDATED', busy:false,
+  _vc(a,b){const x=String(a).split('.').map(Number),y=String(b).split('.').map(Number);for(let i=0;i<3;i++){const d=(x[i]||0)-(y[i]||0);if(d)return d;}return 0;},
+  /** true bila dibuka dari GitHub Pages (jembatan gas-bridge.js aktif); false bila dari alamat Apps Script langsung. */
+  _pages(){return typeof window.SRIT_EXEC_URL==='function';},
+  async _fetchFresh(u){const r=await fetch(u+(u.indexOf('?')<0?'?':'&')+'_='+Date.now(),{cache:'no-store'});if(!r.ok)throw new Error('GitHub menjawab '+r.status+' untuk '+u);return r;},
   async run(){
-    if(this._busy)return;
-    const S=SRIT.Sync;
-    if(S&&(S.q.length||S.audits.length||S.busy)){SRIT.Notify('Masih ada data yang belum terkirim ke server. Tunggu beberapa detik, lalu coba lagi.','warn',6000);return;}
-    if(navigator.onLine===false){SRIT.Notify('Tidak ada koneksi internet. Pembaruan dibatalkan; aplikasi tidak diubah.','warn',6000);return;}
-    if(!confirm('Perbarui aplikasi?\n\nSemua tampilan (GitHub) dan data (server) di perangkat ini akan diunduh ulang. Anda tetap masuk — tidak perlu login ulang.'))return;
-    this._busy=true;
-    SRIT.Notify('Memeriksa koneksi dan mengunduh versi terbaru…','info',25000);
+    if(this.busy)return;
+    if(SRIT.Sync&&SRIT.Sync.pending()){SRIT.Notify('Masih ada data yang belum terkirim ke server. Tunggu sampai terkirim, lalu coba lagi. Aplikasi tidak diubah.','warn',7000);return;}
+    if(navigator.onLine===false){SRIT.Notify('Perangkat sedang offline. Pembaruan dibatalkan; aplikasi tidak diubah.','warn',6000);return;}
+    this.busy=true;SRIT.Loading.show();
     try{
-      // 1) PRA-PEMERIKSAAN: pastikan server & GitHub terjangkau SEBELUM apa pun dihapus (agar aplikasi tidak rusak saat offline)
+      const pages=this._pages();
+      // 1) PRA-PEMERIKSAAN — sebelum menghapus apa pun
       let sv=null;
-      try{sv=await SRIT.Server.pub('apiAppInfo');}
-      catch(e){
-        if(/terhubung|lama menjawab|Failed|Network|alamat/i.test(String(e&&e.message)))throw new Error('Server tidak terjangkau. Periksa internet / alamat server.');
-        sv={lama:true};   // server lama (belum punya apiAppInfo) — tetap boleh diperbarui
+      try{sv=await SRIT.Server.pub('apiAppInfo');}catch(e){sv=(e&&/Tidak terhubung|terlalu lama|alamat|Server menjawab|Jawaban server/i.test(String(e.message)))?'X':{lama:true};}
+      if(sv==='X'){throw new Error('Server Apps Script tidak terjangkau. Pembaruan dibatalkan; aplikasi tidak diubah.');}
+      if(pages){
+        try{await this._fetchFresh('sw.js');}catch(e){throw new Error('GitHub Pages tidak terjangkau ('+((e&&e.message)||e)+'). Pembaruan dibatalkan; aplikasi tidak diubah.');}
       }
-      let baru='';
-      if(this._isGh()){
+      if(SRIT.Sync&&SRIT.Sync.pending())throw new Error('Ada data yang belum terkirim ke server. Pembaruan dibatalkan.');
+      // 2) HAPUS — hentikan penyimpanan cache data lebih dulu agar tidak tertulis ulang
+      if(SRIT.Persist)SRIT.Persist._halt=true;
+      if(pages){
+        if('serviceWorker' in navigator){const rs=await navigator.serviceWorker.getRegistrations();await Promise.all(rs.map(r=>r.unregister().catch(()=>false)));}
+        if(window.caches){const ks=await caches.keys();await Promise.all(ks.map(k=>caches.delete(k)));}
+        // unduh ulang berkas inti melewati cache HTTP browser (cache:'reload' menimpa salinan lama)
         const base=location.pathname.replace(/[^\/]*$/,'');
-        const get=f=>fetch(base+f,{cache:'reload'});   // 'reload' = lewati cache HTTP browser & isi ulang dengan berkas terbaru
-        const idx=await get('index.html');
-        if(!idx.ok)throw new Error('Gagal mengunduh tampilan terbaru dari GitHub ('+idx.status+').');
-        baru=this._verOf(await idx.text());
-        const rs=await Promise.all(['config.js','gas-bridge.js','sw.js','manifest.webmanifest','./'].map(f=>get(f).catch(()=>null)));
-        if(!rs[0]||!rs[0].ok||!rs[1]||!rs[1].ok||!rs[2]||!rs[2].ok)throw new Error('Sebagian berkas tampilan gagal diunduh. Coba lagi.');
+        await Promise.all(['','index.html','config.js','gas-bridge.js','sw.js'].map(f=>fetch(base+f,{cache:'reload'}).catch(()=>null)));
       }
-      // 2) HAPUS cache lokal (setelah pra-pemeriksaan berhasil)
-      try{SRIT.Persist.schedule=function(){};SRIT.Persist.save=async function(){};}catch(e){}   // jangan menulis ulang cache saat proses
-      try{await SRIT.Persist.clear();}catch(e){}                       // cache data (IndexedDB)
-      try{SRIT.LS.del('SRIT_PUBCFG');SRIT.LS.del('SRIT_LTV_LAST');}catch(e){}   // salinan konfigurasi & Live TV
-      if(window.caches){try{const ks=await caches.keys();await Promise.all(ks.map(k=>caches.delete(k)));}catch(e){}}   // cache tampilan (service worker)
-      if(navigator.serviceWorker&&navigator.serviceWorker.getRegistrations){try{const rg=await navigator.serviceWorker.getRegistrations();await Promise.all(rg.map(r=>r.unregister()));}catch(e){}}
-      SRIT.SessStore.set('SRIT_UPDATED',JSON.stringify({from:(SRIT.VERSION||{}).v||'',to:baru,srv:(sv&&sv.versi)||''}));
-      // 3) MUAT ULANG (service worker didaftarkan lagi otomatis oleh index.html)
-      if(this._isGh())location.reload();
-      else{try{window.top.location.reload();}catch(e){location.reload();}}
+      if(SRIT.Persist)await SRIT.Persist.clear();         // cache data perangkat (IndexedDB)
+      SRIT.LS.del('SRIT_PUBCFG');                         // salinan konfigurasi publik
+      SRIT.LS.set(this.KEY,JSON.stringify({v:SRIT.VERSION.v,at:Date.now()}));
+      if(pages&&'serviceWorker' in navigator&&location.protocol==='https:'){try{await navigator.serviceWorker.register('sw.js',{updateViaCache:'none'});}catch(e){}}
+      // login (SRIT_SESSION), alamat server (srit_exec_url / srit_exec_auto) dan tema (SRIT_THEME) sengaja TIDAK dihapus
+      location.reload();
     }catch(e){
-      this._busy=false;
-      SRIT.Notify('Pembaruan gagal: '+(e&&e.message||e)+' Aplikasi tidak diubah.','err',9000);
+      this.busy=false;if(SRIT.Persist)SRIT.Persist._halt=false;SRIT.Loading.hide();
+      SRIT.Notify((e&&e.message)||'Pembaruan gagal. Aplikasi tidak diubah.','err',8000);
     }
+  },
+  /** Dipanggil sekali setelah aplikasi siap: bila halaman baru dimuat lewat tombol Perbarui, tampilkan versi tampilan & server. */
+  async afterBoot(){
+    let m=null;try{m=JSON.parse(SRIT.LS.get(this.KEY)||'null');}catch(e){}
+    if(!m)return;SRIT.LS.del(this.KEY);
+    const t='Tampilan V'+SRIT.VERSION.v;
+    try{
+      const sv=await SRIT.Server.pub('apiAppInfo');
+      if(!sv||sv.lama||!sv.versi){SRIT.Notify(t+' - server versi lama. Deploy versi baru di Apps Script.','warn',9000);return;}
+      if(this._vc(sv.versi,SRIT.VERSION.v)!==0)SRIT.Notify(t+' - server V'+sv.versi+' (berbeda). Deploy versi baru di Apps Script.','warn',10000);
+      else SRIT.Notify(t+' - server V'+sv.versi,'ok',5000);
+    }catch(e){SRIT.Notify(t+' - versi server tidak terbaca.','warn',6000);}
   }
 };
 </script>
@@ -1253,11 +1259,22 @@ SRIT.Auth = {
     });
   },
   async login(email,pw){
-    let r;
-    try{r=await SRIT.Server.pub('apiLogin',email,pw);}catch(e){return {ok:false,msg:e.message||'Gagal masuk'};}
+    // V2.0.16: login + data awal dalam SATU panggilan (apiLoginBoot); cache perangkat dibaca bersamaan agar server hanya mengirim tabel yang berubah.
+    // Server lama (belum punya apiLoginBoot) → otomatis memakai cara lama: apiLogin lalu apiBootstrap.
+    let r,c=null,combo=true;
+    try{c=await SRIT.Persist.read();}catch(e){c=null;}
+    try{r=await SRIT.Server.pub('apiLoginBoot',email,pw,c?c.vers:null,c?c.uid:null);}
+    catch(e){
+      if(/tidak diizinkan|is not a function|not a function/i.test(String((e&&e.message)||e))){combo=false;
+        try{r=await SRIT.Server.pub('apiLogin',email,pw);}catch(e2){return {ok:false,msg:e2.message||'Gagal masuk'};}}
+      else return {ok:false,msg:(e&&e.message)||'Gagal masuk'};
+    }
     SRIT.Server.token=r.token;
     SRIT.SessStore.set('SRIT_SESSION',JSON.stringify({token:r.token,exp:r.exp}));
-    try{await SRIT.Sync.bootstrap();}catch(e){SRIT.Auth._clear();return {ok:false,msg:e.message||'Gagal memuat data'};}
+    try{
+      if(combo&&r.boot)SRIT.Sync.applyBoot(r.boot,c);
+      else await SRIT.Sync.bootstrap(c);
+    }catch(e){SRIT.Auth._clear();return {ok:false,msg:e.message||'Gagal memuat data'};}
     SRIT.SessStore.set('SRIT_SESSION',JSON.stringify({token:r.token,exp:r.exp,uid:(SRIT.Auth.user||{}).ID}));
     return {ok:true};
   },
@@ -4573,11 +4590,11 @@ SRIT.Features.role={
     $$('.rl-cb').forEach(cb=>{if(cb.checked)after.add(cb.dataset.pid);});
     const grant=[...after].filter(p=>!base.has(p)),revoke=[...base].filter(p=>!after.has(p));
     if(!grant.length&&!revoke.length){SRIT.Notify('Tidak ada perubahan untuk disimpan','info');return;}
-    // V2.0.12: pastikan SERVER Apps Script sudah memahami simpan-per-peran (>= 2.0.10). Server lama menolak operasi ini dan aplikasi memuat ulang dari server,
+    // V2.0.13: pastikan SERVER Apps Script berversi sama (>= 2.0.13: simpan-per-peran berurutan, tolak penimpaan matriks, salinan & audit izin). Server lama menolak operasi ini dan aplikasi memuat ulang dari server,
     // yang tampak seperti pengaturan "tereset". Bila server lama, hentikan SEBELUM mengubah apa pun dan beri tahu.
     const vc=(a,b)=>{const x=String(a).split('.').map(Number),y=String(b).split('.').map(Number);for(let i=0;i<3;i++){const d=(x[i]||0)-(y[i]||0);if(d)return d;}return 0;};
     let sv=null;try{sv=await SRIT.Server.pub('apiAppInfo');}catch(e){sv={lama:true};}
-    if(sv&&(sv.lama||(sv.versi&&vc(sv.versi,'2.0.10')<0))){SRIT.Notify('Server Apps Script masih '+(sv.versi?'versi '+sv.versi:'versi lama')+' (perlu 2.0.10 atau lebih baru). Lakukan Deploy → Kelola deployment → Edit → Versi baru, lalu muat ulang. Hak akses TIDAK diubah.','err',12000);return;}
+    if(sv&&(sv.lama||(sv.versi&&vc(sv.versi,'2.0.13')<0))){SRIT.Notify('Server Apps Script masih '+(sv.versi?'versi '+sv.versi:'versi lama')+' (perlu 2.0.13 atau lebih baru). Lakukan Deploy → Kelola deployment → Edit → Versi baru, lalu muat ulang. Hak akses TIDAK diubah.','err',12000);return;}
     const rows=SRIT.Store.read('ROLE_PERMISSIONS').filter(x=>!(x.ROLE_ID===role&&revoke.indexOf(x.PERMISSION_ID)>=0));
     grant.forEach(p=>{if(!rows.some(x=>x.ROLE_ID===role&&x.PERMISSION_ID===p))rows.push({ROLE_ID:role,PERMISSION_ID:p});});
     SRIT.Store.writeLocal('ROLE_PERMISSIONS',rows);
@@ -14204,23 +14221,7 @@ SRIT.RaporSRMA=(function(){
   }
   function mkSimpan(ctx,a,ex,j){
     const t=Object.keys(j).length;
-    return upsert('NILAI_MATRIKULASI','MKL',ex,{ANAK:a.ID,NAMA_ANAK:a.NAMA,PERIODE:ctx.state.periode,TANGGAL:SRIT.Util.todayISO(),JENJANG:a.JENJANG||'',KELAS:a.KELAS||'',JAWABAN:JSON.stringify(j),TERISI:t,RATA:mkAvg(j)==null?'':mkAvg(j),PENGISI:(SRIT.Auth.user||{}).NAME||'',DIUBAH_PADA:new Date().toISOString()});
-  }
-  /** V2.0.15 — pastikan nilai BENAR-BENAR ada di server (bukan hanya di perangkat): kosongkan antrean tulis, tarik ulang tabel dari server, bandingkan isinya.
-   *  Hasil: {ok:true} tersimpan · {ok:false} server tidak memilikinya (perangkat disamakan dengan server) · {ok:null,msg} tidak bisa memastikan (jaringan). */
-  async function mkPastikan(a,periode,jawaban){
-    const S=SRIT.Sync,norm=x=>{const o=mkParse(x);return Object.keys(o).sort().map(k=>k+'='+o[k]).join('|');};
-    S._hold=0;try{await S.flush();if(S.q.length||S.audits.length){S._hold=0;await S.flush();}}catch(e){}
-    if(S.q.length||S.audits.length)return{ok:null,msg:'server lambat menjawab; perubahan masih diantrekan dan dikirim ulang otomatis — jangan tutup/refresh dulu'};
-    let r;
-    try{const v=Object.assign({},S.vers);v.NILAI_MATRIKULASI='__cek__';r=await SRIT.Server.call('apiPoll',v);}
-    catch(e){return{ok:null,msg:(e&&e.message)||String(e)};}
-    const rows=r&&r.tables&&r.tables.NILAI_MATRIKULASI;
-    if(!Array.isArray(rows))return{ok:null,msg:'server tidak mengirim data nilai'};
-    Object.keys(r.tables).forEach(t=>SRIT.Store._set(t,r.tables[t]));Object.keys(r.objs||{}).forEach(t=>SRIT.Store._set(t,r.objs[t]));
-    S.vers=r.vers;try{SRIT.Persist.schedule();}catch(e){}
-    const want=norm(jawaban);
-    return{ok:rows.some(x=>x.ANAK===a.ID&&x.PERIODE===periode&&norm(x.JAWABAN)===want)};
+    upsert('NILAI_MATRIKULASI','MKL',ex,{ANAK:a.ID,NAMA_ANAK:a.NAMA,PERIODE:ctx.state.periode,TANGGAL:SRIT.Util.todayISO(),JENJANG:a.JENJANG||'',KELAS:a.KELAS||'',JAWABAN:JSON.stringify(j),TERISI:t,RATA:mkAvg(j)==null?'':mkAvg(j),PENGISI:(SRIT.Auth.user||{}).NAME||'',DIUBAH_PADA:new Date().toISOString()});
   }
   async function mkImpor(ctx,file,mode){
     if(_busy)return;_busy=true;mode=mode||'S';
@@ -14256,7 +14257,7 @@ SRIT.RaporSRMA=(function(){
     const fld=(g,i)=>{const k=i===0?g.kode+'-AWAL':g.kode+'-'+i,lbl=i===0?'Capaian awal (diagnostik)':g.ind[i-1],v=cur[k],mark=lama.indexOf(k)>=0?`<div class="text-danger" style="font-size:11px">Nilai lama di luar skala 1–4 dikosongkan, pilih ulang.</div>`:'';
       if(i===0)return `<div class="col-12 col-md-6 col-xl-4"><label class="form-label-sm" for="mk_${k}"><b>${k}</b> · ${E(lbl)}</label><input type="number" class="form-control form-control-sm" id="mk_${k}" name="${k}" min="0" max="100" step="any" inputmode="decimal" placeholder="0–100" value="${v===undefined?'':v}"></div>`;
       return `<div class="col-12 col-md-6 col-xl-4"><label class="form-label-sm" for="mk_${k}"><b>${k}</b> · ${E(lbl)}</label><select class="form-select form-select-sm" id="mk_${k}" name="${k}"><option value="">— belum dinilai —</option>${[1,2,3,4].map(n=>`<option value="${n}" ${v===n?'selected':''}>${n} · ${MK_SKALA[n]}</option>`).join('')}</select>${mark}</div>`;};
-    const m=SRIT.Modal.open({title:'Nilai Matrikulasi '+MK_MODE[mode].nama+' · '+E(a.NAMA)+' · '+E(s.periode),size:'modal-xl',
+    const m=SRIT.Modal.open({title:'Nilai Matrikulasi '+MK_MODE[mode].nama+' · '+E(a.NAMA),size:'modal-xl',
       body:`<div class="row g-2 mb-2"><div class="col-6 col-md-4"><label class="form-label-sm">Anak</label><div class="fw-semibold">${E(a.NAMA)}</div><div class="text-muted-2" style="font-size:11px">${E([a.KELAS,a.JENJANG,a.NIS||a.NISN].filter(Boolean).join(' · '))}</div></div><div class="col-6 col-md-4"><label class="form-label-sm">Periode</label><div class="fw-semibold">${E(s.periode)}</div></div></div>
         <div class="text-muted-2 mb-1" style="font-size:12px">Skala indikator: <b>1</b> Kurang · <b>2</b> Cukup · <b>3</b> Baik · <b>4</b> Sangat Baik${GS.some(g=>g.awal)?' &nbsp;|&nbsp; Capaian awal: angka 0–100':''}</div>
         <div id="mkFSum" class="p-2 rounded border mb-2" style="position:sticky;top:0;z-index:5;background:var(--bs-body-bg,#fff);font-size:13px"></div>
@@ -14265,17 +14266,10 @@ SRIT.RaporSRMA=(function(){
     const el=m.el,sum=()=>{const r=mkAvg(cur,GS),n=KS.filter(k=>cur[k]!==undefined).length;$('#mkFSum',el).innerHTML=`<b>Terisi ${n}/${KS.length}</b> · Rata-rata indikator <b>${r==null?'-':r}</b>${r==null?'':' ('+mkPred(r)+')'}<div class="d-flex flex-wrap gap-1 mt-1">${GS.map(g=>{const x=mkGroupAvg(cur,g);return `<span class="badge-soft st-IZIN" style="font-size:11px">${E(g.kode)}: ${x==null?'-':x}</span>`;}).join('')}</div>`;};
     $$('input[type=number],select[name]',el).forEach(inp=>{const h=()=>{const raw=inp.value.trim(),v=raw===''?null:mkClean(raw,inp.name),bad=raw!==''&&v===undefined;inp.classList.toggle('is-invalid',bad);if(raw===''||bad)delete cur[inp.name];else cur[inp.name]=v;sum();};inp.oninput=h;inp.onchange=h;});
     sum();
-    $('#mkSave',el).onclick=async()=>{
-      const btn=$('#mkSave',el);if(btn.disabled)return;
+    $('#mkSave',el).onclick=()=>{
       if($$('.is-invalid',el).length){SRIT.Notify('Ada nilai di luar rentang (indikator 1–4, capaian awal 0–100), perbaiki dulu','warn');return;}
       if(!Object.keys(cur).length&&!ex){SRIT.Notify('Isi minimal satu nilai','warn');return;}
-      const lbl=btn.innerHTML;btn.disabled=true;btn.innerHTML='<span class="spinner-border spinner-border-sm"></span> Menyimpan…';
-      const per=s.periode,ex1=petaRows('NILAI_MATRIKULASI',per)[aid]||null;   // baris terbaru (bila percobaan sebelumnya sudah tersimpan sebagian)
-      mkSimpan(ctx,a,ex1,cur);
-      const r=await mkPastikan(a,per,JSON.stringify(cur));
-      if(r.ok===true){m.close();SRIT.Notify('Nilai matrikulasi '+MK_MODE[mode].nama.toLowerCase()+' tersimpan di server ('+per+')','ok');drawMk(ctx,mode);return;}
-      btn.disabled=false;btn.innerHTML=lbl;
-      SRIT.Notify(r.ok===false?'Nilai TIDAK tersimpan di server. Isian Anda masih ada di form. Periksa koneksi/hak akses lalu tekan Simpan lagi; bila terus gagal, hubungi admin.':'Belum bisa memastikan nilai tersimpan ('+r.msg+'). Isian masih ada di form; tekan Simpan lagi setelah koneksi pulih.','err',10000);
+      mkSimpan(ctx,a,ex,cur);m.close();SRIT.Notify('Nilai matrikulasi '+MK_MODE[mode].nama.toLowerCase()+' tersimpan','ok');drawMk(ctx,mode);
     };
   }
   /* ---- ANGKET CETAK per instrumen (kelompok) matrikulasi — V2.0.3 ----
@@ -14627,19 +14621,29 @@ SRIT.Features.penilaian={
   // ---------- siapa saya? Wali asuh hanya melihat anak asuhnya sendiri (kecuali Super Admin / pemegang izin Kelola) ----------
   _me(){return (SRIT.Auth.user||{}).ID||'';},
   _isWali(){const id=this._me();return !!id&&SRIT.Store.read('WALI_ASUH').some(w=>w.ID===id);},
-  // V2.0.13: Wali Asrama (tanpa peran pimpinan/guru) hanya melihat anak di ASRAMA-nya; penegakan sebenarnya di server (Api_Scope.gs)
-  _asramaSaya(){if(SRIT.Auth.dataBebas())return '';const ids=SRIT.Auth.roleIds();if(ids.indexOf('WALI_ASRAMA')<0||ids.some(r=>['KEPALA_SEKOLAH','WAKASEK_KEASRAMAAN','GURU'].indexOf(r)>=0))return '';const u=SRIT.Auth.user||{},me=(SRIT.Store.read('USERS')||[]).find(x=>x.ID===u.ID)||u;return String(me.ASRAMA||'');},
-  _scoped(){return (this._isWali()||!!this._asramaSaya())&&!SRIT.Auth.isSuper()&&!SRIT.Auth.can('penilaian:MANAGE');},
-  _boleh(a){const me=this._me(),as=this._asramaSaya();return (this._isWali()&&SRIT.Asuh.waliAnak(a)===me)||(!!as&&String(a.ASRAMA||'')===as);},
-  _anak(){const all=SRIT.Store.read('ANAK').filter(a=>SRIT.Asuh.aktif(a));return this._scoped()?all.filter(a=>this._boleh(a)):all;},
-  _inScope(a){return !this._scoped()||this._boleh(a);},
+  // V2.0.14: cakupan data nilai (harus sama dengan Api_Scope.gs di server, yang menjadi pengaman sebenarnya):
+  //   'semua' = Super Admin/Administrator/pemegang Kelola, Kepala Sekolah, Wakasek Keasramaan, Guru (koordinasi)
+  //   'asrama'= Wali Asrama: anak di ASRAMA-nya (ANAK.ASRAMA = USERS.ASRAMA) + anak asuhnya bila ia juga wali asuh
+  //   'asuh'  = wali asuh: hanya anak asuhnya
+  _asramaIds(){const u=SRIT.Auth.user||{},me=(SRIT.Store.read('USERS')||[]).find(x=>x.ID===u.ID)||u;return String(me.ASRAMA||'').split(/[,;|]/).map(x=>x.trim()).filter(Boolean);},
+  _mode(){
+    if(SRIT.Auth.isSuper()||SRIT.Auth.can('penilaian:MANAGE'))return 'semua';
+    const r=SRIT.Auth.roleIds();
+    if(r.some(x=>x==='ADMIN'||x==='KEPALA_SEKOLAH'||x==='WAKASEK_KEASRAMAAN'||x==='GURU'))return 'semua';
+    if(r.indexOf('WALI_ASRAMA')>=0)return 'asrama';
+    return this._isWali()?'asuh':'semua';
+  },
+  _scoped(){return this._mode()==='asuh';},
+  _inScope(a){const m=this._mode();if(m==='semua')return true;const me=this._me();if(SRIT.Asuh.waliAnak(a)===me)return true;
+    return m==='asrama'&&!!a.ASRAMA&&this._asramaIds().indexOf(String(a.ASRAMA))>=0;},
+  _anak(){return SRIT.Store.read('ANAK').filter(a=>SRIT.Asuh.aktif(a)&&this._inScope(a));},
   angketOf(aid,p){return SRIT.Store.read('ANGKET_NONAK').find(r=>r.ANAK===aid&&r.PERIODE===p);},   // penilaian WALI ASUH
   angketSiswaOf(aid,p){return SRIT.Store.read('ANGKET_SISWA').find(r=>r.ANAK===aid&&r.PERIODE===p);},   // angket SISWA
   // gabungan kedua sumber untuk satu anak: {ak,as,jw,js,wali,siswa,akhir,gabung}
   hasil(aid,p){const R=SRIT.Rapor,ak=this.angketOf(aid,p),as=this.angketSiswaOf(aid,p),jw=R.parse(ak&&ak.JAWABAN),js=R.parse(as&&as.JAWABAN);return Object.assign({ak,as,jw,js},R.hitungDua(jw,js));},
 
   render(host){
-    const s=this.state;this._host=host;if(!s.periode){let sp='';try{sp=SRIT.LS.get('SRIT_NILAI_PERIODE_'+((SRIT.Auth.user||{}).ID||''))||'';}catch(e){}s.periode=(sp&&sp.length<=40)?sp:SRIT.Rapor.periodeDefault();}   // V2.0.15: periode terakhir dipakai diingat setelah refresh
+    const s=this.state;this._host=host;if(!s.periode)s.periode=SRIT.Rapor.periodeDefault();
     SRIT.UI.setPage('Rapor Perkembangan Anak','Penilaian');
     if(s.tab==='mk')s.tab='mks';   // tab lama
     if(['nilai','mks','mka','rk','panduan'].indexOf(s.tab)<0)s.tab='nilai';   // 4 tab:  input angket siswa + penilaian wali, unduh Word raport keasramaan (otomatis), rubrik & panduan
@@ -14651,7 +14655,7 @@ SRIT.Features.penilaian={
   },
   _periodeSel(id){const s=this.state,E=SRIT.Util.esc,l=SRIT.Rapor.periodeList();if(l.indexOf(s.periode)<0)l.unshift(s.periode);
     return `<select class="form-select form-select-sm" id="${id}">${l.map(p=>`<option ${p===s.periode?'selected':''}>${E(p)}</option>`).join('')}<option value="__baru">+ Periode lain…</option></select>`;},
-  _bindPeriode(id,again){const s=this.state;$('#'+id).onchange=e=>{let v=e.target.value;if(v==='__baru'){v=(window.prompt('Tulis periode, contoh: 2026/2027 Ganjil',s.periode)||'').trim();if(!v){e.target.value=s.periode;return;}}s.periode=v;s.page=1;try{SRIT.LS.set('SRIT_NILAI_PERIODE_'+((SRIT.Auth.user||{}).ID||''),v);}catch(x){}again();};},
+  _bindPeriode(id,again){const s=this.state;$('#'+id).onchange=e=>{let v=e.target.value;if(v==='__baru'){v=(window.prompt('Tulis periode, contoh: 2026/2027 Ganjil',s.periode)||'').trim();if(!v){e.target.value=s.periode;return;}}s.periode=v;s.page=1;again();};},
 
   /* =========================== TAB 1: RAPOR ANAK =========================== */
   _rows(){
@@ -14719,7 +14723,7 @@ SRIT.Features.penilaian={
   /* =========================== FORM PENILAIAN WALI ASUH (ANGKET_NONAK) =========================== */
   formAngket(aid){
     const R=SRIT.Rapor,E=SRIT.Util.esc,a=SRIT.Repo.getById('ANAK',aid),p=this.state.periode;if(!a)return;
-    if(!this._inScope(a)){SRIT.Notify('Ini bukan anak asuh Anda','warn');return;}
+    if(!this._inScope(a)){SRIT.Notify(this._mode()==='asrama'?'Anak ini bukan di asrama Anda':'Ini bukan anak asuh Anda','warn');return;}
     const ex=this.angketOf(aid,p),old=R.parse(ex&&ex.JAWABAN),cur={_v:2},self=this;
     R.ITEMS.forEach(it=>{const v=R.nilai(old,it.id);if(v!==null)cur[it.id]=Math.round(v*100)/100;});   // data lama (1-4) otomatis tampil sebagai 25/50/75/100
     const pill=v=>{if(v===undefined)return '';const b=R.butir(v);return `<span class="badge-soft ${R.kategori(v).cls}" title="${E(b.tafsir)}">${E(b.pred)}</span>`;};
@@ -14756,7 +14760,7 @@ SRIT.Features.penilaian={
   /* =========================== FORM ANGKET SISWA (jawaban siswa; dimasukkan petugas dari lembar angket) =========================== */
   formAngketSiswa(aid){
     const R=SRIT.Rapor,E=SRIT.Util.esc,a=SRIT.Repo.getById('ANAK',aid),p=this.state.periode;if(!a)return;
-    if(!this._inScope(a)){SRIT.Notify('Ini bukan anak asuh Anda','warn');return;}
+    if(!this._inScope(a)){SRIT.Notify(this._mode()==='asrama'?'Anak ini bukan di asrama Anda':'Ini bukan anak asuh Anda','warn');return;}
     const ex=this.angketSiswaOf(aid,p),old=R.parse(ex&&ex.JAWABAN),cur={},self=this;
     R.ITEMS.forEach(it=>{const raw=old[it.id],v=+raw;if(raw!==undefined&&raw!==null&&raw!==''&&v>=1&&v<=4)cur[it.id]=Math.round(v);});   // jawaban siswa = 1..4 (tanpa _v; dibaca x25 oleh SRIT.Rapor.nilai)
     const item=it=>`<div class="ak-i" data-id="${it.id}"><div style="font-size:13px"><span class="text-muted-2">${it.id}</span> ${E(it.t)}${it.o?' <b title="Khusus pengurus; kosongkan bila bukan pengurus">*</b>':''}</div>
@@ -16951,6 +16955,7 @@ document.addEventListener('DOMContentLoaded',async()=>{
   // 2) tema awal dari penyimpanan lokal (agar tidak berkedip), lalu disempurnakan oleh pengaturan server
   step('tema awal',()=>{SRIT.Theme.apply(SRIT.LS.get('SRIT_THEME')||'light');SRIT.Brand.render();});
   step('tombol tema',()=>{$('#themeToggle').onclick=()=>{SRIT.Theme.toggle();};});
+  step('tombol perbarui',()=>{const b=$('#updateApp');if(b)b.onclick=()=>SRIT.Update.run();});
   step('form login',()=>{$('#loginForm').onsubmit=async e=>{e.preventDefault();
     const btn=$('#loginForm button[type=submit]');if(btn)btn.disabled=true;SRIT.Loading.show();
     const r=await SRIT.Auth.login($('#loginEmail').value.trim(),$('#loginPass').value);
@@ -16985,14 +16990,10 @@ document.addEventListener('DOMContentLoaded',async()=>{
   try{SRIT.Router.go();}catch(e){routed=false;note('router',e);}
   if(D){if(routed)D.ready();else{D.fail(miss);return;}}   // router gagal → tampilkan penyebab, jangan biarkan layar kosong
   // peringatan non-fatal: menu yang berkasnya cacat & pustaka CDN yang gagal dimuat
-  step('info pembaruan',()=>{
-    const raw=SRIT.SessStore.get('SRIT_UPDATED');if(!raw)return;SRIT.SessStore.del('SRIT_UPDATED');
-    const o=JSON.parse(raw),v=SRIT.VERSION.v,beda=o.srv&&o.srv!==v;
-    SRIT.Notify((o.from===v?'Sudah versi terbaru. ':'Aplikasi diperbarui. ')+'Tampilan V'+v+(o.srv?' · server V'+o.srv:'')+(beda?' — versi berbeda: pastikan Deploy versi baru di Apps Script.':''),beda?'warn':'ok',beda?12000:6000);
-  });
   step('peringatan',()=>{
     if(miss.length)SRIT.Notify('Berkas belum termuat lengkap: '+miss.map(m=>m.file+(m.missing&&m.missing.length?' ['+m.missing.join(', ')+']':'')).join(', ')+'. Menu terkait tidak akan berfungsi. Tempel ulang berkas tsb. secara utuh, lalu Deploy versi baru.','warn',15000);
     if(!window.bootstrap)SRIT.Notify('Pustaka Bootstrap belum termuat — komponen interaktif mungkin tidak berfungsi. Muat ulang halaman.','warn',12000);
+    step('info pembaruan',()=>SRIT.Update.afterBoot());
     if(SRIT.Auth.user)SRITLib.preload(['chart']);   // grafik dimuat di latar (dengan cadangan berlapis) agar siap saat Dashboard/Analytics dibuka
   });
 });
