@@ -51,7 +51,7 @@
   function post(fn,args){
     var url=execUrl();
     if(!url){askUrl();return Promise.reject(new Error('Alamat server belum diisi'));}
-    var ctl=('AbortController' in window)?new AbortController():null,tm=ctl&&setTimeout(function(){ctl.abort();},90000);
+    var ctl=('AbortController' in window)?new AbortController():null,tm=ctl&&setTimeout(function(){ctl.abort();},fn==='apiSync'?200000:90000);   /* V2.0.16: simpan (apiSync) boleh sampai 200 dtk (batas Apps Script 360 dtk) */
     return fetch(url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({fn:fn,args:args||[]}),redirect:'follow',signal:ctl?ctl.signal:undefined})
       .then(function(r){if(tm)clearTimeout(tm);if(!r.ok)throw new Error('Server menjawab '+r.status);return r.text();})
       .then(function(t){var j;try{j=JSON.parse(t);}catch(e){throw new Error('Jawaban server tidak valid (apakah deployment sudah "Versi baru" dan akses "Siapa saja"?)');}return j;})

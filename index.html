@@ -660,7 +660,7 @@ a{text-decoration:none}
    ========================================================================= */
 window.SRIT = window.SRIT || {};
 /* V1.9.93 — versi & tanggal rilis paket ini (tampilan). WAJIB sama dengan APP_INFO_ di Config.gs dan nama cache di srit-app/sw.js; build.py memeriksanya. */
-SRIT.VERSION = { v: '2.0.14', tgl: '2026-12-03' };
+SRIT.VERSION = { v: '2.0.16', tgl: '2026-12-03' };
 const $=(s,r=document)=>r.querySelector(s);
 const $$=(s,r=document)=>[...r.querySelectorAll(s)];
 
@@ -813,7 +813,9 @@ SRIT.Sync={
     o.forEach(r=>{if(!nm.has(r.ID))this.enqueue({t,op:'D',id:r.ID});});
   },
   pending(){return this.q.length+this.audits.length+(this.busy?1:0)+((SRIT.Api&&SRIT.Api.scansPending)?SRIT.Api.scansPending():0);},
-  _sched(){clearTimeout(this.timer);this.timer=setTimeout(()=>this.flush(),150);},
+  _sched(){clearTimeout(this.timer);const w=Math.max(150,(this._hold||0)-Date.now());this.timer=setTimeout(()=>this.flush(),w);},   // V2.0.16: _hold = jeda sebelum kirim ulang saat server lambat
+  /** Hasil kiriman TIDAK PASTI (server lambat / jaringan putus / server sibuk): server bisa saja sudah menulis. Aman dikirim ulang (sisip ID sama = ubah). */
+  _ambigu(e){return !!e&&(e.code==='BUSY'||(!e.code&&/terlalu lama|Tidak terhubung|Failed to fetch|Gagal menghubungi|Server menjawab 5|Jawaban server tidak valid|network/i.test(String(e.message||''))));},
   /** apiSync dengan ulang otomatis bila server sibuk (antrean kunci penuh, kode BUSY). Aman diulang: sisip dengan ID sama dianggap ubah. */
   async _syncRetry(chunk,aud){
     for(let a=1;;a++){
@@ -834,9 +836,16 @@ SRIT.Sync={
           const r=await this._syncRetry(ops.slice(i*1500,(i+1)*1500),i===0?aud:[]);
           Object.entries(r.vers||{}).forEach(([t,v])=>{if(this.vers[t]===v.from)this.vers[t]=v.to;});
         }
+        this._retry=0;this._hold=0;
         SRIT.Persist.schedule();
       }catch(e){
-        if(e.code!=='AUTH'){
+        if(e.code!=='AUTH'&&this._ambigu(e)){
+          // V2.0.16: server lambat/tidak terjangkau → JANGAN buang perubahan & JANGAN muat ulang semua data (itu yang membuat sesi ikut terlempar). Antrekan lagi, kirim ulang bertahap.
+          this.q=ops.concat(this.q);this.audits=aud.concat(this.audits);
+          this._retry=(this._retry||0)+1;
+          const jeda=this._retry<=4?this._retry*5000:60000;this._hold=Date.now()+jeda;
+          SRIT.Notify(this._retry<=4?'Server lambat menjawab ('+(e.message||'')+'). Perubahan Anda TETAP tersimpan di perangkat dan dikirim ulang otomatis ('+this._retry+'/4)…':'Server belum menjawab. Perubahan tetap menunggu di perangkat dan terus dicoba tiap 1 menit — jangan tutup/refresh aplikasi.','warn',8000);
+        }else if(e.code!=='AUTH'){
           SRIT.Notify('Gagal menyimpan ke server: '+(e.message||e)+' — data dimuat ulang dari server','err',7000);
           this.q=[];this.audits=[];try{await this.bootstrap();}catch(x){}
           try{SRIT.Router.go();}catch(x){}
@@ -14195,7 +14204,23 @@ SRIT.RaporSRMA=(function(){
   }
   function mkSimpan(ctx,a,ex,j){
     const t=Object.keys(j).length;
-    upsert('NILAI_MATRIKULASI','MKL',ex,{ANAK:a.ID,NAMA_ANAK:a.NAMA,PERIODE:ctx.state.periode,TANGGAL:SRIT.Util.todayISO(),JENJANG:a.JENJANG||'',KELAS:a.KELAS||'',JAWABAN:JSON.stringify(j),TERISI:t,RATA:mkAvg(j)==null?'':mkAvg(j),PENGISI:(SRIT.Auth.user||{}).NAME||'',DIUBAH_PADA:new Date().toISOString()});
+    return upsert('NILAI_MATRIKULASI','MKL',ex,{ANAK:a.ID,NAMA_ANAK:a.NAMA,PERIODE:ctx.state.periode,TANGGAL:SRIT.Util.todayISO(),JENJANG:a.JENJANG||'',KELAS:a.KELAS||'',JAWABAN:JSON.stringify(j),TERISI:t,RATA:mkAvg(j)==null?'':mkAvg(j),PENGISI:(SRIT.Auth.user||{}).NAME||'',DIUBAH_PADA:new Date().toISOString()});
+  }
+  /** V2.0.15 — pastikan nilai BENAR-BENAR ada di server (bukan hanya di perangkat): kosongkan antrean tulis, tarik ulang tabel dari server, bandingkan isinya.
+   *  Hasil: {ok:true} tersimpan · {ok:false} server tidak memilikinya (perangkat disamakan dengan server) · {ok:null,msg} tidak bisa memastikan (jaringan). */
+  async function mkPastikan(a,periode,jawaban){
+    const S=SRIT.Sync,norm=x=>{const o=mkParse(x);return Object.keys(o).sort().map(k=>k+'='+o[k]).join('|');};
+    S._hold=0;try{await S.flush();if(S.q.length||S.audits.length){S._hold=0;await S.flush();}}catch(e){}
+    if(S.q.length||S.audits.length)return{ok:null,msg:'server lambat menjawab; perubahan masih diantrekan dan dikirim ulang otomatis — jangan tutup/refresh dulu'};
+    let r;
+    try{const v=Object.assign({},S.vers);v.NILAI_MATRIKULASI='__cek__';r=await SRIT.Server.call('apiPoll',v);}
+    catch(e){return{ok:null,msg:(e&&e.message)||String(e)};}
+    const rows=r&&r.tables&&r.tables.NILAI_MATRIKULASI;
+    if(!Array.isArray(rows))return{ok:null,msg:'server tidak mengirim data nilai'};
+    Object.keys(r.tables).forEach(t=>SRIT.Store._set(t,r.tables[t]));Object.keys(r.objs||{}).forEach(t=>SRIT.Store._set(t,r.objs[t]));
+    S.vers=r.vers;try{SRIT.Persist.schedule();}catch(e){}
+    const want=norm(jawaban);
+    return{ok:rows.some(x=>x.ANAK===a.ID&&x.PERIODE===periode&&norm(x.JAWABAN)===want)};
   }
   async function mkImpor(ctx,file,mode){
     if(_busy)return;_busy=true;mode=mode||'S';
@@ -14231,7 +14256,7 @@ SRIT.RaporSRMA=(function(){
     const fld=(g,i)=>{const k=i===0?g.kode+'-AWAL':g.kode+'-'+i,lbl=i===0?'Capaian awal (diagnostik)':g.ind[i-1],v=cur[k],mark=lama.indexOf(k)>=0?`<div class="text-danger" style="font-size:11px">Nilai lama di luar skala 1–4 dikosongkan, pilih ulang.</div>`:'';
       if(i===0)return `<div class="col-12 col-md-6 col-xl-4"><label class="form-label-sm" for="mk_${k}"><b>${k}</b> · ${E(lbl)}</label><input type="number" class="form-control form-control-sm" id="mk_${k}" name="${k}" min="0" max="100" step="any" inputmode="decimal" placeholder="0–100" value="${v===undefined?'':v}"></div>`;
       return `<div class="col-12 col-md-6 col-xl-4"><label class="form-label-sm" for="mk_${k}"><b>${k}</b> · ${E(lbl)}</label><select class="form-select form-select-sm" id="mk_${k}" name="${k}"><option value="">— belum dinilai —</option>${[1,2,3,4].map(n=>`<option value="${n}" ${v===n?'selected':''}>${n} · ${MK_SKALA[n]}</option>`).join('')}</select>${mark}</div>`;};
-    const m=SRIT.Modal.open({title:'Nilai Matrikulasi '+MK_MODE[mode].nama+' · '+E(a.NAMA),size:'modal-xl',
+    const m=SRIT.Modal.open({title:'Nilai Matrikulasi '+MK_MODE[mode].nama+' · '+E(a.NAMA)+' · '+E(s.periode),size:'modal-xl',
       body:`<div class="row g-2 mb-2"><div class="col-6 col-md-4"><label class="form-label-sm">Anak</label><div class="fw-semibold">${E(a.NAMA)}</div><div class="text-muted-2" style="font-size:11px">${E([a.KELAS,a.JENJANG,a.NIS||a.NISN].filter(Boolean).join(' · '))}</div></div><div class="col-6 col-md-4"><label class="form-label-sm">Periode</label><div class="fw-semibold">${E(s.periode)}</div></div></div>
         <div class="text-muted-2 mb-1" style="font-size:12px">Skala indikator: <b>1</b> Kurang · <b>2</b> Cukup · <b>3</b> Baik · <b>4</b> Sangat Baik${GS.some(g=>g.awal)?' &nbsp;|&nbsp; Capaian awal: angka 0–100':''}</div>
         <div id="mkFSum" class="p-2 rounded border mb-2" style="position:sticky;top:0;z-index:5;background:var(--bs-body-bg,#fff);font-size:13px"></div>
@@ -14240,10 +14265,17 @@ SRIT.RaporSRMA=(function(){
     const el=m.el,sum=()=>{const r=mkAvg(cur,GS),n=KS.filter(k=>cur[k]!==undefined).length;$('#mkFSum',el).innerHTML=`<b>Terisi ${n}/${KS.length}</b> · Rata-rata indikator <b>${r==null?'-':r}</b>${r==null?'':' ('+mkPred(r)+')'}<div class="d-flex flex-wrap gap-1 mt-1">${GS.map(g=>{const x=mkGroupAvg(cur,g);return `<span class="badge-soft st-IZIN" style="font-size:11px">${E(g.kode)}: ${x==null?'-':x}</span>`;}).join('')}</div>`;};
     $$('input[type=number],select[name]',el).forEach(inp=>{const h=()=>{const raw=inp.value.trim(),v=raw===''?null:mkClean(raw,inp.name),bad=raw!==''&&v===undefined;inp.classList.toggle('is-invalid',bad);if(raw===''||bad)delete cur[inp.name];else cur[inp.name]=v;sum();};inp.oninput=h;inp.onchange=h;});
     sum();
-    $('#mkSave',el).onclick=()=>{
+    $('#mkSave',el).onclick=async()=>{
+      const btn=$('#mkSave',el);if(btn.disabled)return;
       if($$('.is-invalid',el).length){SRIT.Notify('Ada nilai di luar rentang (indikator 1–4, capaian awal 0–100), perbaiki dulu','warn');return;}
       if(!Object.keys(cur).length&&!ex){SRIT.Notify('Isi minimal satu nilai','warn');return;}
-      mkSimpan(ctx,a,ex,cur);m.close();SRIT.Notify('Nilai matrikulasi '+MK_MODE[mode].nama.toLowerCase()+' tersimpan','ok');drawMk(ctx,mode);
+      const lbl=btn.innerHTML;btn.disabled=true;btn.innerHTML='<span class="spinner-border spinner-border-sm"></span> Menyimpan…';
+      const per=s.periode,ex1=petaRows('NILAI_MATRIKULASI',per)[aid]||null;   // baris terbaru (bila percobaan sebelumnya sudah tersimpan sebagian)
+      mkSimpan(ctx,a,ex1,cur);
+      const r=await mkPastikan(a,per,JSON.stringify(cur));
+      if(r.ok===true){m.close();SRIT.Notify('Nilai matrikulasi '+MK_MODE[mode].nama.toLowerCase()+' tersimpan di server ('+per+')','ok');drawMk(ctx,mode);return;}
+      btn.disabled=false;btn.innerHTML=lbl;
+      SRIT.Notify(r.ok===false?'Nilai TIDAK tersimpan di server. Isian Anda masih ada di form. Periksa koneksi/hak akses lalu tekan Simpan lagi; bila terus gagal, hubungi admin.':'Belum bisa memastikan nilai tersimpan ('+r.msg+'). Isian masih ada di form; tekan Simpan lagi setelah koneksi pulih.','err',10000);
     };
   }
   /* ---- ANGKET CETAK per instrumen (kelompok) matrikulasi — V2.0.3 ----
@@ -14607,7 +14639,7 @@ SRIT.Features.penilaian={
   hasil(aid,p){const R=SRIT.Rapor,ak=this.angketOf(aid,p),as=this.angketSiswaOf(aid,p),jw=R.parse(ak&&ak.JAWABAN),js=R.parse(as&&as.JAWABAN);return Object.assign({ak,as,jw,js},R.hitungDua(jw,js));},
 
   render(host){
-    const s=this.state;this._host=host;if(!s.periode)s.periode=SRIT.Rapor.periodeDefault();
+    const s=this.state;this._host=host;if(!s.periode){let sp='';try{sp=SRIT.LS.get('SRIT_NILAI_PERIODE_'+((SRIT.Auth.user||{}).ID||''))||'';}catch(e){}s.periode=(sp&&sp.length<=40)?sp:SRIT.Rapor.periodeDefault();}   // V2.0.15: periode terakhir dipakai diingat setelah refresh
     SRIT.UI.setPage('Rapor Perkembangan Anak','Penilaian');
     if(s.tab==='mk')s.tab='mks';   // tab lama
     if(['nilai','mks','mka','rk','panduan'].indexOf(s.tab)<0)s.tab='nilai';   // 4 tab:  input angket siswa + penilaian wali, unduh Word raport keasramaan (otomatis), rubrik & panduan
@@ -14619,7 +14651,7 @@ SRIT.Features.penilaian={
   },
   _periodeSel(id){const s=this.state,E=SRIT.Util.esc,l=SRIT.Rapor.periodeList();if(l.indexOf(s.periode)<0)l.unshift(s.periode);
     return `<select class="form-select form-select-sm" id="${id}">${l.map(p=>`<option ${p===s.periode?'selected':''}>${E(p)}</option>`).join('')}<option value="__baru">+ Periode lain…</option></select>`;},
-  _bindPeriode(id,again){const s=this.state;$('#'+id).onchange=e=>{let v=e.target.value;if(v==='__baru'){v=(window.prompt('Tulis periode, contoh: 2026/2027 Ganjil',s.periode)||'').trim();if(!v){e.target.value=s.periode;return;}}s.periode=v;s.page=1;again();};},
+  _bindPeriode(id,again){const s=this.state;$('#'+id).onchange=e=>{let v=e.target.value;if(v==='__baru'){v=(window.prompt('Tulis periode, contoh: 2026/2027 Ganjil',s.periode)||'').trim();if(!v){e.target.value=s.periode;return;}}s.periode=v;s.page=1;try{SRIT.LS.set('SRIT_NILAI_PERIODE_'+((SRIT.Auth.user||{}).ID||''),v);}catch(x){}again();};},
 
   /* =========================== TAB 1: RAPOR ANAK =========================== */
   _rows(){
