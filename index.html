@@ -16,7 +16,7 @@
 <script>
 /* SRIT — diagnostik pemuatan: bila halaman tampak putih/kosong, tampilkan PENYEBABNYA di layar (juga di HP tanpa konsol). */
 window.__srit=(function(){
-  var S={errs:[],booted:false,cur:'Index',parts:[],t0:Date.now(),server:null},EXPECT={"JS_Lib": ["SRITLib"], "Lib_Bootstrap": ["bootstrap"], "JS_Util": ["SRIT", "SRIT.Util"], "JS_Brand": ["SRIT.BrandAsset"], "JS_Data": ["SRIT.LS", "SRIT.Server", "SRIT.Store", "SRIT.Repo", "SRIT.Cache", "SRIT.Sync", "SRIT.Audit"], "JS_UI": ["SRIT.Notify", "SRIT.Loading", "SRIT.Modal", "SRIT.SS", "SRIT.Import", "SRIT.Update"], "JS_Auth": ["SRIT.Auth"], "JS_Api": ["SRIT.Api"], "JS_Theme": ["SRIT.Theme", "SRIT.Brand"], "JS_Shell": ["SRIT.UI", "SRIT.MENU", "SRIT.Features"], "View_Shared": ["simpleFeature", "regFeature", "SRIT.anakKet", "SRIT.anakRefSearch", "SRIT.Place"], "JS_Router": ["SRIT.Router"], "View_LiveTV": ["SRIT.LiveTV"], "View_Dashboard": ["SRIT.Features.dashboard"], "View_Anak": ["SRIT.Features.anak"], "View_Absensi": ["SRIT.Features.absensi"], "View_AbsensiKamera": ["SRIT.Features.absensi._showCamError"], "View_Jadwal": ["SRIT.Features.jadwal"], "View_Kegiatan": ["SRIT.Features.kegiatan"], "View_JadwalPiket": ["SRIT.Features.jadwal-piket"], "View_Jabatan": ["SRIT.Features.jabatan"], "View_Role": ["SRIT.Features.role"], "View_Keasramaan": ["SRIT.Features.keasramaan", "SRIT.Features.ops-module"], "View_Sarpras": ["SRIT.Features.sarpras"], "View_Program": ["SRIT.Features.program"], "View_Izin": ["SRIT.Features.izin"], "View_IzinKeluar": ["SRIT.Features.izin-keluar"], "View_Tamu": ["SRIT.Features.tamu"], "View_TataTertib": ["SRIT.Features.tatatertib"], "View_Pelanggaran": ["SRIT.Features.pelanggaran"], "View_Pembinaan": ["SRIT.Features.pembinaan"], "View_Insiden": ["SRIT.Features.insiden"], "View_Inspeksi": ["SRIT.Features.inspeksi"], "View_Refleksi": ["SRIT.Features.refleksi"], "View_Penghuni": ["SRIT.Features.penghuni"], "View_Gamifikasi": ["SRIT.Features.gamifikasi"], "View_Peta": ["SRIT.Features.peta"], "View_Alert": ["SRIT.Features.alert-center"], "View_Audit": ["SRIT.Features.audit"]},CORE=["JS_Util", "JS_Data", "JS_UI", "JS_Auth", "JS_Api", "JS_Theme", "JS_Shell", "View_Shared", "JS_Router", "View_LiveTV"];
+  var S={errs:[],booted:false,cur:'Index',parts:[],t0:Date.now(),server:null},EXPECT={"JS_Lib": ["SRITLib"], "Lib_Bootstrap": ["bootstrap"], "JS_Util": ["SRIT", "SRIT.Util"], "JS_Brand": ["SRIT.BrandAsset"], "JS_Data": ["SRIT.LS", "SRIT.Server", "SRIT.Store", "SRIT.Repo", "SRIT.Cache", "SRIT.Sync", "SRIT.Audit"], "JS_UI": ["SRIT.Notify", "SRIT.Loading", "SRIT.Modal", "SRIT.SS", "SRIT.Import", "SRIT.Update", "SRIT.Telegram"], "JS_Auth": ["SRIT.Auth"], "JS_Api": ["SRIT.Api"], "JS_Theme": ["SRIT.Theme", "SRIT.Brand"], "JS_Shell": ["SRIT.UI", "SRIT.MENU", "SRIT.Features"], "View_Shared": ["simpleFeature", "regFeature", "SRIT.anakKet", "SRIT.anakRefSearch", "SRIT.Place"], "JS_Router": ["SRIT.Router"], "View_LiveTV": ["SRIT.LiveTV"], "View_Dashboard": ["SRIT.Features.dashboard"], "View_Anak": ["SRIT.Features.anak"], "View_Absensi": ["SRIT.Features.absensi"], "View_AbsensiKamera": ["SRIT.Features.absensi._showCamError"], "View_Jadwal": ["SRIT.Features.jadwal"], "View_Kegiatan": ["SRIT.Features.kegiatan"], "View_JadwalPiket": ["SRIT.Features.jadwal-piket"], "View_Jabatan": ["SRIT.Features.jabatan"], "View_Role": ["SRIT.Features.role"], "View_Keasramaan": ["SRIT.Features.keasramaan", "SRIT.Features.ops-module"], "View_Sarpras": ["SRIT.Features.sarpras"], "View_Program": ["SRIT.Features.program"], "View_Izin": ["SRIT.Features.izin"], "View_IzinKeluar": ["SRIT.Features.izin-keluar"], "View_Tamu": ["SRIT.Features.tamu"], "View_TataTertib": ["SRIT.Features.tatatertib"], "View_Pelanggaran": ["SRIT.Features.pelanggaran"], "View_Pembinaan": ["SRIT.Features.pembinaan"], "View_Insiden": ["SRIT.Features.insiden"], "View_Inspeksi": ["SRIT.Features.inspeksi"], "View_Refleksi": ["SRIT.Features.refleksi"], "View_Penghuni": ["SRIT.Features.penghuni"], "View_Gamifikasi": ["SRIT.Features.gamifikasi"], "View_Peta": ["SRIT.Features.peta"], "View_Alert": ["SRIT.Features.alert-center"], "View_Audit": ["SRIT.Features.audit"]},CORE=["JS_Util", "JS_Data", "JS_UI", "JS_Auth", "JS_Api", "JS_Theme", "JS_Shell", "View_Shared", "JS_Router", "View_LiveTV"];
   S.n=function(name){S.cur=name;S.parts.push(name);};
   function get(p){try{return p.split('.').reduce(function(o,k){return o==null?undefined:o[k];},window);}catch(e){return undefined;}}
   function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
@@ -618,6 +618,7 @@ a{text-decoration:none}
           <div class="text-white text-truncate" style="font-size:13px;font-weight:600" id="userNameSb">User</div>
           <div class="text-truncate" style="font-size:11px;color:#8fa0c0" id="userRoleSb">Role</div>
         </div>
+        <i class="bi bi-telegram pointer text-white me-1" title="Notifikasi Telegram" id="tgOpen" onclick="SRIT.Telegram.open()"></i>
         <i class="bi bi-box-arrow-right pointer text-white" title="Logout" onclick="SRIT.Auth.logout()"></i>
       </div>
     </div>
@@ -660,7 +661,7 @@ a{text-decoration:none}
    ========================================================================= */
 window.SRIT = window.SRIT || {};
 /* V1.9.93 — versi & tanggal rilis paket ini (tampilan). WAJIB sama dengan APP_INFO_ di Config.gs dan nama cache di srit-app/sw.js; build.py memeriksanya. */
-SRIT.VERSION = { v: '2.0.16', tgl: '2026-12-04' };
+SRIT.VERSION = { v: '2.1.0', tgl: '2026-12-04' };
 const $=(s,r=document)=>r.querySelector(s);
 const $$=(s,r=document)=>[...r.querySelectorAll(s)];
 
@@ -1220,6 +1221,108 @@ SRIT.Update = {
       if(this._vc(sv.versi,SRIT.VERSION.v)!==0)SRIT.Notify(t+' - server V'+sv.versi+' (berbeda). Deploy versi baru di Apps Script.','warn',10000);
       else SRIT.Notify(t+' - server V'+sv.versi,'ok',5000);
     }catch(e){SRIT.Notify(t+' - versi server tidak terbaca.','warn',6000);}
+  }
+};
+/* ============ NOTIFIKASI TELEGRAM (V2.1.0) ============
+   Tiap petugas menyambungkan akunnya sekali (kode sekali pakai → tombol "Buka Telegram"). Penerima mengikuti penugasan:
+   wali asuh = anak asuhnya; wali asrama = anak di asrama & jenjangnya. Admin mengisi token bot (dari @BotFather) sekali. */
+SRIT.Telegram = {
+  _timer:null,
+  async open(tab){
+    const nav='<ul class="nav nav-tabs mb-3" id="tgTabs"><li class="nav-item"><button class="nav-link active" data-tg="akun" type="button">Akun &amp; Pengaturan</button></li><li class="nav-item"><button class="nav-link" data-tg="panduan" type="button"><i class="bi bi-book me-1"></i>Panduan</button></li></ul>';
+    const m=SRIT.Modal.open({title:'<i class="bi bi-telegram me-2"></i>Notifikasi Telegram',size:'modal-lg',
+      body:nav+'<div id="tgBody" class="text-center text-muted py-4">Memuat…</div><div id="tgGuide" style="display:none">'+this.guideHtml()+'</div>'});
+    this._m=m;m.el.addEventListener('hidden.bs.modal',()=>{clearInterval(this._timer);this._timer=null;});
+    m.el.querySelectorAll('#tgTabs [data-tg]').forEach(b=>b.onclick=()=>this.tab(b.getAttribute('data-tg')));
+    await this.render();
+    if(tab==='panduan')this.tab('panduan');
+  },
+  tab(t){
+    const g=t==='panduan';
+    document.getElementById('tgBody').style.display=g?'none':'';
+    document.getElementById('tgGuide').style.display=g?'':'none';
+    document.querySelectorAll('#tgTabs [data-tg]').forEach(b=>b.classList.toggle('active',b.getAttribute('data-tg')===t));
+  },
+  guideHtml(){
+    const st='font-size:13px;line-height:1.55';
+    const sec=(ikon,judul,isi,buka)=>'<details class="mb-2 border rounded-3"'+(buka?' open':'')+'><summary class="px-3 py-2 fw-semibold pointer" style="font-size:13.5px"><i class="bi '+ikon+' me-2"></i>'+judul+'</summary><div class="px-3 pb-3" style="'+st+'">'+isi+'</div></details>';
+    const ol=a=>'<ol class="ps-3 mb-2">'+a.map(x=>'<li class="mb-1">'+x+'</li>').join('')+'</ol>';
+    const ul=a=>'<ul class="ps-3 mb-2">'+a.map(x=>'<li class="mb-1">'+x+'</li>').join('')+'</ul>';
+    const tbl=(h,rows)=>'<div style="overflow-x:auto"><table class="table table-sm table-bordered mb-2" style="font-size:12px"><thead class="table-light"><tr>'+h.map(x=>'<th>'+x+'</th>').join('')+'</tr></thead><tbody>'+rows.map(r=>'<tr>'+r.map(x=>'<td>'+x+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>';
+    return '<div class="small text-muted mb-3">Panduan lengkap notifikasi Telegram SRITi. Ketuk judul untuk membuka. Bagian <b>Admin</b> hanya dikerjakan sekali oleh admin; bagian <b>Petugas</b> dikerjakan setiap wali.</div>'+
+    sec('bi-info-circle','1. Apa itu notifikasi Telegram?',
+      '<p class="mb-2">SRITi mengirim <b>pesan pribadi</b> ke Telegram petugas saat ada hal yang perlu ditindaklanjuti, sehingga petugas tidak harus membuka aplikasi terus-menerus.</p>'+
+      tbl(['Petugas','Menerima notifikasi untuk'],[['<b>Wali Asuh</b>','Anak asuhnya (kelompok asuh)'],['<b>Wali Asrama</b>','Anak di <b>asramanya</b> dan <b>jenjangnya</b> (jenjang kosong = semua jenjang)']])+
+      ul(['Orang yang membuat catatan <b>tidak</b> diberi notifikasi atas catatannya sendiri.','Hanya akun yang berstatus <b>AKTIF</b> dan sudah tersambung yang menerima.','Isi pesan sengaja <b>ringkas</b> (nama anak, jenis, tanggal). Diagnosis dan isi kejadian tidak dikirim; rinciannya hanya di SRITi.']),true)+
+    sec('bi-bell','2. Notifikasi apa saja yang dikirim?',
+      '<p class="mb-1"><b>Langsung</b> (saat data disimpan):</p>'+ul(['Catatan <b>Pelanggaran</b> baru','<b>Insiden</b> baru (yang terkait anak)','Catatan <b>Kesehatan</b> baru','<b>Izin</b> baru, serta perubahan status izin: disetujui, ditolak, berangkat, terlambat'])+
+      '<p class="mb-1"><b>Pengingat</b> (dicek tiap jam, tidak dikirim sebelum pukul 07.00 WIB, tiap pengingat hanya sekali):</p>'+ul(['Anak harus <b>kembali dari izin</b>: H-1 dan hari-H','<b>Kontrol kesehatan</b>: H-1 dan hari-H','<b>Tenggat tindak lanjut</b> dan <b>batas lapor</b> insiden: H-1, hari-H, terlambat 1 hari']))+
+    sec('bi-robot','3. Admin: membuat bot Telegram (sekali saja)',
+      '<div class="alert alert-info py-2 mb-2" style="font-size:12px">Butuh akun Telegram milik admin/sekolah dan sekitar 5 menit. Bot ini milik sekolah, bukan milik pribadi.</div>'+
+      ol(['Buka aplikasi <b>Telegram</b>, ketik <b>@BotFather</b> di kolom pencarian, lalu pilih akun yang bercentang biru (resmi).','Tekan <b>Start</b>, lalu kirim perintah <code>/newbot</code>.','BotFather menanyakan <b>nama bot</b> (tampilan). Contoh: <code>SRITi SRT 1 Jombang</code>.','BotFather menanyakan <b>username bot</b>. Harus unik dan berakhiran <code>bot</code>. Contoh: <code>sriti_srt1jombang_bot</code>. Bila ditolak karena sudah dipakai, coba nama lain.','Setelah berhasil, BotFather mengirim pesan berisi <b>token</b>, bentuknya seperti <code>123456789:AAE…</code> (panjang, ada tanda titik dua). <b>Salin token itu</b> (tekan lama → Salin).','<i>Opsional:</i> kirim <code>/setuserpic</code> untuk memasang logo sekolah, dan <code>/setdescription</code> untuk deskripsi bot.'])+
+      '<div class="alert alert-warning py-2 mb-0" style="font-size:12px"><b>Jaga kerahasiaan token.</b> Siapa pun yang memegang token bisa mengendalikan bot. Jangan dikirim ke grup atau ditulis di dokumen umum. Jika bocor: di BotFather kirim <code>/revoke</code>, pilih bot, lalu tempel token baru di tab <b>Akun &amp; Pengaturan</b>.</div>')+
+    sec('bi-gear','4. Admin: mengaktifkan di SRITi',
+      '<p class="mb-1"><b>Sebelum mulai, pastikan:</b></p>'+ul(['Alamat <b>/exec</b> Apps Script sudah terisi di menu <b>Server &amp; Versi → Alamat Server (Link Apps Script)</b> (atau aplikasi dibuka dari alamat /exec hasil Deploy).','Setelah update, Anda sudah <b>menyetujui izin baru</b> (akses layanan eksternal) di editor Apps Script, lalu <b>Deploy versi baru</b>.','Kolom <b>Asrama</b> dan <b>Jenjang</b> wali asrama di menu <b>Tenaga Kependidikan</b> sudah terisi sesuai data anak.'])+
+      ol(['Buka tab <b>Akun &amp; Pengaturan</b> di jendela ini.','Pada bagian <b>Pengaturan admin</b>, tempel token ke kolom <b>Token bot</b>.','Tekan <b>Simpan &amp; aktifkan</b>. Aplikasi memeriksa token, mendaftarkan penghubung (webhook), dan memasang pengingat otomatis tiap jam.','Jika muncul tulisan hijau/“Bot aktif: @nama_bot”, selesai. Lanjutkan dengan menyambungkan akun admin sendiri sebagai uji coba.'])+
+      '<p class="mb-0">Untuk <b>mengganti token</b> tempel token baru lalu <b>Perbarui token</b>. Untuk <b>menghentikan semua notifikasi</b> tekan <b>Nonaktifkan</b>.</p>')+
+    sec('bi-person-check','5. Petugas: menyambungkan akun Telegram',
+      ol(['Pastikan <b>Telegram</b> sudah terpasang di HP dan Anda sudah punya akun Telegram.','Login ke SRITi, ketuk ikon <b>Telegram</b> di sidebar bawah (di sebelah tombol keluar).','Di tab <b>Akun &amp; Pengaturan</b> ketuk <b>Sambungkan akun saya</b>.','Ketuk <b>Buka Telegram</b>. Telegram terbuka di percakapan dengan bot SRITi.','Ketuk <b>Start</b> (atau <b>Mulai</b>).','Bot membalas “<b>Tersambung</b>”, dan halaman SRITi otomatis berubah menjadi “Akun Anda tersambung”.'])+
+      '<p class="mb-1"><b>Cara manual</b> bila tombol tidak membuka Telegram: buka bot di Telegram, lalu kirim <code>/start KODE</code> (kode 6 huruf/angka yang tampil di layar). Kode <b>berlaku 10 menit</b> dan hanya bisa dipakai sekali.</p>'+
+      '<p class="mb-0">Ketuk <b>Kirim tes</b> untuk memastikan pesan masuk. Satu akun Telegram hanya bisa tersambung ke <b>satu</b> akun SRITi.</p>')+
+    sec('bi-terminal','6. Perintah bot',
+      tbl(['Perintah','Fungsi'],[['<code>/start KODE</code>','Menyambungkan Telegram ke akun SRITi'],['<code>/status</code>','Melihat akun SRITi yang tersambung'],['<code>/putus</code>','Menghentikan notifikasi (memutus sambungan)']])+
+      '<p class="mb-0">Memutus juga bisa dari tombol <b>Putuskan</b> di tab <b>Akun &amp; Pengaturan</b>. Menyambungkan ulang kapan saja lewat langkah nomor 5.</p>')+
+    sec('bi-tools','7. Notifikasi tidak masuk? Cek ini',
+      tbl(['Gejala','Penyebab &amp; solusi'],[
+        ['Tombol “Sambungkan” tidak ada, muncul “belum diaktifkan”','Admin belum mengisi token. Minta admin mengerjakan bagian 3 dan 4.'],
+        ['Setelah Start tidak berubah “tersambung”','Kode kedaluwarsa atau salah. Ketuk <b>Sambungkan akun saya</b> lagi untuk kode baru. Pastikan admin sudah <b>Deploy versi baru</b> dan alamat /exec benar.'],
+        ['Sudah tersambung tapi tidak ada pesan','Cek <b>Asrama</b> dan <b>Jenjang</b> Anda di data akun sudah sesuai anak. Wali asuh: pastikan Anda terdaftar sebagai wali asuh di kelompok anak itu. Pastikan akun berstatus AKTIF.'],
+        ['Pesan tes gagal','Anda mungkin memblokir bot atau menghapus percakapan. Buka bot, tekan <b>Start</b>, lalu <b>Putuskan</b> dan sambungkan ulang.'],
+        ['Tidak menerima notifikasi atas catatan buatan sendiri','Memang disengaja: pembuat catatan tidak diberi notifikasi.'],
+        ['Pengingat tidak datang pagi hari','Pengingat dicek tiap jam dan baru dikirim mulai pukul 07.00 WIB.'],
+        ['Ganti HP atau akun Telegram','Cukup ulangi langkah nomor 5 dari HP/akun baru; sambungan lama otomatis diganti.'],
+        ['“Token ditolak Telegram” saat mengaktifkan','Token salah ketik atau sudah dicabut. Salin ulang dari BotFather tanpa spasi.']])+
+      '<p class="mb-0">Masih bermasalah? Hubungi admin SRITi dengan menyebut waktu kejadian dan nama akun.</p>')+
+    sec('bi-shield-lock','8. Keamanan &amp; privasi',
+      ul(['Token bot disimpan di server dan <b>tidak pernah</b> dikirim ke aplikasi atau HP petugas.','Penghubung bot dilindungi rahasia acak; kode sambung sekali pakai dan kedaluwarsa 10 menit.','Telegram bukan kanal tertutup sekolah, karena itu pesan <b>tidak memuat diagnosis atau isi kejadian</b>. Jangan membalas bot dengan data anak.','Petugas yang pindah tugas atau nonaktif otomatis berhenti menerima (hanya akun AKTIF).']),false);
+  },
+  async render(){
+    const box=document.getElementById('tgBody');if(!box)return;
+    let st;try{st=await SRIT.Server.call('apiTgStatus');}catch(e){box.innerHTML='<div class="text-danger">'+SRIT.Util.esc(e.message||'Gagal memuat')+'</div>';return;}
+    const esc=SRIT.Util.esc;
+    const info='<div class="small text-muted text-start mb-3">Anda akan menerima pesan pribadi: <b>wali asuh</b> untuk anak asuhnya, <b>wali asrama</b> untuk anak di asrama &amp; jenjangnya. Pengingat dikirim sebelum jadwal kembali izin, kontrol kesehatan, dan tenggat insiden. Isi pesan sengaja ringkas; rincian hanya di SRITi.</div>';
+    let h='';
+    if(!st.aktif){
+      h='<div class="text-start"><div class="alert alert-warning py-2 small">Notifikasi Telegram belum diaktifkan.'+(st.admin?' Ikuti langkah di tab <b>Panduan</b> (bagian 3 dan 4).':' Hubungi admin.')+'</div></div>';
+    }else if(st.tersambung){
+      h=info+'<div class="alert alert-success py-2"><i class="bi bi-check-circle me-1"></i>Akun Anda <b>tersambung</b> ke Telegram'+(st.bot?' (@'+esc(st.bot)+')':'')+'.</div>'+
+        '<div class="d-flex gap-2 justify-content-center"><button class="btn btn-outline-primary btn-sm" id="tgTest"><i class="bi bi-send me-1"></i>Kirim tes</button><button class="btn btn-outline-danger btn-sm" id="tgOut"><i class="bi bi-x-circle me-1"></i>Putuskan</button></div>';
+    }else{
+      h=info+'<button class="btn btn-primary" id="tgLink"><i class="bi bi-telegram me-1"></i>Sambungkan akun saya</button><div id="tgLinkBox" class="mt-3"></div>';
+    }
+    if(st.admin){
+      h+='<hr><div class="text-start"><div class="fw-semibold mb-1" style="font-size:13px">Pengaturan admin</div>'+
+        (st.aktif?'<div class="small text-muted mb-2">Bot aktif'+(st.bot?': @'+esc(st.bot):'')+' · akun tersambung: <b>'+(st.jumlahTersambung||0)+'</b></div>':'<div class="small text-muted mb-2">Buat bot lewat <b>@BotFather</b> di Telegram (perintah /newbot), lalu tempel tokennya di sini.</div>')+
+        '<input class="form-control form-control-sm mb-2" id="tgToken" type="password" autocomplete="off" placeholder="Token bot (123456789:AAE…)">'+
+        '<div class="d-flex gap-2"><button class="btn btn-success btn-sm" id="tgSave"><i class="bi bi-power me-1"></i>'+(st.aktif?'Perbarui token':'Simpan &amp; aktifkan')+'</button>'+(st.aktif?'<button class="btn btn-outline-secondary btn-sm" id="tgOff">Nonaktifkan</button>':'')+'</div></div>';
+    }
+    box.className='';box.innerHTML=h;
+    const $$=id=>document.getElementById(id),busy=(b,on)=>{if(b)b.disabled=on;};
+    if($$('tgTest'))$$('tgTest').onclick=async e=>{busy(e.currentTarget,true);try{await SRIT.Server.call('apiTgTest');SRIT.Notify('Pesan tes terkirim ke Telegram Anda','ok');}catch(x){SRIT.Notify(x.message||'Gagal','err');}busy(e.currentTarget,false);};
+    if($$('tgOut'))$$('tgOut').onclick=async()=>{try{await SRIT.Server.call('apiTgUnlink');SRIT.Notify('Sambungan diputus','ok');this.render();}catch(x){SRIT.Notify(x.message||'Gagal','err');}};
+    if($$('tgLink'))$$('tgLink').onclick=async e=>{
+      busy(e.currentTarget,true);
+      try{const r=await SRIT.Server.call('apiTgLinkCode');
+        $$('tgLinkBox').innerHTML='<a class="btn btn-success" target="_blank" rel="noopener" href="'+esc(r.link)+'"><i class="bi bi-box-arrow-up-right me-1"></i>Buka Telegram</a>'+
+          '<div class="small text-muted mt-2">Tekan <b>Start</b> di Telegram. Atau kirim ke bot'+(r.bot?' @'+esc(r.bot):'')+': <code>/start '+esc(r.code)+'</code><br>Kode berlaku '+Math.round(r.berlaku/60)+' menit. Halaman ini otomatis berubah setelah tersambung.</div>';
+        let n=0;clearInterval(this._timer);
+        this._timer=setInterval(async()=>{n++;if(n>200||!document.getElementById('tgBody')){clearInterval(this._timer);return;}
+          try{const s2=await SRIT.Server.call('apiTgStatus');if(s2.tersambung){clearInterval(this._timer);SRIT.Notify('Telegram tersambung','ok');this.render();}}catch(x){}},3000);
+      }catch(x){SRIT.Notify(x.message||'Gagal membuat kode','err');busy(e.currentTarget,false);}
+    };
+    if($$('tgSave'))$$('tgSave').onclick=async e=>{const v=($$('tgToken').value||'').trim();if(!v){SRIT.Notify('Isi token bot dulu','warn');return;}
+      busy(e.currentTarget,true);try{await SRIT.Server.call('apiTgAdminSave',v);SRIT.Notify('Notifikasi Telegram aktif','ok');this.render();}catch(x){SRIT.Notify(x.message||'Gagal','err',7000);busy(e.currentTarget,false);}};
+    if($$('tgOff'))$$('tgOff').onclick=async()=>{try{await SRIT.Server.call('apiTgAdminOff');SRIT.Notify('Notifikasi Telegram dinonaktifkan','ok');this.render();}catch(x){SRIT.Notify(x.message||'Gagal','err');}};
   }
 };
 </script>
