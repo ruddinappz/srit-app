@@ -663,7 +663,7 @@ a{text-decoration:none}
    ========================================================================= */
 window.SRIT = window.SRIT || {};
 /* V1.9.93 — versi & tanggal rilis paket ini (tampilan). WAJIB sama dengan APP_INFO_ di Config.gs dan nama cache di srit-app/sw.js; build.py memeriksanya. */
-SRIT.VERSION = { v: '2.1.1', tgl: '2026-12-05' };
+SRIT.VERSION = { v: '2.1.2', tgl: '2026-12-05' };
 const $=(s,r=document)=>r.querySelector(s);
 const $$=(s,r=document)=>[...r.querySelectorAll(s)];
 
@@ -1272,7 +1272,7 @@ SRIT.Telegram = {
       '<p class="mb-1"><b>Cara manual</b> bila tombol tidak membuka Telegram: buka bot di Telegram, lalu kirim <code>/start KODE</code> (kode 6 huruf/angka yang tampil di layar). Kode <b>berlaku 10 menit</b> dan hanya bisa dipakai sekali.</p>'+
       '<p class="mb-0">Ketuk <b>Kirim tes</b> untuk memastikan pesan masuk. Satu akun Telegram hanya bisa tersambung ke <b>satu</b> akun SRITi.</p>')+
     sec('bi-terminal','6. Perintah bot',
-      tbl(['Perintah','Fungsi'],[['<code>/start KODE</code>','Menyambungkan Telegram ke akun SRITi'],['<code>/status</code>','Melihat akun SRITi yang tersambung'],['<code>/putus</code>','Menghentikan notifikasi (memutus sambungan)']])+
+      tbl(['Perintah','Fungsi'],[['<code>/start KODE</code>','Menyambungkan Telegram ke akun SRITi'],['<code>/status</code>','Melihat akun SRITi yang tersambung'],['<code>/menu</code>','Daftar perintah informasi (absensi, izin, kesehatan, pelanggaran, piket, dll). Hanya menampilkan data, tidak mencatat'],['<code>/putus</code>','Menghentikan notifikasi (memutus sambungan)']])+
       '<p class="mb-0">Memutus juga bisa dari tombol <b>Putuskan</b> di tab <b>Akun &amp; Pengaturan</b>. Menyambungkan ulang kapan saja lewat langkah nomor 5.</p>')+
     sec('bi-tools','7. Notifikasi tidak masuk? Cek ini',
       tbl(['Gejala','Penyebab &amp; solusi'],[
@@ -1400,7 +1400,8 @@ SRIT.Auth = {
   },
   isSuper(){return (SRIT.Auth.user||{}).ROLE==='SUPER_ADMIN';},
   /** V1.9.89: data siswa rahasia (BPSS, Jurnal Pengasuhan, Kedisiplinan, Penilaian/Raport) dibatasi di SERVER ke wali asuh anak tersebut; hanya Super Admin & Administrator bebas. Ini hanya perapi daftar pilihan — pengaman sebenarnya di server (Api_Scope.gs). */
-  dataBebas(){const r=(SRIT.Auth.user||{}).ROLE;return r==='SUPER_ADMIN'||r==='ADMIN';},
+  // V2.1.2: Super Admin, Administrator, Kepala Sekolah & Wakasek Keasramaan melihat SEMUA data siswa (sama dengan scopeSemua_ di Api_Scope.gs)
+  dataBebas(){const r=(SRIT.Auth.user||{}).ROLE;return r==='SUPER_ADMIN'||r==='ADMIN'||SRIT.Auth.roleIds().some(x=>x==='KEPALA_SEKOLAH'||x==='WAKASEK_KEASRAMAAN');},
   anakSaya(list){if(this.dataBebas())return list;const me=(SRIT.Auth.user||{}).ID;return list.filter(a=>String(SRIT.Asuh.waliAnak(a))===String(me));},
   // Peran TUGAS TAMBAHAN (Satgas dll.): USERS.ROLE_TAMBAHAN dibaca dari cermin USERS (bukan salinan sesi) agar perubahan admin ikut berlaku
   // saat data disegarkan, tanpa harus keluar-masuk. Hanya peran bertanda TAMBAHAN='YA' yang dihitung (sama dengan aturan server, Security.gs).
