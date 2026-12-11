@@ -663,7 +663,7 @@ a{text-decoration:none}
    ========================================================================= */
 window.SRIT = window.SRIT || {};
 /* V1.9.93 — versi & tanggal rilis paket ini (tampilan). WAJIB sama dengan APP_INFO_ di Config.gs dan nama cache di srit-app/sw.js; build.py memeriksanya. */
-SRIT.VERSION = { v: '2.1.6', tgl: '2026-12-05' };
+SRIT.VERSION = { v: '2.3.0', tgl: '2026-12-05' };
 const $=(s,r=document)=>r.querySelector(s);
 const $$=(s,r=document)=>[...r.querySelectorAll(s)];
 
@@ -14286,6 +14286,45 @@ SRIT.RaporSRMA=(function(){
       {name:'xl/styles.xml',data:XD+'\n'+MK_STYLES}].concat(sheets.map((s,i)=>({name:`xl/worksheets/sheet${i+1}.xml`,data:s.xml})));
     return zip(files);
   }
+  /** Excel "Catatan Wali Asrama" (V2.2.0): satu sheet per kelas; kolom No., NAMA, NIK, NISN, CATATAN WALI ASRAMA; gaya mengikuti berkas acuan CATATAN_WALI_ASRAMA_SRMA.xlsx
+   *  (judul digabung A1:D1 dua baris, baris 3 judul kolom, data mulai baris 4, garis tipis, landscape). NIK/NISN ditulis sebagai TEKS agar angka 0 di depan tidak hilang.
+   *  kelasList: [{kelas,rows:[{nama,nik,nisn,catatan}]}] ; judul2 = baris kedua judul (mis. SEKOLAH RAKYAT KABUPATEN JOMBANG) */
+  async function buildXlsxCatatan(kelasList,judul2){
+    const cn=colName,t=(r,c,st,v)=>`<c r="${cn(c)}${r}" s="${st}" t="inlineStr"><is><t xml:space="preserve">${xe(v)}</t></is></c>`,e0=(r,c,st)=>`<c r="${cn(c)}${r}" s="${st}"/>`,nm=(r,c,st,v)=>`<c r="${cn(c)}${r}" s="${st}"><v>${v}</v></c>`;
+    const used={},sheets=[];
+    const cols='<cols><col customWidth="1" min="1" max="1" width="8.7"/><col customWidth="1" min="2" max="2" width="28.1"/><col customWidth="1" min="3" max="3" width="17"/><col customWidth="1" min="4" max="4" width="13.3"/><col customWidth="1" min="5" max="5" width="75"/></cols>';
+    const uniq=k=>{let n=String(k||'-').replace(/[\\\/\?\*\[\]:]/g,'').trim().slice(0,31)||'Kelas',b=n,i=2;while(used[n.toLowerCase()]){n=b.slice(0,28)+' '+i++;}used[n.toLowerCase()]=1;return n;};
+    kelasList.forEach(K=>{
+      const name=uniq(K.kelas),last=3+K.rows.length;
+      let sd=`<row r="1" ht="31.5" customHeight="1">${t(1,1,1,'SISWA KELAS '+String(K.kelas||'').toUpperCase()+'\n'+(judul2||''))}${e0(1,2,1)}${e0(1,3,1)}${e0(1,4,1)}</row><row r="2" ht="14.25" customHeight="1"/>`;
+      sd+=`<row r="3" ht="14.25" customHeight="1">${t(3,1,2,'No.')}${t(3,2,2,'NAMA')}${t(3,3,2,'NIK ')}${t(3,4,2,'NISN')}${t(3,5,2,'CATATAN WALI ASRAMA')}</row>`;
+      K.rows.forEach((o,i)=>{
+        const r=4+i,lines=Math.max(1,Math.ceil(String(o.catatan||'').length/62));
+        sd+=`<row r="${r}"${lines>1?` ht="${lines*15}" customHeight="1"`:''}>${nm(r,1,3,i+1)}${t(r,2,4,o.nama||'')}${t(r,3,4,o.nik||'')}${t(r,4,4,o.nisn||'')}${t(r,5,5,o.catatan||'')}</row>`;
+      });
+      sheets.push({nm:name,xml:XD+'\n'+`<worksheet xmlns="${NS_MAIN}" xmlns:r="${NS_R}"><sheetPr><pageSetUpPr fitToPage="1"/></sheetPr><dimension ref="A1:E${Math.max(last,3)}"/><sheetViews><sheetView workbookViewId="0"><pane ySplit="3" topLeftCell="A4" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><sheetFormatPr defaultRowHeight="15"/>${cols}<sheetData>${sd}</sheetData><mergeCells count="1"><mergeCell ref="A1:D1"/></mergeCells><pageMargins left="0.5" right="0.5" top="0.75" bottom="0.75" header="0.3" footer="0.3"/><pageSetup orientation="landscape" fitToHeight="0"/></worksheet>`});
+    });
+    const bd='<border><left style="thin"><color auto="1"/></left><right style="thin"><color auto="1"/></right><top style="thin"><color auto="1"/></top><bottom style="thin"><color auto="1"/></bottom><diagonal/></border>';
+    const styles=XD+'\n'+`<styleSheet xmlns="${NS_MAIN}"><fonts count="2"><font><sz val="11"/><name val="Calibri"/><family val="2"/></font><font><b/><sz val="11"/><name val="Calibri"/><family val="2"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border>${bd}</borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="6"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf><xf numFmtId="0" fontId="1" fillId="0" borderId="1" xfId="0" applyFont="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf><xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf><xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1" applyAlignment="1"><alignment vertical="center"/></xf><xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1" applyAlignment="1"><alignment vertical="center" wrapText="1"/></xf></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`;
+    const RT='http://schemas.openxmlformats.org/officeDocument/2006/relationships';
+    const files=[
+      {name:'[Content_Types].xml',data:XD+'\n<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>'+sheets.map((x,i)=>`<Override PartName="/xl/worksheets/sheet${i+1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join('')+'</Types>'},
+      {name:'_rels/.rels',data:XD+`\n<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="${RT}/officeDocument" Target="xl/workbook.xml"/></Relationships>`},
+      {name:'xl/workbook.xml',data:XD+`\n<workbook xmlns="${NS_MAIN}" xmlns:r="${NS_R}"><sheets>${sheets.map((x,i)=>`<sheet name="${xe(x.nm)}" sheetId="${i+1}" r:id="rId${i+1}"/>`).join('')}</sheets></workbook>`},
+      {name:'xl/_rels/workbook.xml.rels',data:XD+`\n<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${sheets.map((x,i)=>`<Relationship Id="rId${i+1}" Type="${RT}/worksheet" Target="worksheets/sheet${i+1}.xml"/>`).join('')}<Relationship Id="rId${sheets.length+1}" Type="${RT}/styles" Target="styles.xml"/></Relationships>`},
+      {name:'xl/styles.xml',data:styles}].concat(sheets.map((x,i)=>({name:`xl/worksheets/sheet${i+1}.xml`,data:x.xml})));
+    return zip(files);
+  }
+  async function unduhCatatan(kelasList,judul2,nama){
+    if(_busy)return;_busy=true;
+    try{
+      const bin=await buildXlsxCatatan(kelasList,judul2);
+      unduh(bin,(nama||'catatan_wali_asrama')+'.xlsx',MIME.xlsx);
+      const n=kelasList.reduce((a,k)=>a+k.rows.length,0);
+      SRIT.Audit.log('EXPORT','penilaian','catatan-wali-asrama',null,{kelas:kelasList.length,jumlah:n});
+      SRIT.Notify(n+' anak dalam '+kelasList.length+' sheet kelas diekspor','ok');
+    }catch(e){SRIT.Notify('Gagal ekspor: '+(e.message||e),'err');}finally{_busy=false;}
+  }
   /** Baca berkas format matrikulasi -> {kelas:[{sheet,kelas,rows:[{induk,nama,nilai,baris}]}],jumlahKolom,galat:[...]}. Sheet dikenali dari judul "NAMA SISWA" + kode kolom (LIT-1, AWAL, ...); sheet lain (mis. daftar hadir) dilewati. */
   function parseMk(XL,buf,mode){
     const wb=XL.read(buf,{type:'array'}),out=[],galat=[],valid={};mkKeysOf(mode||'L').forEach(k=>{valid[k]=1;});let kolom=0;   // hanya kolom kelompok milik tab (mode) yang dibaca
@@ -14631,7 +14670,7 @@ SRIT.RaporSRMA=(function(){
     }catch(e){SRIT.Notify('Gagal membuat raport: '+(e.message||e),'err');}finally{_busy=false;}
   }
 
-  return{eksporNonak,imporNonak,renderRaport,renderMatrikulasi,htmlKonversi,rkCat,_t:{mkAngketCetak,buildXlsxMk,parseMk,mkAvg,mkClean,MK_KEYS,mkKeysOf,MK_MODE,mkBarisEkspor,efektif,autoRaport,deskRk,petaRaport,zip,buildXlsxNonak,buildDocx,parseNonak,semesterInfo,bandOf,crc32,namaBerkas,dataDocx,tglInfo,barisNonak}};
+  return{eksporNonak,imporNonak,renderRaport,renderMatrikulasi,htmlKonversi,rkCat,unduhCatatan,_t:{buildXlsxCatatan,mkAngketCetak,buildXlsxMk,parseMk,mkAvg,mkClean,MK_KEYS,mkKeysOf,MK_MODE,mkBarisEkspor,efektif,autoRaport,deskRk,petaRaport,zip,buildXlsxNonak,buildDocx,parseNonak,semesterInfo,bandOf,crc32,namaBerkas,dataDocx,tglInfo,barisNonak}};
 
 })();
 </script>
@@ -14738,6 +14777,69 @@ SRIT.Rapor=(function(){
   return {IND,ITEMS,BOBOT,PRED,predikat,PENDEK,SKALA,skalaOf,KAT,ASPEK,NARASI,kategori,butir,rentang,nilai,hitung,gabung,hitungDua,fmt,parse,tafsir,deskripsi,periodeDefault,periodeSebelum,periodeList,umur,tglPanjang,anakInfo};
 })();
 
+/* ===== CATATAN WALI ASRAMA (V2.2.0/2.2.1): maks 250 karakter, dari NILAI AKHIR (wali 60% + siswa 40%).
+ * BAWAAN: 5 narasi tetap menurut rentang nilai (A-E), tanpa AI dan tanpa internet. OPSIONAL: AI di server (Api_CatatanAsrama.gs; hanya ringkasan nilai anonim yang dikirim); bila kunci AI belum diatur / gagal -> narasi.
+ * Disimpan di tabel CATATAN_ASRAMA (SUMBER: AI | ATURAN | MANUAL). ===== */
+SRIT.CatatanAsrama=(function(){
+  const MAX=250,TBL='CATATAN_ASRAMA',BATCH=12;
+  const potong=s=>{s=String(s==null?'':s).replace(/[\r\n\t]+/g,' ').replace(/\s+/g,' ').trim();if(s.length<=MAX)return s;const t=s.slice(0,MAX),dot=t.lastIndexOf('.');if(dot>=100)return t.slice(0,dot+1).trim();const sp=t.lastIndexOf(' ');return (sp>=100?t.slice(0,sp):t.slice(0,MAX-1)).replace(/[\s,;:\-–—]+$/,'')+'.';};
+  const AREA=['kedisiplinan terhadap jadwal dan tata tertib asrama','keterlibatan dalam kegiatan, ibadah, dan kebersamaan di asrama','pengembangan diri dan kemandirian di asrama','karakter dan budi pekerti dalam keseharian di asrama'];
+  const hash=s=>{let h=0;String(s).split('').forEach(c=>{h=(h*31+c.charCodeAt(0))|0;});return Math.abs(h);};
+  /** Ringkasan NILAI AKHIR satu anak tanpa identitas -> {skor,predikat,ind:[{n,s}],kuat:[],lemah:[]}; null bila belum ada nilai. h = hasil SRIT.Rapor.hitungDua(...) */
+  function ringkas(h){
+    const R=SRIT.Rapor;if(!h||!h.akhir||!h.akhir.total.n)return null;
+    const v=R.ITEMS.map(it=>({it:it,v:R.nilai(h.gabung,it.id)})).filter(x=>x.v!==null);
+    return {skor:h.akhir.total.skor,predikat:R.predikat(h.akhir.total.raw),
+      ind:h.akhir.ind.map(i=>({n:i.pendek||i.nama,s:i.skor})),
+      kuat:v.slice().sort((a,b)=>b.v-a.v).filter(x=>x.v>=61).slice(0,2).map(x=>x.it.d),
+      lemah:v.slice().sort((a,b)=>a.v-b.v).filter(x=>x.v<81).slice(0,2).map(x=>x.it.d)};
+  }
+  /** 5 NARASI TETAP menurut rentang nilai akhir (cara bawaan, tanpa AI). Ubah teks di sini bila kebijakan sekolah berubah; maks 250 karakter. */
+  const NARASI={
+    A:"Ananda menunjukkan kebiasaan hidup asrama yang sangat baik: disiplin menjalani jadwal, menjaga kebersihan dan kerapian, rajin beribadah, serta rukun dengan teman. Pertahankan konsistensi dan jadilah teladan bagi teman-teman di asrama.",
+    B:"Ananda sudah baik dalam menjalani kehidupan asrama: umumnya disiplin pada jadwal, menjaga kebersihan, dan bekerja sama dengan teman. Tingkatkan konsistensi agar kebiasaan baik ini semakin mantap dalam keseharian di asrama.",
+    C:"Ananda mulai terbiasa dengan kehidupan asrama, namun kedisiplinan jadwal, kebersihan, dan kemandirian belum konsisten. Dengan pengingat dan pendampingan rutin dari pembina, Ananda dapat terus berkembang.",
+    D:"Ananda masih memerlukan pendampingan dalam kehidupan asrama, terutama kedisiplinan jadwal, kebersihan, dan kemandirian. Pembina akan membimbing secara rutin dengan pembiasaan sederhana; usaha Ananda patut dihargai.",
+    E:"Ananda memerlukan pendampingan intensif dalam menjalani kehidupan asrama. Mari bersama pembina dan wali asuh membangun pembiasaan dasar setiap hari: bangun tepat waktu, merapikan tempat tidur, beribadah, dan bergaul dengan baik."
+  };
+  /** Narasi otomatis menurut predikat total (A 81-100 | B 61-80 | C 41-60 | D 21-40 | E 0-20). */
+  function aturan(r){return potong(NARASI[r.predikat]||NARASI.C);}
+  const cari=(aid,p)=>SRIT.Store.read(TBL).find(x=>x.ANAK===aid&&x.PERIODE===p);
+  function simpan(a,p,teks,sumber,r){
+    const ex=cari(a.ID,p),u=SRIT.Auth.user||{},row={ANAK:a.ID,NAMA_ANAK:a.NAMA,PERIODE:p,CATATAN:potong(teks),SUMBER:sumber,SKOR_AKHIR:r?r.skor:'',KATEGORI:r?r.predikat:'',DIUBAH_OLEH:u.NAME||'',DIUBAH_PADA:new Date().toISOString()};
+    if(ex){SRIT.Repo.update(TBL,ex.ID,row);SRIT.Audit.log('UPDATE','penilaian',ex.ID,null,{tabel:TBL,sumber:sumber});}
+    else{const id=SRIT.Util.uid('CWA');SRIT.Repo.insert(TBL,Object.assign({ID:id},row));SRIT.Audit.log('CREATE','penilaian',id,null,{tabel:TBL,sumber:sumber});}
+    return row;
+  }
+  /** Satu anak (belum disimpan): {teks,sumber,pesan}. */
+  async function buatTeks(r,seed){
+    try{const resp=await SRIT.Server.call('apiCatatanAI',{items:[Object.assign({id:'k1'},r)]});
+      if(resp&&resp.siap&&resp.hasil&&resp.hasil.length)return {teks:resp.hasil[0].catatan,sumber:'AI',pesan:''};
+      return {teks:aturan(r),sumber:'ATURAN',pesan:(resp&&resp.pesan)||'AI tidak membalas'};
+    }catch(e){return {teks:aturan(r),sumber:'ATURAN',pesan:'AI gagal: '+(e.message||e)};}
+  }
+  /** Banyak anak: daftar=[{a,h}]; opt.timpa=true -> buat ulang yang sudah ada (kecuali MANUAL). Menyimpan langsung. */
+  async function buat(daftar,periode,opt,prog){
+    opt=opt||{};const out={ai:0,aturan:0,lewatAda:0,lewatTanpaNilai:0,pesan:''},target=[];let aiOn=!!opt.ai;   // AI hanya bila diminta (opt.ai); bawaan = 5 narasi tetap
+    daftar.forEach(x=>{const r=ringkas(x.h);if(!r){out.lewatTanpaNilai++;return;}
+      const ex=cari(x.a.ID,periode),isi=ex&&String(ex.CATATAN||'').trim();
+      if(isi&&(!opt.timpa||ex.SUMBER==='MANUAL')){out.lewatAda++;return;}
+      target.push({a:x.a,r:r});});
+    for(let i=0;i<target.length;i+=BATCH){
+      const b=target.slice(i,i+BATCH),map={};
+      if(aiOn){
+        try{const resp=await SRIT.Server.call('apiCatatanAI',{items:b.map((t,j)=>Object.assign({id:'k'+(j+1)},t.r))});
+          if(!resp||!resp.siap){aiOn=false;out.pesan=(resp&&resp.pesan)||'Kunci AI belum diatur';}else(resp.hasil||[]).forEach(h=>{map[h.id]=h.catatan;});
+        }catch(e){aiOn=false;out.pesan='AI gagal: '+(e.message||e);}
+      }
+      b.forEach((t,j)=>{let c=map['k'+(j+1)],sm='AI';if(!c){c=aturan(t.r);sm='ATURAN';}simpan(t.a,periode,c,sm,t.r);if(sm==='AI')out.ai++;else out.aturan++;});
+      if(prog)prog(Math.min(i+BATCH,target.length),target.length);
+    }
+    return out;
+  }
+  return {MAX:MAX,NARASI:NARASI,potong:potong,ringkas:ringkas,aturan:aturan,cari:cari,simpan:simpan,buat:buat,buatTeks:buatTeks};
+})();
+
 SRIT.Features.penilaian={
   state:{tab:'nilai',q:'',jenjang:'',wali:'',periode:'',page:1,size:20},
   // ---------- siapa saya? Wali asuh hanya melihat anak asuhnya sendiri (kecuali Super Admin / pemegang izin Kelola) ----------
@@ -14768,12 +14870,12 @@ SRIT.Features.penilaian={
     const s=this.state;this._host=host;if(!s.periode)s.periode=SRIT.Rapor.periodeDefault();
     SRIT.UI.setPage('Rapor Perkembangan Anak','Penilaian');
     if(s.tab==='mk')s.tab='mks';   // tab lama
-    if(['nilai','mks','mka','rk','panduan'].indexOf(s.tab)<0)s.tab='nilai';   // 4 tab:  input angket siswa + penilaian wali, unduh Word raport keasramaan (otomatis), rubrik & panduan
-    const tabs=[['nilai','bi-ui-checks','Angket Siswa & Penilaian Wali'],['mks','bi-journal-text','Matrikulasi Sekolah'],['mka','bi-house','Matrikulasi Asrama'],['rk','bi-file-earmark-word','Download Raport Keasramaan (Word)'],['panduan','bi-info-circle','Rubrik & Panduan']];
+    if(['nilai','rp','mks','mka','rk','cw','panduan'].indexOf(s.tab)<0)s.tab='nilai';   // 4 tab:  input angket siswa + penilaian wali, unduh Word raport keasramaan (otomatis), rubrik & panduan
+    const tabs=[['nilai','bi-ui-checks','Angket Siswa & Penilaian Wali'],['rp','bi-journal-check','Rekap Pengisian'],['mks','bi-journal-text','Matrikulasi Sekolah'],['mka','bi-house','Matrikulasi Asrama'],['rk','bi-file-earmark-word','Download Raport Keasramaan (Word)'],['cw','bi-pencil-square','Export Catatan Wali Asrama'],['panduan','bi-info-circle','Rubrik & Panduan']];
     host.innerHTML=`<ul class="nav nav-pills mb-3 gap-1" id="pnTabs">${tabs.map(t=>`<li class="nav-item"><button type="button" class="nav-link py-1 px-3 ${s.tab===t[0]?'active':''}" data-tab="${t[0]}"><i class="bi ${t[1]}"></i> ${t[2]}</button></li>`).join('')}</ul><div id="pnBody"></div>`;
     $$('#pnTabs [data-tab]').forEach(b=>b.onclick=()=>{s.tab=b.dataset.tab;s.page=1;this.render(host);});
     const body=$('#pnBody');
-    if(s.tab==='mks')SRIT.RaporSRMA.renderMatrikulasi(body,this,'S');else if(s.tab==='mka')SRIT.RaporSRMA.renderMatrikulasi(body,this,'A');else if(s.tab==='rk')SRIT.RaporSRMA.renderRaport(body,this);else if(s.tab==='panduan')this.renderPanduan(body);else this.renderRapor(body);
+    if(s.tab==='mks')SRIT.RaporSRMA.renderMatrikulasi(body,this,'S');else if(s.tab==='mka')SRIT.RaporSRMA.renderMatrikulasi(body,this,'A');else if(s.tab==='rk')SRIT.RaporSRMA.renderRaport(body,this);else if(s.tab==='cw')this.renderCatatan(body);else if(s.tab==='rp')this.renderRekapPengisian(body);else if(s.tab==='panduan')this.renderPanduan(body);else this.renderRapor(body);
   },
   _periodeSel(id){const s=this.state,E=SRIT.Util.esc,l=SRIT.Rapor.periodeList();if(l.indexOf(s.periode)<0)l.unshift(s.periode);
     return `<select class="form-select form-select-sm" id="${id}">${l.map(p=>`<option ${p===s.periode?'selected':''}>${E(p)}</option>`).join('')}<option value="__baru">+ Periode lain…</option></select>`;},
@@ -14802,6 +14904,7 @@ SRIT.Features.penilaian={
         <button class="btn btn-outline-secondary btn-sm" id="rpAngketKosong"><i class="bi bi-file-earmark-pdf"></i> Unduh lembar penilaian wali (PDF)</button>
         ${SRIT.Auth.can('penilaian:CREATE')||SRIT.Auth.can('penilaian:UPDATE')||SRIT.Auth.isSuper()?'<button class="btn btn-outline-primary btn-sm" id="rpImpor"><i class="bi bi-upload"></i> Impor Excel penilaian wali</button><input type="file" id="rpFile" accept=".xlsx,.xls" hidden>':''}
         ${SRIT.Auth.can('penilaian:EXPORT')||SRIT.Auth.isSuper()?'<button class="btn btn-outline-primary btn-sm" id="rpEkspor"><i class="bi bi-download"></i> Ekspor Excel</button><button class="btn btn-outline-secondary btn-sm" id="rpKosong"><i class="bi bi-file-earmark-spreadsheet"></i> Template Excel kosong</button>':''}
+        ${SRIT.Auth.can('penilaian:CREATE')||SRIT.Auth.can('penilaian:UPDATE')||SRIT.Auth.isSuper()?'<button class="btn btn-outline-success btn-sm" id="rpCatatan"><i class="bi bi-magic"></i> Isi catatan wali asrama otomatis</button>':''}
       </div>
       <div class="text-muted-2 mt-2" style="font-size:12px"><b>Angket siswa</b>: jawaban Tidak Pernah (1) – Kadang-kadang (2) – Sering (3) – Selalu (4), dikonversi ke 0–100. <b>Penilaian wali asuh</b>: nilai 0–100 per butir (56 butir, 4 indikator). <b>Nilai akhir = Wali Asuh 60% + Angket Siswa 40%</b> (per butir, lalu per sub indikator, indikator, dan total); bila baru satu sumber terisi, nilai akhir sementara memakai sumber itu. Nilai akhir otomatis mengisi tab Raport Keasramaan.${this._scoped()?' Anda hanya melihat anak asuh Anda.':''}</div></div>
       <div id="rpSum" class="d-flex flex-wrap gap-2 mb-2"></div>
@@ -14815,6 +14918,7 @@ SRIT.Features.penilaian={
     if($('#rpImpor')){$('#rpImpor').onclick=()=>$('#rpFile').click();$('#rpFile').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)SRIT.RaporSRMA.imporNonak(this,f);};}
     if($('#rpEkspor'))$('#rpEkspor').onclick=()=>SRIT.RaporSRMA.eksporNonak(this,false);
     if($('#rpKosong'))$('#rpKosong').onclick=()=>SRIT.RaporSRMA.eksporNonak(this,true);
+    if($('#rpCatatan'))$('#rpCatatan').onclick=()=>this.catatanMassal(this._rows().map(r=>r.a));
     this.drawRapor();
   },
   drawRapor(){
@@ -14825,21 +14929,225 @@ SRIT.Features.penilaian={
     const show=rows.slice((s.page-1)*s.size,s.page*s.size);
     const badge=(h,kosong)=>(h&&h.total.n)?`<span class="badge-soft ${h.total.kat.cls}">${R.fmt(h.total.skor)} · ${h.total.kat.k}</span><div class="text-muted-2" style="font-size:11px">${h.total.n}/${h.total.total} butir</div>`:`<span class="badge-soft st-BELUM">${kosong}</span>`;
     const B=R.BOBOT,pc=x=>Math.round(x*100)+'%',belum='<span class="badge-soft st-BELUM">Belum diisi</span>';
-    $('#rpTbl').innerHTML=`<thead><tr><th>Anak</th><th>Wali asuh</th><th>Angket siswa (${pc(B.siswa)})</th><th>Penilaian wali (${pc(B.wali)})</th><th>Nilai akhir</th><th class="text-end">Isi nilai</th></tr></thead><tbody>${
-      show.map(r=>{const a=r.a,w=SRIT.Asuh.waliAnak(a),d=R.hitungDua(R.parse(r.ak&&r.ak.JAWABAN),R.parse(r.as&&r.as.JAWABAN)),ada=!!(r.ak||r.as);
+    $('#rpTbl').innerHTML=`<thead><tr><th>Anak</th><th>Wali asuh</th><th>Angket siswa (${pc(B.siswa)})</th><th>Penilaian wali (${pc(B.wali)})</th><th>Nilai akhir</th><th>Catatan wali asrama</th><th class="text-end">Isi nilai</th></tr></thead><tbody>${
+      show.map(r=>{const a=r.a,w=SRIT.Asuh.waliAnak(a),d=R.hitungDua(R.parse(r.ak&&r.ak.JAWABAN),R.parse(r.as&&r.as.JAWABAN)),ada=!!(r.ak||r.as),cw=SRIT.CatatanAsrama.cari(a.ID,s.periode);
         return `<tr><td><div class="fw-semibold">${E(a.NAMA)}</div><div class="text-muted-2" style="font-size:11px">${E([a.KELAS,a.JENJANG].filter(Boolean).join(' · '))}</div></td>
         <td>${w?E(SRIT.Asuh.nama(w)):'<span class="text-muted-2">–</span>'}</td>
         <td>${r.as?badge(d.siswa,'–'):belum}</td>
         <td>${r.ak?badge(d.wali,'–'):belum}</td>
         <td>${ada?badge(d.akhir,'–')+`<div class="text-muted-2" style="font-size:11px">${r.ak&&r.as?'wali '+pc(B.wali)+' + siswa '+pc(B.siswa):'sementara: baru '+(r.as?'angket siswa':'penilaian wali')}</div>`:'<span class="badge-soft st-BELUM">Belum ada</span>'}</td>
+        <td style="max-width:250px">${cw&&cw.CATATAN?`<div style="font-size:12px;line-height:1.35">${E(cw.CATATAN.length>90?cw.CATATAN.slice(0,90)+'…':cw.CATATAN)}</div><span class="badge-soft ${cw.SUMBER==='AI'?'st-HADIR':cw.SUMBER==='MANUAL'?'st-IZIN':'st-SAKIT'}" style="font-size:10px">${cw.SUMBER==='AI'?'AI':cw.SUMBER==='MANUAL'?'Manual':'Otomatis'}</span>`:'<span class="text-muted-2">–</span>'}</td>
         <td class="text-end text-nowrap">
           ${(r.as?canU:canC)?`<button class="btn btn-sm btn-outline-success py-0" data-act="as" data-id="${E(a.ID)}"><i class="bi bi-person-check"></i> ${r.as?'Ubah':'Isi'} angket siswa</button>`:''}
           ${(r.ak?canU:canC)?`<button class="btn btn-sm btn-outline-primary py-0" data-act="ak" data-id="${E(a.ID)}"><i class="bi bi-ui-checks"></i> ${r.ak?'Ubah':'Isi'} penilaian wali</button>`:''}
-        </td></tr>`;}).join('')||'<tr><td colspan="6"><div class="empty-state"><i class="bi bi-journal-check d-block"></i>Tidak ada anak yang cocok dengan filter.</div></td></tr>'}</tbody>`;
+          ${(ada&&(canC||canU))?`<button class="btn btn-sm btn-outline-secondary py-0" data-act="cw" data-id="${E(a.ID)}"><i class="bi bi-pencil-square"></i> Catatan</button>`:''}
+        </td></tr>`;}).join('')||'<tr><td colspan="7"><div class="empty-state"><i class="bi bi-journal-check d-block"></i>Tidak ada anak yang cocok dengan filter.</div></td></tr>'}</tbody>`;
     $$('#rpTbl [data-act]').forEach(b=>b.onclick=()=>{const id=b.dataset.id,x=b.dataset.act;
-      if(x==='ak')this.formAngket(id);else if(x==='as')this.formAngketSiswa(id);});
+      if(x==='ak')this.formAngket(id);else if(x==='as')this.formAngketSiswa(id);else if(x==='cw')this.formCatatan(id);});
     $('#pnPag').innerHTML=SRIT.UI.pagination({page:s.page,pages:pages,total:rows.length});
     $$('#pnPag [data-pg]').forEach(a=>a.onclick=()=>{s.page=+a.dataset.pg;this.drawRapor();});
+  },
+
+  /* =========================== CATATAN WALI ASRAMA (AI) =========================== */
+  _hasilAnak(a){return this.hasil(a.ID,this.state.periode);},
+  /** Buat catatan untuk banyak anak sekaligus (yang kosong, atau timpa semua kecuali manual). */
+  async catatanMassal(anak,timpa,done){
+    if(this._cwBusy)return;const C=SRIT.CatatanAsrama,p=this.state.periode,self=this;
+    const daftar=anak.map(a=>({a:a,h:self._hasilAnak(a)}));
+    const bernilai=daftar.filter(x=>C.ringkas(x.h)),ada=bernilai.filter(x=>{const e=C.cari(x.a.ID,p);return e&&String(e.CATATAN||'').trim();}),manual=ada.filter(x=>C.cari(x.a.ID,p).SUMBER==='MANUAL').length;
+    const n=timpa?bernilai.length-manual:bernilai.length-ada.length;
+    if(!bernilai.length){SRIT.Notify('Belum ada anak yang memiliki nilai pada periode ini','warn');return;}
+    if(n<=0){SRIT.Notify(timpa?'Tidak ada catatan yang perlu dibuat ulang (catatan manual tidak ditimpa)':'Semua anak bernilai sudah punya catatan','info');return;}
+    const pakaiAI=!!this.state.pakaiAI;
+    if(!window.confirm('Isi catatan wali asrama untuk '+n+' anak ('+p+')?\n\n'+(pakaiAI?'Ditulis AI dari ringkasan nilai akhir (tanpa nama/NIK/NISN); bila AI gagal memakai narasi otomatis.':'Memakai 5 narasi otomatis menurut rentang nilai akhir (A 81-100, B 61-80, C 41-60, D 21-40, E 0-20).')+' Maks '+C.MAX+' karakter; catatan dapat diubah setelahnya.'+(timpa?'\n\nCatatan otomatis/AI yang sudah ada akan ditimpa; catatan manual tidak.':'')))return;
+    this._cwBusy=true;
+    try{
+      const o=await C.buat(daftar,p,{timpa:!!timpa,ai:pakaiAI},(i,t)=>SRIT.Notify('Mengisi catatan '+i+'/'+t+'…','info',1500));
+      SRIT.Notify([o.ai?o.ai+' dibuat AI':'',o.aturan?o.aturan+' narasi otomatis':'',o.lewatTanpaNilai?o.lewatTanpaNilai+' belum bernilai':'',o.pesan||''].filter(Boolean).join(' · ')||'Tidak ada yang diisi',(pakaiAI&&o.pesan)?'warn':'ok',9000);
+    }catch(e){SRIT.Notify('Gagal membuat catatan: '+(e.message||e),'err',8000);}
+    finally{this._cwBusy=false;}
+    if(done)done();else this.render(this._host);
+  },
+  /** Modal satu anak: lihat nilai akhir, buat dengan AI, ubah manual, simpan. */
+  formCatatan(aid){
+    const C=SRIT.CatatanAsrama,R=SRIT.Rapor,E=SRIT.Util.esc,a=SRIT.Repo.getById('ANAK',aid),p=this.state.periode,self=this;if(!a)return;
+    if(!this._inScope(a)){SRIT.Notify(this._mode()==='asrama'?'Anak ini bukan di asrama Anda':'Ini bukan anak asuh Anda','warn');return;}
+    const h=this.hasil(aid,p),r=C.ringkas(h),ex=C.cari(aid,p);let sumber=(ex&&ex.SUMBER)||'',dirty=false;
+    const ket={AI:'dibuat AI',ATURAN:'dibuat otomatis (tanpa AI)',MANUAL:'ditulis manual'};
+    const m=SRIT.Modal.open({title:'Catatan Wali Asrama: '+a.NAMA,size:'modal-lg',
+      body:`<div class="mb-2" style="font-size:13px">${r?`Nilai akhir <b>${R.fmt(r.skor)}</b> · predikat <b>${r.predikat}</b> <span class="text-muted-2">(${E(p)})</span><div class="d-flex flex-wrap gap-1 mt-1">${r.ind.map(i=>`<span class="badge-soft st-IZIN" style="font-size:11px">${E(i.n)}: ${R.fmt(i.s)}</span>`).join('')}</div>`:'<span class="text-danger">Belum ada nilai pada periode ini. Isi angket siswa / penilaian wali dahulu.</span>'}</div>
+        <label class="form-label-sm">Catatan Wali Asrama (maks ${C.MAX} karakter, terkait kehidupan asrama)</label>
+        <textarea class="form-control" id="cwTxt" rows="4" maxlength="${C.MAX}">${E(ex?ex.CATATAN:'')}</textarea>
+        <div class="d-flex justify-content-between mt-1"><span class="text-muted-2" style="font-size:12px" id="cwSrc"></span><span style="font-size:12px" id="cwCnt"></span></div>`,
+      footer:`<button class="btn btn-light btn-sm" data-bs-dismiss="modal">Batal</button><button class="btn btn-outline-success btn-sm" id="cwNar" ${r?'':'disabled'}><i class="bi bi-magic"></i> Isi narasi otomatis</button><button class="btn btn-outline-primary btn-sm d-none" id="cwAI" ${r?'':'disabled'}><i class="bi bi-stars"></i> Buat dengan AI</button><button class="btn btn-primary btn-sm" id="cwSave"><i class="bi bi-check2-circle"></i> Simpan</button>`});
+    const el=m.el,t=$('#cwTxt',el),upd=()=>{$('#cwCnt',el).textContent=t.value.length+'/'+C.MAX;$('#cwSrc',el).textContent=sumber?'Sumber: '+(ket[sumber]||sumber):'';};
+    t.oninput=()=>{dirty=true;sumber='MANUAL';upd();};upd();
+    $('#cwNar',el).onclick=()=>{t.value=C.aturan(r);sumber='ATURAN';dirty=true;upd();};
+    try{SRIT.Server.call('apiAiStatus').then(st=>{if(st&&st.siap&&$('#cwAI',el))$('#cwAI',el).classList.remove('d-none');}).catch(()=>{});}catch(e){}
+    $('#cwAI',el).onclick=async e=>{const b=e.currentTarget;b.disabled=true;b.innerHTML='<span class="spinner-border spinner-border-sm"></span> Membuat…';
+      const o=await C.buatTeks(r,a.ID);t.value=C.potong(o.teks);sumber=o.sumber;dirty=true;upd();b.disabled=false;b.innerHTML='<i class="bi bi-stars"></i> Buat dengan AI';
+      if(o.pesan)SRIT.Notify(o.pesan+' — memakai penyusun otomatis','warn',6000);};
+    $('#cwSave',el).onclick=()=>{const v=t.value.trim();if(!v&&!ex){SRIT.Notify('Catatan masih kosong','warn');return;}
+      C.simpan(a,p,v,v?(sumber||'MANUAL'):'MANUAL',r);m.close();SRIT.Notify('Catatan wali asrama tersimpan','ok');self.render(self._host);};
+  },
+
+  /* =========================== TAB: REKAP PENGISIAN WALI ASUH (V2.3.0) =========================== */
+  /** Jumlah butir terisi pada satu catatan penilaian (TERISI; bila kosong dihitung dari JAWABAN). */
+  _nTerisi(row){const R=SRIT.Rapor;if(!row)return 0;const n=+row.TERISI;if(n>0)return n;const j=R.parse(row.JAWABAN);return R.ITEMS.filter(it=>R.nilai(j,it.id)!==null).length;},
+  /** Rekap per wali asuh untuk periode terpilih: per jenis penilaian (Penilaian Wali Asuh, Angket Siswa) berapa anak asuh yang Lengkap / Sebagian / Belum. */
+  _rpData(){
+    const s=this.state,R=SRIT.Rapor,A=SRIT.Asuh,N=R.ITEMS.length,per=s.periode,g={},kode=n=>n>=N?'L':(n>0?'S':'B');
+    this._anak().filter(a=>A.aktif(a)&&(!s.jenjang||a.JENJANG===s.jenjang)).forEach(a=>{
+      const w=A.waliAnak(a)||'',G=g[w||'-']=g[w||'-']||{id:w,nama:w?A.nama(w):'(Belum ada wali asuh)',anak:[]};
+      const nw=this._nTerisi(this.angketOf(a.ID,per)),ns=this._nTerisi(this.angketSiswaOf(a.ID,per));
+      G.anak.push({a:a,nw:nw,ns:ns,kw:kode(nw),ks:kode(ns)});
+    });
+    const urut={B:0,S:1,L:2};
+    return Object.keys(g).map(k=>{const G=g[k],c=(f,v)=>G.anak.filter(y=>y[f]===v).length;
+      G.n=G.anak.length;G.wkL=c('kw','L');G.wkS=c('kw','S');G.wkB=c('kw','B');G.swL=c('ks','L');G.swS=c('ks','S');G.swB=c('ks','B');
+      G.status=(G.wkL===G.n&&G.swL===G.n)?'L':((G.wkB===G.n&&G.swB===G.n)?'B':'S');
+      G.anak.sort((x,y)=>(urut[x.kw]+urut[x.ks])-(urut[y.kw]+urut[y.ks])||String(x.a.NAMA).localeCompare(String(y.a.NAMA),'id'));
+      return G;}).sort((x,y)=>(x.id?0:1)-(y.id?0:1)||urut[x.status]-urut[y.status]||String(x.nama).localeCompare(String(y.nama),'id'));
+  },
+  renderRekapPengisian(host){
+    const s=this.state,E=SRIT.Util.esc,canX=SRIT.Auth.can('penilaian:EXPORT')||SRIT.Auth.isSuper();
+    if(s.rpStatus===undefined)s.rpStatus='';
+    host.innerHTML=`<div class="card-srit p-3 mb-3"><div class="filter-bar">
+        <div style="flex:1;min-width:170px"><label class="form-label-sm">Cari wali asuh / anak</label><input class="form-control form-control-sm" id="rpQ" placeholder="Nama wali asuh atau anak" value="${E(s.rpQ||'')}"></div>
+        <div style="min-width:170px"><label class="form-label-sm">Periode</label>${this._periodeSel('rpPer')}</div>
+        <div style="min-width:110px"><label class="form-label-sm">Jenjang</label><select class="form-select form-select-sm" id="rpJj"><option value="">Semua</option>${['SRD','SRMP','SRMA'].map(j=>`<option ${s.jenjang===j?'selected':''}>${j}</option>`).join('')}</select></div>
+        <div style="min-width:190px"><label class="form-label-sm">Tampilkan</label><select class="form-select form-select-sm" id="rpSt">${[['','Semua wali asuh'],['kurang','Belum lengkap (belum + sebagian)'],['B','Belum mengisi sama sekali'],['S','Sebagian'],['L','Sudah lengkap']].map(x=>`<option value="${x[0]}" ${s.rpStatus===x[0]?'selected':''}>${x[1]}</option>`).join('')}</select></div>
+        ${canX?'<div class="d-flex align-items-end"><button class="btn btn-primary btn-sm" id="rpXls"><i class="bi bi-file-earmark-excel"></i> Unduh Excel</button></div>':''}
+      </div>
+      <div class="text-muted-2 mt-2" style="font-size:12px">Rekap pengisian nilai anak asuh per wali asuh untuk periode terpilih. <b>Lengkap</b> = ${SRIT.Rapor.ITEMS.length} butir terisi, <b>Sebagian</b> = sebagian butir, <b>Belum</b> = belum ada isian. Klik baris untuk melihat anak asuhnya.</div></div>
+      <div id="rpSum" class="d-flex flex-wrap gap-2 mb-2"></div>
+      <div class="card-srit p-0"><div class="table-responsive"><table class="table table-srit mb-0" id="rpTbl"></table></div></div>`;
+    let t;$('#rpQ').oninput=e=>{clearTimeout(t);t=setTimeout(()=>{s.rpQ=e.target.value;this.drawRekapPengisian();},250);};
+    this._bindPeriode('rpPer',()=>this.renderRekapPengisian(host));
+    $('#rpJj').onchange=e=>{s.jenjang=e.target.value;this.renderRekapPengisian(host);};
+    $('#rpSt').onchange=e=>{s.rpStatus=e.target.value;this.drawRekapPengisian();};
+    if($('#rpXls'))$('#rpXls').onclick=()=>this.unduhRekapPengisian();
+    this.drawRekapPengisian();
+  },
+  _rpTampil(){
+    const s=this.state,q=(s.rpQ||'').trim().toLowerCase(),f=s.rpStatus;
+    return this._rpData().filter(G=>(!f||(f==='kurang'?G.status!=='L':G.status===f))&&(!q||String(G.nama).toLowerCase().indexOf(q)>=0||G.anak.some(y=>String(y.a.NAMA||'').toLowerCase().indexOf(q)>=0)));
+  },
+  drawRekapPengisian(){
+    const s=this.state,E=SRIT.Util.esc,R=SRIT.Rapor,N=R.ITEMS.length,all=this._rpData(),list=this._rpTampil();
+    const hit=(f,v)=>all.filter(G=>G.status===v).length,nAnak=all.reduce((a,G)=>a+G.n,0),wkL=all.reduce((a,G)=>a+G.wkL,0),swL=all.reduce((a,G)=>a+G.swL,0);
+    $('#rpSum').innerHTML=[['Wali asuh',all.length,'st-IZIN'],['Lengkap',hit('s','L'),'st-HADIR'],['Sebagian',hit('s','S'),'st-SAKIT'],['Belum mengisi',hit('s','B'),hit('s','B')?'st-ALPA':'st-BELUM'],['Anak asuh',nAnak,'st-IZIN'],['Penilaian wali lengkap',wkL+'/'+nAnak,'st-HADIR'],['Angket siswa lengkap',swL+'/'+nAnak,'st-HADIR']]
+      .map(x=>`<span class="badge-soft ${x[2]}" style="font-size:12px">${x[0]}: <b>${x[1]}</b></span>`).join('');
+    const bar=(l,sb,b,n)=>{const p=n?Math.round(l/n*100):0,cls=l===n?'bg-success':(l+sb>0?'bg-warning':'bg-danger');return `<div style="min-width:150px"><div class="d-flex justify-content-between" style="font-size:12px"><span><b>${l}</b>/${n}</span><span class="text-muted-2">${sb?sb+' sebagian · ':''}${b} belum</span></div><div class="progress" style="height:6px"><div class="progress-bar ${cls}" style="width:${Math.max(p,l+sb>0?4:0)}%"></div></div></div>`;};
+    const stB=c=>({L:'<span class="badge-soft st-HADIR">Lengkap</span>',S:'<span class="badge-soft st-SAKIT">Sebagian</span>',B:'<span class="badge-soft st-ALPA">Belum mengisi</span>'}[c]);
+    const chip=(k,n)=>k==='L'?`<span class="badge-soft st-HADIR" style="font-size:11px">✔ ${n}/${N}</span>`:(k==='S'?`<span class="badge-soft st-SAKIT" style="font-size:11px">◐ ${n}/${N}</span>`:'<span class="badge-soft st-ALPA" style="font-size:11px">✖ belum</span>');
+    $('#rpTbl').innerHTML=`<thead><tr><th>No</th><th>Wali asuh</th><th class="text-center">Anak asuh</th><th>Penilaian wali asuh</th><th>Angket siswa</th><th>Status</th></tr></thead><tbody>${
+      list.map((G,i)=>`<tr data-rp="${E(G.id||'-')}" style="cursor:pointer"><td>${i+1}</td><td class="fw-semibold"><i class="bi bi-chevron-right me-1 text-muted-2" data-ic></i>${E(G.nama)}</td><td class="text-center">${G.n}</td><td>${bar(G.wkL,G.wkS,G.wkB,G.n)}</td><td>${bar(G.swL,G.swS,G.swB,G.n)}</td><td>${stB(G.status)}</td></tr>
+        <tr class="rp-det" data-d="${E(G.id||'-')}" style="display:none"><td></td><td colspan="5"><div class="py-1">${G.anak.map(y=>`<div class="d-flex flex-wrap align-items-center gap-2 py-1 border-bottom" style="font-size:13px"><span style="min-width:200px;flex:1">${E(y.a.NAMA)} <span class="text-muted-2">${E(y.a.JENJANG||'')} ${E(y.a.KELAS||'')}</span></span><span>Penilaian wali: ${chip(y.kw,y.nw)}</span><span>Angket siswa: ${chip(y.ks,y.ns)}</span></div>`).join('')}</div></td></tr>`).join('')||'<tr><td colspan="6"><div class="empty-state"><i class="bi bi-journal-check d-block"></i>Tidak ada wali asuh yang cocok dengan filter.</div></td></tr>'}</tbody>`;
+    $$('#rpTbl tr[data-rp]').forEach(tr=>tr.onclick=()=>{const d=$('#rpTbl tr.rp-det[data-d="'+tr.dataset.rp+'"]'),open=d.style.display==='none';d.style.display=open?'table-row':'none';const ic=tr.querySelector('[data-ic]');if(ic)ic.className='bi '+(open?'bi-chevron-down':'bi-chevron-right')+' me-1 text-muted-2';});
+  },
+  unduhRekapPengisian(){
+    const s=this.state,list=this._rpTampil(),N=SRIT.Rapor.ITEMS.length;
+    if(!list.length){SRIT.Notify('Tidak ada data untuk diekspor','warn');return;}
+    const sn={L:'Lengkap',S:'Sebagian',B:'Belum mengisi'},K=c=>({L:'Lengkap',S:'Sebagian',B:'Belum'}[c]);
+    const rekap=[['Wali Asuh','Jumlah Anak Asuh','Penilaian Wali: Lengkap','Penilaian Wali: Sebagian','Penilaian Wali: Belum','Angket Siswa: Lengkap','Angket Siswa: Sebagian','Angket Siswa: Belum','Status']].concat(list.map(G=>[G.nama,G.n,G.wkL,G.wkS,G.wkB,G.swL,G.swS,G.swB,sn[G.status]]));
+    const detail=[['Wali Asuh','Anak','Jenjang','Kelas','Penilaian Wali','Butir Terisi (Wali)','Angket Siswa','Butir Terisi (Siswa)']];
+    list.forEach(G=>G.anak.forEach(y=>detail.push([G.nama,y.a.NAMA,y.a.JENJANG||'',y.a.KELAS||'',K(y.kw),y.nw+'/'+N,K(y.ks),y.ns+'/'+N])));
+    const wb=XLSX.utils.book_new(),w1=XLSX.utils.aoa_to_sheet(rekap),w2=XLSX.utils.aoa_to_sheet(detail);
+    w1['!cols']=[{wch:32},{wch:12},{wch:14},{wch:14},{wch:14},{wch:14},{wch:14},{wch:14},{wch:16}];w2['!cols']=[{wch:32},{wch:32},{wch:9},{wch:9},{wch:16},{wch:14},{wch:14},{wch:14}];
+    XLSX.utils.book_append_sheet(wb,w1,'Rekap Wali Asuh');XLSX.utils.book_append_sheet(wb,w2,'Detail Anak');
+    XLSX.writeFile(wb,'Rekap_Pengisian_Wali_Asuh_'+String(s.periode||'').replace(/[^0-9A-Za-z]+/g,'_')+(s.jenjang?'_'+s.jenjang:'')+'.xlsx');
+    SRIT.Audit.log('EXPORT','penilaian','rekap-pengisian',null,{periode:s.periode,jenjang:s.jenjang||'',wali:list.length});
+    SRIT.Notify(list.length+' wali asuh diekspor','ok');
+  },
+
+  /* =========================== TAB: EXPORT CATATAN WALI ASRAMA =========================== */
+  _kelasList(){const s=this.state,set={};this._anak().forEach(a=>{if(!s.jenjang||a.JENJANG===s.jenjang)set[a.KELAS||'-']=1;});return Object.keys(set).sort((x,y)=>String(x).localeCompare(String(y),'id',{numeric:true}));},
+  _rowsCw(){
+    const s=this.state,C=SRIT.CatatanAsrama,q=(s.q||'').trim().toLowerCase();
+    return this._anak().filter(a=>(!s.jenjang||a.JENJANG===s.jenjang)&&(!s.kelasCw||(a.KELAS||'-')===s.kelasCw)&&(!q||[a.NAMA,a.NIS,a.NISN,a.NIK].some(v=>String(v||'').toLowerCase().indexOf(q)>=0)))
+      .map(a=>({a:a,cw:C.cari(a.ID,s.periode),r:C.ringkas(this.hasil(a.ID,s.periode))}))
+      .sort((x,y)=>String(x.a.KELAS||'').localeCompare(String(y.a.KELAS||''),'id',{numeric:true})||String(x.a.NAMA||'').localeCompare(String(y.a.NAMA||''),'id'));
+  },
+  async _aiPanel(box){
+    const E=SRIT.Util.esc;let st=null;try{st=await SRIT.Server.call('apiAiStatus');}catch(e){box.innerHTML='<span class="text-muted-2">Status AI tidak dapat dimuat.</span>';return;}
+    const lbl=(st.penyedia.find(x=>x.id===st.provider)||{}).label||st.provider;
+    const w=$('#cwAiChkWrap');if(w){w.classList.toggle('d-none',!st.siap);if(!st.siap)this.state.pakaiAI=false;}
+    box.innerHTML=st.siap?`<span class="badge-soft st-HADIR"><i class="bi bi-stars"></i> AI tersedia: ${E(lbl)} · ${E(st.model)}</span>`:`<span class="text-muted-2" style="font-size:12px">AI opsional (belum diatur): catatan memakai 5 narasi otomatis</span>`;
+    if(st.bisaAtur){box.insertAdjacentHTML('beforeend',' <button class="btn btn-outline-secondary btn-sm py-0" id="cwAtur"><i class="bi bi-gear"></i> Atur AI</button>');
+      $('#cwAtur').onclick=()=>this._aiAtur(st,()=>this._aiPanel(box));}
+  },
+  _aiAtur(st,after){
+    const E=SRIT.Util.esc;
+    const m=SRIT.Modal.open({title:'Pengaturan AI Catatan Wali Asrama',size:'modal-md',
+      body:`<div class="mb-2"><label class="form-label-sm">Penyedia AI</label><select class="form-select form-select-sm" id="aiPv">${st.penyedia.map(p=>`<option value="${E(p.id)}" data-m="${E(p.model)}" ${p.id===st.provider?'selected':''}>${E(p.label)}</option>`).join('')}</select></div>
+        <div class="mb-2"><label class="form-label-sm">Model</label><input class="form-control form-control-sm" id="aiMd" value="${E(st.model)}"></div>
+        <div class="mb-2"><label class="form-label-sm">Kunci API ${st.siap?'<span class="text-muted-2">(kosongkan untuk tetap memakai kunci tersimpan)</span>':''}</label><input type="password" class="form-control form-control-sm" id="aiKey" autocomplete="off" placeholder="${st.siap?'••••••••••••':'tempel kunci API'}"></div>
+        <div class="text-muted-2" style="font-size:12px">Kunci disimpan di server (Script Properties) dan tidak pernah dikirim ke peramban. Saat simpan, kunci diuji dengan satu permintaan kecil. Yang dikirim ke penyedia AI hanya ringkasan nilai anonim (tanpa nama, NIK, NISN, kelas).</div>`,
+      footer:`${st.siap?'<button class="btn btn-outline-danger btn-sm me-auto" id="aiDel">Hapus kunci</button>':''}<button class="btn btn-light btn-sm" data-bs-dismiss="modal">Batal</button><button class="btn btn-primary btn-sm" id="aiSave">Uji & simpan</button>`});
+    const el=m.el;
+    $('#aiPv',el).onchange=e=>{$('#aiMd',el).value=e.target.selectedOptions[0].dataset.m;};
+    $('#aiSave',el).onclick=async e=>{const b=e.currentTarget;b.disabled=true;
+      try{await SRIT.Server.call('apiAiSave',{provider:$('#aiPv',el).value,model:$('#aiMd',el).value.trim(),key:$('#aiKey',el).value.trim()});m.close();SRIT.Notify('AI aktif dan lolos uji','ok');after();}
+      catch(x){SRIT.Notify(x.message||'Gagal menyimpan','err',8000);b.disabled=false;}};
+    if($('#aiDel',el))$('#aiDel',el).onclick=async()=>{if(!window.confirm('Hapus kunci AI? Catatan akan memakai penyusun otomatis.'))return;try{await SRIT.Server.call('apiAiSave',{hapus:true});m.close();SRIT.Notify('Kunci AI dihapus','ok');after();}catch(x){SRIT.Notify(x.message||'Gagal','err');}};
+  },
+  renderCatatan(host){
+    const s=this.state,E=SRIT.Util.esc,canW=SRIT.Auth.can('penilaian:CREATE')||SRIT.Auth.can('penilaian:UPDATE')||SRIT.Auth.isSuper(),canX=SRIT.Auth.can('penilaian:EXPORT')||SRIT.Auth.isSuper();
+    if(s.kelasCw===undefined)s.kelasCw='';if(!s.judulCw)s.judulCw='SEKOLAH RAKYAT KABUPATEN JOMBANG';
+    const kl=this._kelasList();if(s.kelasCw&&kl.indexOf(s.kelasCw)<0)s.kelasCw='';
+    host.innerHTML=`<div class="card-srit p-3 mb-3"><div class="filter-bar">
+        <div style="flex:1;min-width:170px"><label class="form-label-sm">Cari anak</label><input class="form-control form-control-sm" id="cwQ" placeholder="Nama / NISN / NIK" value="${E(s.q)}"></div>
+        <div style="min-width:170px"><label class="form-label-sm">Periode</label>${this._periodeSel('cwPer')}</div>
+        <div style="min-width:110px"><label class="form-label-sm">Jenjang</label><select class="form-select form-select-sm" id="cwJj"><option value="">Semua</option>${['SRD','SRMP','SRMA'].map(j=>`<option ${s.jenjang===j?'selected':''}>${j}</option>`).join('')}</select></div>
+        <div style="min-width:130px"><label class="form-label-sm">Kelas</label><select class="form-select form-select-sm" id="cwKl"><option value="">Semua kelas</option>${kl.map(k=>`<option ${s.kelasCw===k?'selected':''}>${E(k)}</option>`).join('')}</select></div>
+        <div style="flex:1;min-width:240px"><label class="form-label-sm">Judul baris 2 di Excel</label><input class="form-control form-control-sm" id="cwJudul" value="${E(s.judulCw)}"></div>
+      </div>
+      <div class="d-flex flex-wrap gap-2 mt-2 align-items-center">
+        ${canW?'<button class="btn btn-outline-success btn-sm" id="cwBuat"><i class="bi bi-magic"></i> Isi catatan otomatis (yang masih kosong)</button><button class="btn btn-outline-secondary btn-sm" id="cwUlang"><i class="bi bi-arrow-repeat"></i> Isi ulang semua</button><label class="form-check form-check-inline small d-none mb-0" id="cwAiChkWrap"><input type="checkbox" class="form-check-input" id="cwAiChk"> <span class="form-check-label">Pakai AI</span></label>':''}
+        ${canX?'<button class="btn btn-primary btn-sm" id="cwXls"><i class="bi bi-file-earmark-excel"></i> Unduh Excel (per kelas)</button>':''}
+        <span id="cwAi"></span>
+      </div>
+      <div class="text-muted-2 mt-2" style="font-size:12px">Catatan Wali Asrama diisi otomatis dari <b>nilai akhir</b> (wali asuh 60% + angket siswa 40%) memakai <b>5 narasi tetap</b> menurut rentang nilai (A 81–100, B 61–80, C 41–60, D 21–40, E 0–20), terkait kehidupan asrama, maksimal ${SRIT.CatatanAsrama.MAX} karakter. AI bersifat opsional (centang <b>Pakai AI</b> bila kunci sudah diatur). Boleh diubah langsung di kolom catatan (tersimpan otomatis). <b>Isi ulang semua</b> tidak menimpa catatan yang ditulis manual. Excel: satu sheet per kelas, kolom No., NAMA, NIK, NISN, CATATAN WALI ASRAMA.</div></div>
+      <div id="cwSum" class="d-flex flex-wrap gap-2 mb-2"></div>
+      <div class="card-srit p-0"><div class="table-responsive"><table class="table table-srit mb-0" id="cwTbl"></table></div><div class="p-3 border-top" id="pnPag"></div></div>`;
+    let t;$('#cwQ').oninput=e=>{clearTimeout(t);t=setTimeout(()=>{s.q=e.target.value;s.page=1;this.drawCatatan();},300);};
+    this._bindPeriode('cwPer',()=>this.renderCatatan(host));
+    $('#cwJj').onchange=e=>{s.jenjang=e.target.value;s.kelasCw='';s.page=1;this.renderCatatan(host);};
+    $('#cwKl').onchange=e=>{s.kelasCw=e.target.value;s.page=1;this.drawCatatan();};
+    $('#cwJudul').oninput=e=>{s.judulCw=e.target.value;};
+    if($('#cwBuat'))$('#cwBuat').onclick=()=>this.catatanMassal(this._rowsCw().map(x=>x.a),false,()=>this.drawCatatan());
+    if($('#cwUlang'))$('#cwUlang').onclick=()=>this.catatanMassal(this._rowsCw().map(x=>x.a),true,()=>this.drawCatatan());
+    if($('#cwXls'))$('#cwXls').onclick=()=>this.unduhCatatan();
+    if($('#cwAiChk')){$('#cwAiChk').checked=!!s.pakaiAI;$('#cwAiChk').onchange=e=>{s.pakaiAI=e.target.checked;};}
+    this._aiPanel($('#cwAi'));
+    this.drawCatatan();
+  },
+  drawCatatan(){
+    const s=this.state,E=SRIT.Util.esc,C=SRIT.CatatanAsrama,R=SRIT.Rapor,rows=this._rowsCw(),canW=SRIT.Auth.can('penilaian:CREATE')||SRIT.Auth.can('penilaian:UPDATE')||SRIT.Auth.isSuper();
+    const nAda=rows.filter(x=>x.cw&&String(x.cw.CATATAN||'').trim()).length,nTanpa=rows.filter(x=>!x.r).length;
+    $('#cwSum').innerHTML=[['Anak',rows.length,'st-IZIN'],['Catatan terisi',nAda+'/'+rows.length,'st-HADIR'],['Belum bernilai',nTanpa,nTanpa?'st-SAKIT':'st-BELUM']].map(x=>`<span class="badge-soft ${x[2]}" style="font-size:12px">${x[0]}: <b>${x[1]}</b></span>`).join('');
+    const pages=Math.max(1,Math.ceil(rows.length/s.size));if(s.page>pages)s.page=pages;
+    const show=rows.slice((s.page-1)*s.size,s.page*s.size),off=(s.page-1)*s.size;
+    $('#cwTbl').innerHTML=`<thead><tr><th>No</th><th>Nama</th><th>Kelas</th><th>NIK</th><th>NISN</th><th>Nilai akhir</th><th style="min-width:320px">Catatan Wali Asrama</th></tr></thead><tbody>${
+      show.map((x,i)=>{const a=x.a,v=(x.cw&&x.cw.CATATAN)||'';
+        return `<tr><td>${off+i+1}</td><td class="fw-semibold">${E(a.NAMA)}</td><td>${E(a.KELAS||'-')}</td><td style="font-size:12px">${E(a.NIK||'')}</td><td style="font-size:12px">${E(a.NISN||'')}</td>
+        <td>${x.r?`<span class="badge-soft ${R.kategori(x.r.skor).cls}">${R.fmt(x.r.skor)} · ${x.r.predikat}</span>`:'<span class="badge-soft st-BELUM">Belum ada</span>'}</td>
+        <td>${canW?`<textarea class="form-control form-control-sm" rows="3" maxlength="${C.MAX}" data-cw="${E(a.ID)}" placeholder="${x.r?'Kosong: klik Buat catatan, atau tulis manual':'Belum ada nilai'}" ${x.r||v?'':'disabled'}>${E(v)}</textarea><div class="d-flex justify-content-between text-muted-2" style="font-size:11px"><span data-src="${E(a.ID)}">${x.cw?(x.cw.SUMBER==='AI'?'AI':x.cw.SUMBER==='MANUAL'?'Manual':'Otomatis'):''}</span><span data-cnt="${E(a.ID)}">${v.length}/${C.MAX}</span></div>`:`<div style="font-size:13px">${E(v)||'<span class="text-muted-2">–</span>'}</div>`}</td></tr>`;}).join('')||'<tr><td colspan="7"><div class="empty-state"><i class="bi bi-pencil-square d-block"></i>Tidak ada anak yang cocok dengan filter.</div></td></tr>'}</tbody>`;
+    $$('#cwTbl [data-cw]').forEach(ta=>{const id=ta.dataset.cw,a=SRIT.Repo.getById('ANAK',id);
+      ta.oninput=()=>{const c=$('[data-cnt="'+id+'"]');if(c)c.textContent=ta.value.length+'/'+C.MAX;};
+      ta.onchange=()=>{const ex=C.cari(id,s.periode),v=ta.value.trim();if(ex&&String(ex.CATATAN||'').trim()===v)return;if(!v&&!ex)return;
+        C.simpan(a,s.periode,v,'MANUAL',C.ringkas(this.hasil(id,s.periode)));const sr=$('[data-src="'+id+'"]');if(sr)sr.textContent='Manual';SRIT.Notify('Catatan tersimpan','ok',1200);};});
+    $('#pnPag').innerHTML=SRIT.UI.pagination({page:s.page,pages:pages,total:rows.length});
+    $$('#pnPag [data-pg]').forEach(a=>a.onclick=()=>{s.page=+a.dataset.pg;this.drawCatatan();});
+  },
+  unduhCatatan(){
+    const s=this.state,rows=this._rowsCw();if(!rows.length){SRIT.Notify('Tidak ada anak untuk diekspor','warn');return;}
+    const per={},kosong=rows.filter(x=>!(x.cw&&String(x.cw.CATATAN||'').trim())).length;
+    rows.forEach(x=>{const k=x.a.KELAS||'-';(per[k]=per[k]||{kelas:k,jenjang:x.a.JENJANG||'',rows:[]}).rows.push({nama:x.a.NAMA,nik:x.a.NIK,nisn:x.a.NISN,catatan:(x.cw&&x.cw.CATATAN)||''});});
+    const list=Object.keys(per).sort((a,b)=>String(a).localeCompare(String(b),'id',{numeric:true})).map(k=>per[k]);
+    if(kosong&&!window.confirm(kosong+' anak belum punya catatan; kolom catatannya akan kosong di Excel. Tetap unduh?'))return;
+    SRIT.RaporSRMA.unduhCatatan(list,s.judulCw,'catatan_wali_asrama_'+String(s.periode||'').replace(/[^A-Za-z0-9]+/g,'_')+(s.kelasCw?'_'+String(s.kelasCw).replace(/[^A-Za-z0-9]+/g,'_'):''));
   },
 
   /* =========================== FORM PENILAIAN WALI ASUH (ANGKET_NONAK) =========================== */
@@ -15007,7 +15315,7 @@ SRIT.Features.penilaian={
         <table class="table table-sm my-2" style="font-size:13px;max-width:560px"><thead><tr><th>Rata-rata nilai</th><th>Predikat raport</th><th>Setara kategori</th></tr></thead><tbody>${R.PRED.map((x,i)=>`<tr><td><b>${x.min+' – '+(i===0?100:R.PRED[i-1].min-1)}</b></td><td><b>${x.p}</b></td><td>${E(x.k)}</td></tr>`).join('')}</tbody></table>
         <b>Deskripsi</b>: kalimat baku menurut predikat (A sampai E). <b>Butir yang belum punya nilai</b> tidak terisi otomatis dan diisi manual lewat tombol <b>Periksa/Ubah</b>. Isian <b>manual tidak ditimpa</b> oleh perhitungan otomatis; butir otomatis ikut berubah bila nilai berubah. Tombol <b>Hitung ulang dari nilai akhir</b> di formulir raport mengembalikan butir ke hasil otomatis.</div>
         <div id="pnKonv" class="mt-2 text-muted-2" style="font-size:12px">Memuat tabel pemetaan…</div></div></div>
-      <div class="col-12"><div class="card-srit p-3"><div class="fw-semibold mb-2">Cara memakai</div><ol class="mb-0" style="font-size:13px"><li>Pilih <b>periode</b> (semester) di tab <b>Angket Siswa &amp; Penilaian Wali</b>.</li><li><b>Angket siswa</b>: klik <b>Unduh angket siswa (PDF)</b>, siswa mengisi dengan centang, lalu petugas/wali asuh memasukkan jawabannya lewat tombol <b>Isi angket siswa</b> di kanan nama anak.</li><li><b>Penilaian wali asuh</b>: bila perlu catat dulu di kertas (<b>Unduh lembar penilaian wali (PDF)</b>), lalu masukkan <b>nilai 0–100</b> tiap butir lewat tombol <b>Isi penilaian wali</b>, atau sekaligus lewat <b>Impor Excel</b> (template non-akademik; anak dicocokkan dengan NISN, NIK, lalu nama).</li><li>Kolom <b>Nilai akhir</b> terisi otomatis (wali 60% + siswa 40%).</li><li>Nilai akademik matrikulasi (literasi, numerasi, sains, bahasa, keagamaan, kepemimpinan, sosial, kemandirian) diinput di tab <b>Matrikulasi Sekolah</b> (literasi, numerasi, sains, bahasa Indonesia, bahasa Inggris, kepemimpinan, sosial) dan <b>Matrikulasi Asrama</b> (keagamaan &amp; akhlak mulia, kemandirian &amp; keasramaan); skala indikator 1 = Kurang, 2 = Cukup, 3 = Baik, 4 = Sangat Baik: tombol <b>Isi nilai</b> per anak, atau <b>Impor Excel</b> memakai format pengumpulan matrikulasi (satu sheet per kelas; <b>Format kosong</b> menyiapkan berkasnya).</li><li>Buka tab <b>Download Raport Keasramaan (Word)</b>: raport sudah terisi otomatis; periksa/ubah bila perlu, isi butir yang belum bernilai dan jumlah ketidakhadiran, atur nama penandatangan di <b>Pengaturan raport</b>, lalu unduh <b>Word</b> per anak atau <b>ZIP</b> semua.</li></ol><div class="text-muted-2 mt-2" style="font-size:12px"><b>Asesmen personal</b> (diisi wali asuh, Draf → Final → Diketahui Kepala Sekolah) ada di <b>Profiling Siswa</b>: pilih anak, lalu klik <b>Asesmen personal</b>.</div></div></div></div>`;
+      <div class="col-12"><div class="card-srit p-3"><div class="fw-semibold mb-2">Cara memakai</div><ol class="mb-0" style="font-size:13px"><li>Pilih <b>periode</b> (semester) di tab <b>Angket Siswa &amp; Penilaian Wali</b>.</li><li><b>Angket siswa</b>: klik <b>Unduh angket siswa (PDF)</b>, siswa mengisi dengan centang, lalu petugas/wali asuh memasukkan jawabannya lewat tombol <b>Isi angket siswa</b> di kanan nama anak.</li><li><b>Penilaian wali asuh</b>: bila perlu catat dulu di kertas (<b>Unduh lembar penilaian wali (PDF)</b>), lalu masukkan <b>nilai 0–100</b> tiap butir lewat tombol <b>Isi penilaian wali</b>, atau sekaligus lewat <b>Impor Excel</b> (template non-akademik; anak dicocokkan dengan NISN, NIK, lalu nama).</li><li>Kolom <b>Nilai akhir</b> terisi otomatis (wali 60% + siswa 40%).</li><li>Nilai akademik matrikulasi (literasi, numerasi, sains, bahasa, keagamaan, kepemimpinan, sosial, kemandirian) diinput di tab <b>Matrikulasi Sekolah</b> (literasi, numerasi, sains, bahasa Indonesia, bahasa Inggris, kepemimpinan, sosial) dan <b>Matrikulasi Asrama</b> (keagamaan &amp; akhlak mulia, kemandirian &amp; keasramaan); skala indikator 1 = Kurang, 2 = Cukup, 3 = Baik, 4 = Sangat Baik: tombol <b>Isi nilai</b> per anak, atau <b>Impor Excel</b> memakai format pengumpulan matrikulasi (satu sheet per kelas; <b>Format kosong</b> menyiapkan berkasnya).</li><li>Buka tab <b>Download Raport Keasramaan (Word)</b>: raport sudah terisi otomatis; periksa/ubah bila perlu, isi butir yang belum bernilai dan jumlah ketidakhadiran, atur nama penandatangan di <b>Pengaturan raport</b>, lalu unduh <b>Word</b> per anak atau <b>ZIP</b> semua.</li><li>Tab <b>Rekap Pengisian</b>: melihat wali asuh yang sudah, sebagian, atau belum mengisi nilai anak asuhnya per jenis penilaian (Penilaian Wali Asuh dan Angket Siswa) pada periode terpilih; klik baris untuk melihat anak asuhnya, lalu <b>Unduh Excel</b> bila perlu.</li><li>Catatan Wali Asrama (maks 250 karakter, tentang kehidupan asrama): di tab <b>Angket Siswa & Penilaian Wali</b> klik <b>Catatan</b> pada anak, atau <b>Isi catatan wali asrama otomatis</b> untuk semua yang tampil. Isinya <b>5 narasi tetap</b> menurut rentang nilai akhir (A 81–100, B 61–80, C 41–60, D 21–40, E 0–20) dan boleh diubah; AI hanya opsional. Tab <b>Export Catatan Wali Asrama</b> menampilkan, mengedit, dan mengunduh Excel (satu sheet per kelas: No., NAMA, NIK, NISN, CATATAN WALI ASRAMA).</li></ol><div class="text-muted-2 mt-2" style="font-size:12px"><b>Asesmen personal</b> (diisi wali asuh, Draf → Final → Diketahui Kepala Sekolah) ada di <b>Profiling Siswa</b>: pilih anak, lalu klik <b>Asesmen personal</b>.</div></div></div></div>`;
     SRIT.RaporSRMA.htmlKonversi().then(k=>{const el=$('#pnKonv');if(!el)return;el.className='';el.innerHTML=`<div class="fw-semibold mb-1" style="font-size:13px">Indikator raport = 56 butir instrumen (4 indikator, 16 sub indikator; terisi otomatis dari nilai akhir)</div>${k.html}`;}).catch(e=>{const el=$('#pnKonv');if(el)el.textContent='Gagal memuat pemetaan: '+(e.message||e);});
   },
 
