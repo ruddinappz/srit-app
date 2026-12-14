@@ -663,7 +663,7 @@ a{text-decoration:none}
    ========================================================================= */
 window.SRIT = window.SRIT || {};
 /* V1.9.93 — versi & tanggal rilis paket ini (tampilan). WAJIB sama dengan APP_INFO_ di Config.gs dan nama cache di srit-app/sw.js; build.py memeriksanya. */
-SRIT.VERSION = { v: '2.4.3', tgl: '2026-12-14' };
+SRIT.VERSION = { v: '2.4.4', tgl: '2026-12-14' };
 const $=(s,r=document)=>r.querySelector(s);
 const $$=(s,r=document)=>[...r.querySelectorAll(s)];
 
@@ -14207,7 +14207,7 @@ SRIT.RaporSRMA=(function(){
   const r2=v=>Math.round(v*100)/100;
   function barisNonak(ctx,kosong){
     const R=SRIT.Rapor,map=petaRows('ANGKET_NONAK',ctx.state.periode),out=[];let tanpaId=0;
-    daftarAnak(ctx).filter(a=>R.insOf(a).key==='56').forEach(a=>{
+    ctx._rows().map(x=>x.a).filter(a=>R.insOf(a).key==='56').forEach(a=>{
       const r=map[a.ID];if(!kosong&&!r)return;
       const j=r?R.parse(r.JAWABAN):{},o={nik:String(a.NIK||'').trim(),nisn:String(a.NISN||'').trim(),nama:String(a.NAMA||''),nilai:{},desk:{}};
       if(!o.nisn||!o.nik)tanpaId++;
@@ -14216,8 +14216,24 @@ SRIT.RaporSRMA=(function(){
     });
     return{rows:out,tanpaId};
   }
+  /** Penilaian wali 62 indikator (angkatan 2025/2026): sheet "Penilaian" + "Referensi"; anak mengikuti filter di layar. */
+  function ekspor62(ctx,ins,kosong){
+    if(typeof XLSX==='undefined'){SRIT.Notify('Pustaka Excel belum termuat','err');return;}
+    const R=SRIT.Rapor,map=petaRows('ANGKET_NONAK',ctx.state.periode),data=[];
+    ctx._rows().map(x=>x.a).filter(a=>R.insOf(a).key==='62').forEach(a=>{
+      const r=map[a.ID],j=(!kosong&&r)?R.isi(R.parse(r.JAWABAN),ins):{};
+      if(!kosong&&!ins.ITEMS.some(it=>R.nilai(j,it.id)!==null))return;
+      const row=[String(a.NISN||'').trim()||null,String(a.NIK||'').trim()||null,a.NAMA||null];
+      ins.ITEMS.forEach(it=>{const v=R.nilai(j,it.id);row.push(v===null?null:r2(v),v===null?null:R.deskripsi(it,v));});data.push(row);});
+    if(!data.length){SRIT.Notify(kosong?'Tidak ada anak':'Belum ada penilaian pada periode ini','warn');return;}
+    XLSX.writeFile(ctx._wb(ins,ctx._kolom(ins),data),'template_nilai_62_'+bersih(ctx.state.periode)+(ctx.state.jenjang?'_'+ctx.state.jenjang:'')+(kosong?'_kosong':'')+'.xlsx');
+    SRIT.Audit.log('EXPORT','penilaian','nonak62-xlsx',null,{periode:ctx.state.periode,jumlah:data.length});
+    SRIT.Notify(data.length+' anak diekspor (62 indikator)','ok');
+  }
   async function eksporNonak(ctx,kosong){
-    if(_busy)return;const b=barisNonak(ctx,kosong);
+    if(_busy)return;
+    const ins=ctx._insLembar();if(ins.key==='62'){ekspor62(ctx,ins,kosong);return;}
+    const b=barisNonak(ctx,kosong);
     if(!b.rows.length){SRIT.Notify(kosong?'Tidak ada anak':'Belum ada penilaian pada periode ini','warn');return;}
     _busy=true;try{
       const bin=await buildXlsxNonak(SRIT.Rapor.IND,b.rows);
@@ -14230,17 +14246,19 @@ SRIT.RaporSRMA=(function(){
     if(_busy)return;_busy=true;
     try{
       if(typeof XLSX==='undefined'){SRIT.Notify('Pustaka Excel belum termuat','err');return;}
-      const R=SRIT.Rapor,ids={};R.ITEMS.forEach(it=>{ids[it.id.toUpperCase()]=true;});
+      const R=SRIT.Rapor,ids={};R.ITEMS.forEach(it=>{ids[it.id.toUpperCase()]=true;});R.INS['62'].ITEMS.forEach(it=>{ids[String(it.n)]=true;});
       const buf=await file.arrayBuffer(),pr=parseNonak(XLSX,buf,ids);
       if(!pr.rows.length){SRIT.Notify(pr.galat[0]||'Tidak ada baris data pada berkas','warn');return;}
-      const anak=ctx._anak().filter(a=>R.insOf(a).key==='56'),byNisn={},byNik={},byNama={},nn=x=>SRIT.Import._nn(x);   // abaikan spasi/tanda baca/huruf besar & nol di depan (Excel sering menghilangkan 0 pada NISN)
+      const is62=pr.rows.some(o=>Object.keys(o.nilai).some(k=>/^\d+$/.test(k))),ins=R.INS[is62?'62':'56'];
+      const sid=id=>is62?(ins.ITEMS.find(x=>String(x.n)===id)||{}).id:(ins.ITEMS.find(x=>x.id.toUpperCase()===id)||{}).id;
+      const anak=ctx._anak().filter(a=>R.insOf(a)===ins),byNisn={},byNik={},byNama={},nn=x=>SRIT.Import._nn(x);   // abaikan spasi/tanda baca/huruf besar & nol di depan (Excel sering menghilangkan 0 pada NISN)
       anak.forEach(a=>{if(a.NISN)byNisn[nn(a.NISN)]=a;if(a.NIK)byNik[nn(a.NIK)]=a;if(a.NIS)byNik[nn(a.NIS)]=byNik[nn(a.NIS)]||a;byNama[nn(a.NAMA)]=a;});
       const cocok=[],tidak=[];let kosongNilai=0;
       pr.rows.forEach(o=>{const a=(o.nisn&&byNisn[nn(o.nisn)])||(o.nik&&(byNik[nn(o.nik)]||byNisn[nn(o.nik)]))||byNama[nn(o.nama)];
         if(!a)tidak.push(o);else if(!Object.keys(o.nilai).length)kosongNilai++;else cocok.push({a,o});});
       const map=petaRows('ANGKET_NONAK',ctx.state.periode),ada=cocok.filter(c=>map[c.a.ID]).length;
       const m=SRIT.Modal.open({title:'Impor Template Penilaian Non-Akademik',
-        body:`<div style="font-size:13px"><div>Berkas: <b>${E(file.name)}</b> · sheet <b>${E(pr.sheet)}</b> · ${pr.jumlahIndikator} dari ${R.ITEMS.length} butir terbaca</div>
+        body:`<div style="font-size:13px"><div>Berkas: <b>${E(file.name)}</b> · sheet <b>${E(pr.sheet)}</b> · ${pr.jumlahIndikator} dari ${ins.ITEMS.length} butir terbaca</div>
           <div class="mt-2">${pill(cocok.length+' anak cocok','success')} ${pill(tidak.length+' tidak ditemukan',tidak.length?'warning':'secondary')} ${pill(ada+' akan diperbarui',ada?'danger':'secondary')}${kosongNilai?' '+pill(kosongNilai+' tanpa nilai (dilewati)','secondary'):''}</div>
           <div class="mt-2">Periode tujuan: <b>${E(ctx.state.periode)}</b>. Pencocokan memakai NISN, lalu NIK, lalu nama. Nilai disimpan sebagai <b>penilaian wali asuh</b>; butir yang kosong di berkas tidak mengubah nilai yang sudah ada. Kolom deskripsi tidak disimpan (dibuat otomatis dari rubrik).</div>
           ${tidak.length?`<div class="mt-2 text-warning-emphasis">Tidak ditemukan: ${E(tidak.slice(0,8).map(o=>o.nama||o.nisn).join(', '))}${tidak.length>8?' …':''}</div>`:''}
@@ -14250,9 +14268,9 @@ SRIT.RaporSRMA=(function(){
       $('#nkOk',m.el).onclick=()=>{
         let n=0;cocok.forEach(c=>{
           const ex=map[c.a.ID],old=R.parse(ex&&ex.JAWABAN),jw={_v:2};
-          R.ITEMS.forEach(it=>{const v=R.nilai(old,it.id);if(v!==null)jw[it.id]=r2(v);});   // data lama skala 1-4 ikut dikonversi ke 0-100
-          Object.keys(c.o.nilai).forEach(id=>{const it=R.ITEMS.find(x=>x.id.toUpperCase()===id);if(it)jw[it.id]=c.o.nilai[id];});
-          const h=R.hitung(jw).total;
+          const lama=R.isi(old,ins);Object.keys(lama).forEach(id=>{if(id==='_v'||id==='_k')return;const v=R.nilai(lama,id);if(v!==null)jw[id]=r2(v);});   // data lama skala 1-4 ikut dikonversi ke 0-100
+          Object.keys(c.o.nilai).forEach(id=>{const k=sid(id);if(k)jw[k]=c.o.nilai[id];});if(is62)jw._k=1;
+          const h=R.hitung(jw,ins).total;
           upsert('ANGKET_NONAK','ANG',ex,{ANAK:c.a.ID,NAMA_ANAK:c.a.NAMA,PERIODE:ctx.state.periode,TANGGAL:SRIT.Util.todayISO(),JENJANG:c.a.JENJANG||'',JAWABAN:JSON.stringify(jw),
             SKOR:h.skor,KATEGORI:h.kat?h.kat.k:'',TERISI:h.n,PENGISI:(SRIT.Auth.user||{}).NAME||'',DIUBAH_PADA:new Date().toISOString()});n++;});
         try{SRIT.Cache.invalidate('dash');}catch(e){}
@@ -15378,6 +15396,13 @@ SRIT.Features.penilaian={
   },
 
   // Ekspor Excel: satu sheet "Template Nilai" (susunan kolom sama dengan sheet Template Nilai pada angket_penilaian_non_akademik.xlsx); nilai = nilai akhir
+  _wb(ins,head,data){
+    const ws=XLSX.utils.aoa_to_sheet([head].concat(data));
+    ws['!cols']=[{wch:18},{wch:18},{wch:30}].concat(ins.ITEMS.reduce(l=>l.concat([{wch:11},{wch:58}]),[]));
+    const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,ins.key==='62'?'Penilaian':'Template Nilai');
+    if(ins.key==='62'){const ref=[['Kode Mapel','Indikator Penilaian','Detail Indikator']];ins.IND.forEach(I=>I.items.forEach(it=>ref.push([it.n,I.nama,it.d])));const w2=XLSX.utils.aoa_to_sheet(ref);w2['!cols']=[{wch:12},{wch:50},{wch:55}];XLSX.utils.book_append_sheet(wb,w2,'Referensi');}
+    return wb;
+  },
   unduhTemplateXlsx(rows){
     const R=SRIT.Rapor,ins=this._insRekap(rows);
     if(typeof XLSX==='undefined'){SRIT.Notify('Pustaka Excel belum termuat; pakai unduhan CSV','err');return;}
@@ -15387,10 +15412,7 @@ SRIT.Features.penilaian={
     const data=rows.map(r=>{const j=r.d.gabung,nik=String(r.a.NIK||'').trim(),nisn=String(r.a.NISN||'').trim();if(!nik||!nisn)tanpaId++;if(!(r.ak&&r.as))satu++;
       const row=(ins.key==='62'?[nisn||null,nik||null]:[nik||null,nisn||null]).concat(r.a.NAMA||null);   // NIK/NISN tetap teks (angka 0 di depan tidak hilang)
       ins.ITEMS.forEach(it=>{const v=R.nilai(j,it.id);if(v!==null){row.push(Math.round(v*100)/100);row.push(R.deskripsi(it,v));}else{row.push(null);row.push(null);}});return row;});
-    const ws=XLSX.utils.aoa_to_sheet([head].concat(data));
-    ws['!cols']=[{wch:18},{wch:13},{wch:30}].concat(ins.ITEMS.reduce(l=>l.concat([{wch:11},{wch:58}]),[]));
-    const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Template Nilai');
-    if(ins.key==='62'){const ref=[['Kode Mapel','Indikator Penilaian','Detail Indikator']];ins.IND.forEach(I=>I.items.forEach(it=>ref.push([it.n,I.nama,it.d])));const w2=XLSX.utils.aoa_to_sheet(ref);w2['!cols']=[{wch:12},{wch:50},{wch:55}];XLSX.utils.book_append_sheet(wb,w2,'Referensi');}
+    const wb=this._wb(ins,head,data);
     XLSX.writeFile(wb,'Template_Nilai_'+this._sufBerkas()+'.xlsx');
     SRIT.Audit.log('EXPORT','penilaian','template-nilai-xlsx',null,{periode:this.state.periode,jenjang:this.state.jenjang||'',kelas:this.state.kelas||'',angkatan:this.state.angkatan||'',jumlah:rows.length});
     const cat=[];if(tanpaId)cat.push(tanpaId+' anak belum punya NIK/NISN (kolom dikosongkan)');if(satu)cat.push(satu+' anak baru satu sumber (siswa/wali asuh), nilai akhir masih sementara');
@@ -15469,7 +15491,7 @@ SRIT.Features.penilaian={
   // instrumen lembar kosong: 62 bila semua anak pada filter memakai 62; bila campuran, tanyakan
   _insLembar(){const R=SRIT.Rapor,l=this._rows(),n=l.filter(r=>R.insOf(r.a).key==='62').length;
     if(!n)return R.INS['56'];if(n===l.length)return R.INS['62'];
-    return R.INS[window.confirm('Daftar ini campuran. OK = lembar 62 indikator (angkatan 2025/2026). Batal = lembar 56 butir.')?'62':'56'];},
+    return R.INS[window.confirm('Daftar ini campuran. OK = format 62 indikator (angkatan 2025/2026). Batal = format 56 butir.')?'62':'56'];},
   // Lembar angket SISWA (sesuai Angket_Non-Akademik.PDF): siswa mencentang Selalu / Sering / Kadang-kadang / Tidak Pernah
   cetakAngketSiswaKosong(){
     const R=SRIT.Rapor,E=SRIT.Util.esc,ins=this._insLembar(),w=this._buka();if(!w)return;let no=0;const wl=this._waliLembar();
