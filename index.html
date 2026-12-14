@@ -663,7 +663,7 @@ a{text-decoration:none}
    ========================================================================= */
 window.SRIT = window.SRIT || {};
 /* V1.9.93 — versi & tanggal rilis paket ini (tampilan). WAJIB sama dengan APP_INFO_ di Config.gs dan nama cache di srit-app/sw.js; build.py memeriksanya. */
-SRIT.VERSION = { v: '2.3.0', tgl: '2026-12-05' };
+SRIT.VERSION = { v: '2.4.0', tgl: '2026-12-14' };
 const $=(s,r=document)=>r.querySelector(s);
 const $$=(s,r=document)=>[...r.querySelectorAll(s)];
 
@@ -8274,6 +8274,7 @@ SRIT.Features.server={
       :(c>0
         ?`<span class="badge-soft st-IZIN"><i class="bi bi-exclamation-triangle-fill"></i> Server lebih lama</span><div class="text-muted-2 mt-1" style="font-size:11px">Tampilan V${E(V.v)}, server V${E(s.versi)}. <i>clasp push</i> semua berkas lalu Deploy &gt; Versi baru.</div>`
         :`<span class="badge-soft st-IZIN"><i class="bi bi-exclamation-triangle-fill"></i> Tampilan lebih lama</span><div class="text-muted-2 mt-1" style="font-size:11px">Tampilan V${E(V.v)}, server V${E(s.versi)}. Ganti <i>index.html</i> di GitHub Pages dengan versi terbaru, lalu muat ulang (refresh keras).</div>`);
+    if(s.izinResetN>0)b.innerHTML+=`<div class="alert alert-danger py-2 mt-2 mb-0" style="font-size:12px"><b>Deployment lama masih aktif.</b> Daftar izin ditulis ulang oleh versi lama sebanyak <b>${s.izinResetN} kali</b>${s.izinResetAt?' (terakhir '+E(String(s.izinResetAt).slice(0,16).replace('T',' '))+')':''}. Inilah penyebab hak akses terlihat <i>tereset</i> setelah beberapa jam. Di Apps Script: Deploy &gt; Kelola deployment, arsipkan semua deployment selain yang dipakai, lalu pastikan semua perangkat memakai alamat /exec yang sama.</div>`;
   },
 
   /** Uji sebuah alamat /exec: {versi,tgl} bila server baru, {lama:true} bila menjawab tetapi belum punya apiAppInfo; melempar galat bila tak terjangkau. */
@@ -13338,11 +13339,60 @@ function build(anak,ta,absen){
       mine('OPS_KUNJUNGAN').filter(inTA).map(r=>({t:'Kunjungan',d:r.TANGGAL,x:(r.PENGUNJUNG||'-')+' ('+(r.HUBUNGAN||'-')+') '+(r.JAM||'')}))
     ).sort((a,b)=>String(b.d).localeCompare(String(a.d))),
     cat:mine('CATATAN_PERKEMBANGAN').filter(inTA),
+    bps:mine('ASESMEN_BPSS').sort((x,y)=>String(x.TANGGAL).localeCompare(String(y.TANGGAL))),
     kej:(SRIT.Kejadian?SRIT.Kejadian.untuk(anak.ID,TA.from,TA.to):[]).concat(sakitEps(anak,absen.hari||{},TA)).sort((x,y)=>String(y.tgl).localeCompare(String(x.tgl))),
     kamarSkor:rd('INSPEKSI').filter(r=>inTA(r)&&anak.KAMAR&&r.KAMAR===anak.KAMAR)
   };
   D.tt={};rd('TATA_TERTIB').forEach(t=>D.tt[t.ID]=t);
   return D;
+}
+/* ---------- Asesmen BPSS di Profiling (V2.4.0): ringkasan 4 dimensi, M-C-O & sumber potensi, kesimpulan/urgensi/risiko terbaru, riwayat per tanggal.
+   Data RAHASIA: hanya muncul bila pengguna berhak (izin asesmen-bpss:VIEW) dan server mengirim barisnya (wali asuh anak itu, pimpinan, admin). Tidak ikut dicetak. ---------- */
+const BPS_DIM=[['iva1','Biologis & Kesehatan'],['iva2','Psikologis & Emosional'],['iva3','Sosial, Keluarga & Pendidikan'],['iva4','Spiritual & Nilai Budaya']];
+const BPS_MCO=[['mot','Motivasi',{Tinggi:3,Sedang:2,Rendah:1}],['kap','Kapasitas',{Memadai:3,Terbatas:2,Kurang:1}],['kes','Kesempatan',{Terbuka:3,Terbatas:2,Tertutup:1}]];
+const BPS_SUM=[['ivc1a','Bakat, minat & keterampilan'],['ivc1b','Kekuatan karakter & resiliensi'],['ivc2a','Dukungan keluarga / kerabat'],['ivc2b','Dukungan lingkungan & teman sebaya'],['ivc3','Akses bantuan & layanan']];
+const BPS_URG={Tinggi:3,Sedang:2,Rendah:1},BPS_RIS={Berbahaya:3,Waspada:2,Aman:1};
+function bpsParse(r){const J=t=>{try{const v=JSON.parse(t);return v&&typeof v==='object'?v:{};}catch(e){return {};}};return Object.assign({},J(r.BPSS),J(r.ANALISIS));}
+function bpsInfo(r){
+  const X=bpsParse(r);let u=r.URGENSI||'';
+  if(!u){let m=0;BPS_DIM.forEach(d=>{const k=BPS_URG[X[d[0]+'_u']];if(k&&k>m)m=k;});u=m?['','Rendah','Sedang','Tinggi'][m]:'';}
+  const ris=r.RISIKO||String(X.ivb1_r||'').split(' ')[0];
+  return {r,X,urg:u,ris:ris,mco:BPS_MCO.map(m=>({k:m[0],l:m[1],v:X[m[0]]||'',rank:m[2]}))};
+}
+const bpsCls=(v,good)=>!v?'st-BELUM':(good[v]===3?'st-HADIR':good[v]===2?'st-SAKIT':'st-ALPA');
+const bpsBadge=(v,lbl,rank)=>v?`<span class="badge-soft ${bpsCls(v,rank)}" style="font-size:11px">${lbl?esc(lbl)+': ':''}${esc(v)}</span>`:`<span class="text-muted-2" style="font-size:11px">${lbl?esc(lbl)+': ':''}–</span>`;
+const bpsUrgBadge=(v,lbl)=>v?`<span class="badge-soft ${v==='Tinggi'?'st-ALPA':v==='Sedang'?'st-SAKIT':'st-HADIR'}" style="font-size:11px">${lbl?esc(lbl)+': ':''}${esc(v)}</span>`:`<span class="text-muted-2" style="font-size:11px">${lbl?esc(lbl)+': ':''}–</span>`;
+const bpsRisBadge=(v)=>v?`<span class="badge-soft ${v==='Berbahaya'?'st-ALPA':v==='Waspada'?'st-SAKIT':'st-HADIR'}" style="font-size:11px">Risiko: ${esc(v)}</span>`:'<span class="text-muted-2" style="font-size:11px">Risiko: –</span>';
+const bpsCut=(t,n)=>{t=String(t==null?'':t).replace(/\s+/g,' ').trim();return t.length>n?t.slice(0,n-1)+'…':t;};
+/** Perubahan satu asesmen terhadap asesmen sebelumnya: urgensi & risiko (turun = membaik), M-C-O (naik = membaik). */
+function bpsDelta(cur,prev){
+  if(!prev)return '<span class="text-muted-2" style="font-size:11px">asesmen pertama</span>';
+  const out=[],chip=(lbl,d,lowerBetter)=>{if(d===null)return;const good=d===0?null:(lowerBetter?d<0:d>0);out.push(`<span style="font-size:11px;color:${d===0?'#64748b':good?'#15803d':'#b91c1c'}">${lbl} ${d===0?'tetap':(d>0?'naik':'turun')}</span>`);};
+  const dd=(a,b,rank)=>(rank[a]&&rank[b])?rank[a]-rank[b]:null;
+  chip('Urgensi',dd(cur.urg,prev.urg,BPS_URG),true);chip('Risiko',dd(cur.ris,prev.ris,BPS_RIS),true);
+  cur.mco.forEach((m,i)=>chip(m.l,dd(m.v,prev.mco[i].v,m.rank),false));
+  return out.length?out.join(' · '):'<span class="text-muted-2" style="font-size:11px">data belum cukup dibandingkan</span>';
+}
+function bpssHtml(D){
+  const L=D.bps.map(bpsInfo);if(!L.length)return '<div class="empty-state"><i class="bi bi-shield-lock d-block"></i>Belum ada asesmen BPSS untuk anak ini.</div>';
+  const fin=L.filter(x=>x.r.STATUS==='FINAL'),last=(fin.length?fin:L)[(fin.length?fin:L).length-1],X=last.X,draf=last.r.STATUS!=='FINAL';
+  const dim=BPS_DIM.map(d=>{const m=(Array.isArray(X[d[0]+'_m'])?X[d[0]+'_m']:[]).concat(X[d[0]+'_m_t']?[X[d[0]+'_m_t']]:[]),u=X[d[0]+'_u'],k=X[d[0]+'_k'];
+    return `<div class="col-md-6"><div class="border rounded p-2 h-100"><div class="d-flex justify-content-between align-items-start gap-2"><div class="fw-semibold" style="font-size:13px">${esc(d[1])}</div>${bpsUrgBadge(u,'Urgensi')}</div>
+      <div class="mt-1">${m.length?m.map(x=>`<span class="badge-soft st-SAKIT me-1 mb-1" style="font-size:11px;white-space:normal;text-align:left">${esc(bpsCut(x,70))}</span>`).join(''):'<span class="text-muted-2" style="font-size:12px">Tidak ada masalah yang dicentang</span>'}</div>
+      ${k?`<div class="mt-1" style="font-size:12px"><b>Kebutuhan / intervensi:</b> ${esc(bpsCut(k,170))}</div>`:''}</div></div>`;}).join('');
+  const sum=BPS_SUM.filter(x=>X[x[0]]).map(x=>`<div style="font-size:12.5px" class="mb-1"><b>${esc(x[1])}:</b> ${esc(bpsCut(X[x[0]],170))}</div>`).join('')||'<div class="text-muted-2" style="font-size:12px">Belum diisi</div>';
+  const riwayat=L.slice().reverse().map((x,i,arr)=>{const prev=L[L.length-1-i-1];
+    return `<tr><td>${U.fmtDateShort(String(x.r.TANGGAL).slice(0,10))}</td><td>${x.r.STATUS==='FINAL'?'<span class="badge-soft st-HADIR" style="font-size:11px">Final</span>':'<span class="badge-soft st-SAKIT" style="font-size:11px">Draf</span>'}</td><td>${bpsUrgBadge(x.urg)}</td><td>${bpsRisBadge(x.ris).replace('Risiko: ','')}</td>${x.mco.map(m=>`<td>${bpsBadge(m.v,'',m.rank)}</td>`).join('')}<td>${bpsDelta(x,prev)}</td></tr>`;}).join('');
+  return `<div class="alert alert-secondary py-1 mb-2" style="font-size:12px"><i class="bi bi-shield-lock me-1"></i><b>RAHASIA.</b> Data asesmen BPSS hanya untuk pihak berwenang dan tidak ikut dicetak. Tidak terpengaruh periode terpilih. Rincian lengkap ada di menu Asesmen BPSS.</div>
+    <div class="card-srit p-3 mb-3"><div class="d-flex flex-wrap justify-content-between gap-2 mb-2"><div class="fw-semibold">Ringkasan terbaru <span class="text-muted-2" style="font-size:12px">· ${U.fmtDateShort(String(last.r.TANGGAL).slice(0,10))}${last.r.ASESOR?' · asesor '+esc(last.r.ASESOR):''}${draf?' · <b>masih Draf</b>':''}</span></div>
+      <div class="d-flex flex-wrap gap-1">${bpsUrgBadge(last.urg,'Urgensi')}${bpsRisBadge(last.ris)}</div></div>
+      ${last.r.KESIMPULAN?`<div class="mb-2" style="font-size:13px"><b>Kesimpulan:</b> ${esc(bpsCut(last.r.KESIMPULAN,420))}</div>`:'<div class="text-muted-2 mb-2" style="font-size:12px">Kesimpulan belum diisi</div>'}
+      <div class="d-flex flex-wrap gap-1 mb-3"><span class="text-muted-2 me-1" style="font-size:12px">Motivasi · Kapasitas · Kesempatan:</span>${last.mco.map(m=>bpsBadge(m.v,m.l,m.rank)).join('')}</div>
+      <div class="section-title mb-1" style="font-size:13px">Ringkasan 4 dimensi (Biologis, Psikologis, Sosial, Spiritual)</div><div class="row g-2 mb-3">${dim}</div>
+      <div class="section-title mb-1" style="font-size:13px">Sumber &amp; potensi</div>${sum}</div>
+    <div class="card-srit p-3"><div class="section-title mb-2" style="font-size:13px">Riwayat asesmen BPSS &amp; perubahan antar asesmen (${L.length})</div>
+      <div class="table-responsive"><table class="table table-sm align-middle mb-0" style="font-size:12.5px"><thead><tr><th>Tanggal</th><th>Status</th><th>Urgensi</th><th>Risiko</th><th>Motivasi</th><th>Kapasitas</th><th>Kesempatan</th><th>Perubahan</th></tr></thead><tbody>${riwayat}</tbody></table></div>
+      <div class="text-muted-2 mt-1" style="font-size:11px">Perubahan dibanding asesmen sebelumnya: urgensi &amp; risiko <b>turun</b> = membaik; motivasi, kapasitas, kesempatan <b>naik</b> = membaik.</div></div>`;
 }
 function attSum(hari,P){let h=0,i=0,s=0,a=0,days=0;Object.keys(hari).forEach(d=>{if(d>=P.from&&d<=P.to){const x=hari[d];h+=x[0];i+=x[1];s+=x[2];a+=x[3];days++;}});const t=h+i+s+a;return {h,i,s,a,t,days,pct:t?r1(h/t*100):null};}
 function izinDays(r){if(!r.TANGGAL)return 0;const e=r.KEMBALI&&r.KEMBALI>=r.TANGGAL?r.KEMBALI:r.TANGGAL;return Math.round((new Date(e.slice(0,10)+'T00:00:00')-new Date(r.TANGGAL.slice(0,10)+'T00:00:00'))/864e5)+1;}
@@ -13578,6 +13628,8 @@ const F={
     tl.sort((x,y)=>String(y.d).localeCompare(String(x.d)));
     const tabs=[['timeline','Linimasa',tl.length],['absen','Kehadiran',Object.keys(D.hari).filter(d=>inR(P,d)&&(D.hari[d][1]+D.hari[d][2]+D.hari[d][3])>0).length]];
     if(sens)tabs.push(['cat','Catatan Perkembangan',S.cat.length],['kej','Kejadian & Kasus',S.kej.length],['pel','Pelanggaran',S.pel.length],['pbn','Pembinaan',S.pbn.length],['pen','Penilaian',S.pen.length],['izn','Izin & Pulang',S.izn.length],['tamu','Tamu & Kunjungan',S.tamu.length],['ops','Catatan Lain',S.ops.length],['insp','Inspeksi Kamar',S.insp.length]);
+    const canB=(SRIT.Auth.can('asesmen-bpss:VIEW')||SRIT.Auth.isSuper())&&D.bps.length>0;
+    if(canB)tabs.push(['bpss','Asesmen BPSS',D.bps.length]);
     tabs.push(['induk','Data Induk','']);
     if(!tabs.some(t=>t[0]===this.st.tab))this.st.tab='timeline';
     const iv=indukView(a);
@@ -13593,6 +13645,7 @@ const F={
       ops:tbl(['Tanggal','Jenis','Keterangan'],S.ops.map(r=>[U.fmtDateShort(r.d),esc(r.t),esc(r.x)])),
       cat:(canC?'<div class="mb-2"><button class="btn btn-sm btn-primary" data-addnote><i class="bi bi-journal-plus"></i> Tulis di Jurnal Pengasuhan</button></div>':'')+(S.cat.length?S.cat.slice().sort((x,y)=>String(y.TANGGAL).localeCompare(String(x.TANGGAL))).map(r=>`<div class="pf-note" style="border-left:3px solid ${KAT_C[r.KATEGORI]||'#64748b'};padding:6px 10px;margin-bottom:8px;background:var(--srit-hover);border-radius:6px"><div class="d-flex justify-content-between gap-2"><div><span class="badge-soft st-BELUM">${esc(KAT[r.KATEGORI]||r.KATEGORI||'-')}</span> <b style="font-size:13px">${esc(r.JUDUL||'')}</b> <span class="text-muted-2" style="font-size:11px">${U.fmtDateShort(r.TANGGAL)} · ${esc(r.PENCATAT||'-')}${r.TAMPIL_ORTU==='TIDAK'?' · internal':''}</span></div><div class="text-nowrap">${canU?`<button class="btn btn-sm btn-outline-secondary py-0" data-ne="${esc(r.ID)}" title="Ubah"><i class="bi bi-pencil"></i></button>`:''}${canD?` <button class="btn btn-sm btn-outline-danger py-0" data-nd="${esc(r.ID)}" title="Hapus"><i class="bi bi-trash"></i></button>`:''}</div></div><div style="font-size:13px;white-space:pre-wrap">${esc(r.CATATAN||'')}</div>${r.TINDAK_LANJUT?`<div class="text-muted-2" style="font-size:12px"><b>Tindak lanjut:</b> ${esc(r.TINDAK_LANJUT)}</div>`:''}</div>`).join(''):'<div class="text-center text-muted-2 py-3">Belum ada catatan perkembangan pada periode ini</div>'),
       insp:tbl(['Tanggal','Kamar','Kebersihan','Kerapian','Tempat Tidur','Fasilitas','Skor','Catatan'],S.insp.slice().sort((x,y)=>String(y.TANGGAL).localeCompare(String(x.TANGGAL))).map(r=>[U.fmtDateShort(r.TANGGAL),esc(nmOf('KAMAR',r.KAMAR)||r.KAMAR||'-'),esc(r.KEBERSIHAN||'-'),esc(r.KERAPIAN||'-'),esc(r.TEMPAT_TIDUR||'-'),esc(r.FASILITAS||'-'),r.SKOR||'-',esc(r.CATATAN||'-')]),'Belum ada inspeksi untuk kamar siswa pada periode ini'),
+      bpss:canB?bpssHtml(D):'',
       induk:iv.induk
     };
     if(canP)detail.pel='<div class="mb-2"><button class="btn btn-sm btn-outline-danger" data-addpel><i class="bi bi-plus-lg"></i> Catat pelanggaran</button></div>'+detail.pel;
