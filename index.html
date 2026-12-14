@@ -663,7 +663,7 @@ a{text-decoration:none}
    ========================================================================= */
 window.SRIT = window.SRIT || {};
 /* V1.9.93 — versi & tanggal rilis paket ini (tampilan). WAJIB sama dengan APP_INFO_ di Config.gs dan nama cache di srit-app/sw.js; build.py memeriksanya. */
-SRIT.VERSION = { v: '2.4.2', tgl: '2026-12-14' };
+SRIT.VERSION = { v: '2.4.3', tgl: '2026-12-14' };
 const $=(s,r=document)=>r.querySelector(s);
 const $$=(s,r=document)=>[...r.querySelectorAll(s)];
 
@@ -14759,6 +14759,14 @@ SRIT.Rapor=(function(){
   const angkatan=a=>{const t=/\d{4}\/\d{4}/.exec(String((a&&a.TAHUN_AJARAN)||''));if(t)return t[0];
     const m=/\d+/.exec(String((a&&a.KELAS)||'')),k=m?+m[0]:0;if(k<7||k>12)return '';const th=+periodeDefault().slice(0,4)-(k<10?k-7:k-10);return th+'/'+(th+1);};
   const insOf=a=>(a&&a.JENJANG!=='SRD'&&ANGKATAN_62.indexOf(angkatan(a))>=0)?INS['62']:INS['56'];
+  // V2.4.3: PADANAN butir lama (56) -> indikator 62. Hanya yang maknanya sepadan; indikator tanpa padanan dibiarkan kosong. Ubah di sini bila perlu.
+  const PETA62={1:['1D01','4B02'],2:['1D03','4B04'],3:['4B03'],5:['1A03'],6:['1C01'],7:['1C02'],8:['1C03'],9:['1C03'],10:['1B04'],11:['1B02'],12:['1C04'],
+    15:['1A01'],16:['1A01','1A02'],18:['2A01'],19:['2A03'],20:['2C04'],21:['2C02','2C03'],23:['2C01','4A02'],24:['2D01','2D03'],25:['2E02'],26:['2E01'],27:['2F03'],28:['2E04'],29:['2D02'],
+    36:['3A03','2A02'],37:['2F02'],38:['3C03'],39:['3A01'],40:['2E03','3D04'],41:['3D03'],42:['2B02'],44:['3D02'],49:['4B05','4B06'],52:['3B03'],53:['3B03'],54:['3B01'],56:['3B02']};
+  // Melengkapi jawaban 62 dari data 56 saat DIBACA (data tersimpan tidak diubah). Isian 62 yang sudah ada tidak ditimpa. _k=1 = sudah disimpan dari formulir 62, tidak dikonversi lagi.
+  const isi=(j,ins)=>{j=j||{};if(!ins||ins.key!=='62'||j._k)return j;const o=Object.assign({},j);
+    ins.ITEMS.forEach(it=>{if(nilai(j,it.id)!==null)return;const v=(PETA62[it.n]||[]).map(id=>nilai(j,id)).filter(x=>x!==null);if(!v.length)return;
+      const r=v.reduce((p,c)=>p+c,0)/v.length;o[it.id]=j._v===2?Math.round(r*100)/100:Math.round(r/25);});return o;};
   const SKALA=[
     {v:4,l:'Selalu',pred:'Sangat Baik',tafsir:'Sangat baik, selalu konsisten melakukannya'},
     {v:3,l:'Sering',pred:'Baik',tafsir:'Baik, sering melakukannya dan perlu menjaga konsistensi'},
@@ -14817,13 +14825,13 @@ SRIT.Rapor=(function(){
   const r1=v=>Math.round(v*10)/10;
   const fmt=v=>(v===null||v===undefined)?'–':String(r1(v)).replace('.',',');
   const agg=(list,j)=>{let s=0,n=0;list.forEach(it=>{const v=nilai(j,it.id);if(v!==null){s+=v;n++;}});const raw=n?s/n:null;return {n,total:list.length,raw,skor:raw===null?null:r1(raw),kat:raw===null?null:kategori(raw)};};
-  function hitung(j,ins){j=j||{};ins=ins||INS['56'];return {total:agg(ins.ITEMS,j),ind:ins.IND.map(I=>Object.assign({k:I.k,nama:I.nama,pendek:I.pendek||PENDEK[I.k]},agg(I.items,j),{subs:I.subs.map(S=>Object.assign({k:S.k,nama:S.nama,tunggal:S.tunggal},agg(S.items,j)))}))};}
+  function hitung(j,ins){ins=ins||INS['56'];j=isi(j,ins);return {total:agg(ins.ITEMS,j),ind:ins.IND.map(I=>Object.assign({k:I.k,nama:I.nama,pendek:I.pendek||PENDEK[I.k]},agg(I.items,j),{subs:I.subs.map(S=>Object.assign({k:S.k,nama:S.nama,tunggal:S.tunggal},agg(S.items,j)))}))};}
   // V1.9.72: DUA SUMBER PENILAIAN. js = jawaban SISWA (angket, pilihan 1-4 -> x25), jw = penilaian WALI ASUH (0-100).
   // Nilai AKHIR tiap butir = rata-rata berbobot: wali asuh 60% + siswa 40% (bila hanya satu sumber terisi, nilai sumber itu dipakai sementara).
   // Sub indikator / indikator / total akhir dihitung dari nilai butir akhir, sehingga selalu selaras dengan Template Nilai.
   // BOBOT nilai akhir: penilaian WALI ASUH 60% + angket SISWA 40% (jw = wali, js = siswa)
   const BOBOT={wali:0.6,siswa:0.4};
-  const gabung=(jw,js,ins)=>{const o={_v:2};(ins||INS['56']).ITEMS.forEach(it=>{const a=nilai(jw,it.id),b=nilai(js,it.id),v=(a!==null&&b!==null)?(a*BOBOT.wali+b*BOBOT.siswa):(a!==null?a:b);if(v!==null)o[it.id]=v;});return o;};
+  const gabung=(jw,js,ins)=>{jw=isi(jw,ins);js=isi(js,ins);const o={_v:2};(ins||INS['56']).ITEMS.forEach(it=>{const a=nilai(jw,it.id),b=nilai(js,it.id),v=(a!==null&&b!==null)?(a*BOBOT.wali+b*BOBOT.siswa):(a!==null?a:b);if(v!==null)o[it.id]=v;});return o;};
   const hitungDua=(jw,js,ins)=>{ins=ins||INS['56'];const g=gabung(jw,js,ins);return {wali:hitung(jw,ins),siswa:hitung(js,ins),akhir:hitung(g,ins),gabung:g,ins:ins};};
   const tafsir=v=>butir(v).tafsir;
   const deskripsi=(it,v)=>{if(v===null||v===undefined||isNaN(+v))return '';if(!it.n)return it.d+': '+tafsir(+v);return (LIB62[it.n]||[])[+v>=CUT62.A?0:(+v>=CUT62.B?1:2)]||'';};
@@ -14838,7 +14846,7 @@ SRIT.Rapor=(function(){
   const anakInfo=a=>{const km=SRIT.Repo.getById('KAMAR',a.KAMAR)||{},w=SRIT.Asuh.waliAnak(a);
     return {nama:a.NAMA||'',nis:[a.NIS,a.NISN].filter(Boolean).join(' / '),umur:umur(a.TANGGAL_LAHIR),kelas:[a.KELAS,a.JENJANG,km.NAME].filter(Boolean).join(' / '),
       wali:w?SRIT.Asuh.nama(w):'',waliId:w||'',asal:[a.DESA,a.KECAMATAN].filter(Boolean).join(', ')||a.ALAMAT||''};};
-  return {IND,ITEMS,INS,insOf,angkatan,BOBOT,PRED,predikat,PENDEK,SKALA,skalaOf,KAT,ASPEK,NARASI,kategori,butir,rentang,nilai,hitung,gabung,hitungDua,fmt,parse,tafsir,deskripsi,periodeDefault,periodeSebelum,periodeList,umur,tglPanjang,anakInfo};
+  return {IND,ITEMS,isi,PETA62,INS,insOf,angkatan,BOBOT,PRED,predikat,PENDEK,SKALA,skalaOf,KAT,ASPEK,NARASI,kategori,butir,rentang,nilai,hitung,gabung,hitungDua,fmt,parse,tafsir,deskripsi,periodeDefault,periodeSebelum,periodeList,umur,tglPanjang,anakInfo};
 })();
 
 /* ===== CATATAN WALI ASRAMA (V2.2.0/2.2.1): maks 250 karakter, dari NILAI AKHIR (wali 60% + siswa 40%).
@@ -15067,7 +15075,7 @@ SRIT.Features.penilaian={
 
   /* =========================== TAB: REKAP PENGISIAN WALI ASUH (V2.3.0) =========================== */
   /** Jumlah butir terisi pada satu catatan penilaian (TERISI; bila kosong dihitung dari JAWABAN). */
-  _nTerisi(row,ins){const R=SRIT.Rapor;if(!row)return 0;const j=R.parse(row.JAWABAN);return ins.ITEMS.filter(it=>R.nilai(j,it.id)!==null).length;},
+  _nTerisi(row,ins){const R=SRIT.Rapor;if(!row)return 0;const j=R.isi(R.parse(row.JAWABAN),ins);return ins.ITEMS.filter(it=>R.nilai(j,it.id)!==null).length;},
   /** Rekap per wali asuh untuk periode terpilih: per jenis penilaian (Penilaian Wali Asuh, Angket Siswa) berapa anak asuh yang Lengkap / Sebagian / Belum. */
   _rpData(){
     const s=this.state,R=SRIT.Rapor,A=SRIT.Asuh,per=s.periode,g={},kode=(n,N)=>n>=N?'L':(n>0?'S':'B');
@@ -15229,7 +15237,7 @@ SRIT.Features.penilaian={
     const R=SRIT.Rapor,E=SRIT.Util.esc,a=SRIT.Repo.getById('ANAK',aid),p=this.state.periode;if(!a)return;
     const ins=R.insOf(a);
     if(!this._inScope(a)){SRIT.Notify(this._mode()==='asrama'?'Anak ini bukan di asrama Anda':'Ini bukan anak asuh Anda','warn');return;}
-    const ex=this.angketOf(aid,p),old=R.parse(ex&&ex.JAWABAN),cur={_v:2},self=this;
+    const ex=this.angketOf(aid,p),asli=R.parse(ex&&ex.JAWABAN),old=R.isi(asli,ins),cur={_v:2},self=this;
     ins.ITEMS.forEach(it=>{const v=R.nilai(old,it.id);if(v!==null)cur[it.id]=Math.round(v*100)/100;});   // data lama (1-4) otomatis tampil sebagai 25/50/75/100
     const pill=v=>{if(v===undefined)return '';const b=R.butir(v);return `<span class="badge-soft ${R.kategori(v).cls}" title="${E(b.tafsir)}">${E(b.pred)}</span>`;};
     const item=it=>`<div class="ak-i" data-id="${it.id}"><div style="font-size:13px"><span class="text-muted-2">${it.id}</span> ${E(it.d)}${it.o?' <b title="Khusus pengurus; kosongkan bila bukan pengurus">*</b>':''}</div>
@@ -15239,6 +15247,7 @@ SRIT.Features.penilaian={
         <div class="row g-2 mb-2"><div class="col-6 col-md-4"><label class="form-label-sm">Anak</label><div class="fw-semibold">${E(a.NAMA)}</div><div class="text-muted-2" style="font-size:11px">${E([a.KELAS,a.JENJANG].filter(Boolean).join(' · '))}</div></div>
         <div class="col-6 col-md-4"><label class="form-label-sm">Periode</label><div class="fw-semibold">${E(p)}</div></div>
         <div class="col-12 col-md-4"><label class="form-label-sm">Tanggal pengisian</label><input type="date" class="form-control form-control-sm" id="akTgl" value="${E((ex&&ex.TANGGAL)||SRIT.Util.todayISO())}"></div></div>
+        ${ins.ITEMS.some(it=>asli[it.id]===undefined&&old[it.id]!==undefined)?`<div class="alert alert-info py-2 mb-2" style="font-size:12px"><b>${ins.ITEMS.filter(it=>asli[it.id]===undefined&&old[it.id]!==undefined).length} indikator</b> terisi otomatis dari data 56 butir. Periksa, lengkapi yang masih kosong, lalu Simpan.</div>`:''}
         <div id="akSum" class="p-2 rounded border mb-2" style="position:sticky;top:0;z-index:5;background:var(--bs-body-bg,#fff)"></div>
         <div class="text-muted-2 mb-1" style="font-size:12px">Wali asuh mengisi <b>nilai 0–100</b> (boleh desimal) untuk tiap perilaku berdasarkan pengamatan 1 bulan terakhir; nilai ini berbobot <b>60%</b> dan angket siswa <b>40%</b> untuk nilai akhir. Predikat butir muncul otomatis dari rubrik: ${R.KAT.map((k,i)=>({i,k})).reverse().map(x=>`<b>${x.k.p}</b> ${E(x.k.k)} (${R.rentang(x.i)})`).join(' · ')}. Butir bertanda <b>*</b> khusus pengurus (OSIS / ketua asrama / ketua kamar); kosongkan bila bukan pengurus, tidak menurunkan skor.</div>
         ${ins.IND.map(I=>`<div class="ak-h">${I.k}. ${E(I.nama)}</div>${I.subs.map(S=>`${S.tunggal?'':`<div class="ak-s">${E(S.nama)}</div>`}${S.items.map(item).join('')}`).join('')}`).join('')}`,
@@ -15256,7 +15265,7 @@ SRIT.Features.penilaian={
       const h=R.hitung(cur,ins);if(!h.total.n){SRIT.Notify('Isi minimal satu butir','warn');return;}
       const kosong=ins.ITEMS.filter(it=>!it.o&&R.nilai(cur,it.id)===null).length;
       if(kosong&&!window.confirm(kosong+' butir (selain butir pengurus *) belum dinilai. Skor dihitung dari butir yang terisi saja. Tetap simpan?'))return;
-      const row={ANAK:aid,NAMA_ANAK:a.NAMA,PERIODE:p,TANGGAL:$('#akTgl',el).value||SRIT.Util.todayISO(),JENJANG:a.JENJANG||'',JAWABAN:JSON.stringify(Object.assign(lain(),cur)),SKOR:h.total.skor,KATEGORI:h.total.kat.k,TERISI:h.total.n,PENGISI:(SRIT.Auth.user||{}).NAME||'',DIUBAH_PADA:new Date().toISOString()};
+      const row={ANAK:aid,NAMA_ANAK:a.NAMA,PERIODE:p,TANGGAL:$('#akTgl',el).value||SRIT.Util.todayISO(),JENJANG:a.JENJANG||'',JAWABAN:JSON.stringify(Object.assign(lain(),cur,ins.key==='62'?{_k:1}:{})),SKOR:h.total.skor,KATEGORI:h.total.kat.k,TERISI:h.total.n,PENGISI:(SRIT.Auth.user||{}).NAME||'',DIUBAH_PADA:new Date().toISOString()};
       if(ex){SRIT.Repo.update('ANGKET_NONAK',ex.ID,row);SRIT.Audit.log('UPDATE','penilaian',ex.ID,null,{tabel:'ANGKET_NONAK',skor:row.SKOR});}
       else{const id=SRIT.Util.uid('ANG');SRIT.Repo.insert('ANGKET_NONAK',Object.assign({ID:id},row));SRIT.Audit.log('CREATE','penilaian',id,null,{tabel:'ANGKET_NONAK',skor:row.SKOR});}
       SRIT.Cache.invalidate('dash');m.close();SRIT.Notify('Penilaian wali asuh tersimpan: skor '+R.fmt(row.SKOR)+' ('+row.KATEGORI+')','ok');self.render(self._host);
@@ -15268,7 +15277,7 @@ SRIT.Features.penilaian={
     const R=SRIT.Rapor,E=SRIT.Util.esc,a=SRIT.Repo.getById('ANAK',aid),p=this.state.periode;if(!a)return;
     const ins=R.insOf(a);
     if(!this._inScope(a)){SRIT.Notify(this._mode()==='asrama'?'Anak ini bukan di asrama Anda':'Ini bukan anak asuh Anda','warn');return;}
-    const ex=this.angketSiswaOf(aid,p),old=R.parse(ex&&ex.JAWABAN),cur={},self=this;
+    const ex=this.angketSiswaOf(aid,p),asli=R.parse(ex&&ex.JAWABAN),old=R.isi(asli,ins),cur={},self=this;
     ins.ITEMS.forEach(it=>{const raw=old[it.id],v=+raw;if(raw!==undefined&&raw!==null&&raw!==''&&v>=1&&v<=4)cur[it.id]=Math.round(v);});   // jawaban siswa = 1..4 (tanpa _v; dibaca x25 oleh SRIT.Rapor.nilai)
     const item=it=>`<div class="ak-i" data-id="${it.id}"><div style="font-size:13px"><span class="text-muted-2">${it.id}</span> ${E(it.t)}${it.o?' <b title="Khusus pengurus; kosongkan bila bukan pengurus">*</b>':''}</div>
       <div class="ak-o as-o">${R.SKALA.map(x=>`<label class="as-r"><input type="radio" name="as_${it.id}" value="${x.v}" ${cur[it.id]===x.v?'checked':''}> ${E(x.l)} (${x.v})</label>`).join('')}<button type="button" class="btn btn-link btn-sm py-0" data-clr="${it.id}">kosongkan</button></div></div>`;
@@ -15278,6 +15287,7 @@ SRIT.Features.penilaian={
         <div class="col-6 col-md-3"><label class="form-label-sm">Wali asuh</label><div class="fw-semibold">${E(R.anakInfo(a).wali||'–')}</div></div>
         <div class="col-6 col-md-3"><label class="form-label-sm">Periode</label><div class="fw-semibold">${E(p)}</div></div>
         <div class="col-6 col-md-3"><label class="form-label-sm">Tanggal pengisian siswa</label><input type="date" class="form-control form-control-sm" id="asTgl" value="${E((ex&&ex.TANGGAL)||SRIT.Util.todayISO())}"></div></div>
+        ${ins.ITEMS.some(it=>asli[it.id]===undefined&&old[it.id]!==undefined)?`<div class="alert alert-info py-2 mb-2" style="font-size:12px"><b>${ins.ITEMS.filter(it=>asli[it.id]===undefined&&old[it.id]!==undefined).length} indikator</b> terisi otomatis dari data 56 butir. Periksa, lengkapi yang masih kosong, lalu Simpan.</div>`:''}
         <div id="asSum" class="p-2 rounded border mb-2" style="position:sticky;top:0;z-index:5;background:var(--bs-body-bg,#fff)"></div>
         <div class="text-muted-2 mb-1" style="font-size:12px">Masukkan jawaban <b>siswa</b> dari lembar angket (cetak lewat tombol <b>Unduh angket siswa (PDF)</b>): pilih satu jawaban tiap pernyataan, berdasarkan 1 bulan terakhir. Skala: ${R.SKALA.map(x=>E(x.l)+' = '+x.v).join(' · ')}; dikonversi ke 0–100 (×25); berbobot <b>40%</b> dan penilaian wali asuh <b>60%</b> untuk nilai akhir. Butir bertanda <b>*</b> khusus pengurus (OSIS / ketua asrama / ketua kamar); kosongkan bila bukan pengurus, tidak menurunkan skor.</div>
         ${ins.IND.map(I=>`<div class="ak-h">${I.k}. ${E(I.nama)}</div>${I.subs.map(S=>`${S.tunggal?'':`<div class="ak-s">${E(S.nama)}</div>`}${S.items.map(item).join('')}`).join('')}`).join('')}`,
@@ -15293,7 +15303,7 @@ SRIT.Features.penilaian={
       const h=R.hitung(cur,ins);if(!h.total.n){SRIT.Notify('Isi minimal satu pernyataan','warn');return;}
       const kosong=ins.ITEMS.filter(it=>!it.o&&R.nilai(cur,it.id)===null).length;
       if(kosong&&!window.confirm(kosong+' pernyataan (selain butir pengurus *) belum dijawab. Skor dihitung dari yang terjawab saja. Tetap simpan?'))return;
-      const row={ANAK:aid,NAMA_ANAK:a.NAMA,PERIODE:p,TANGGAL:$('#asTgl',el).value||SRIT.Util.todayISO(),JENJANG:a.JENJANG||'',JAWABAN:JSON.stringify(Object.assign(lain(),cur)),SKOR:h.total.skor,KATEGORI:h.total.kat.k,TERISI:h.total.n,PENGISI:(SRIT.Auth.user||{}).NAME||'',DIUBAH_PADA:new Date().toISOString()};
+      const row={ANAK:aid,NAMA_ANAK:a.NAMA,PERIODE:p,TANGGAL:$('#asTgl',el).value||SRIT.Util.todayISO(),JENJANG:a.JENJANG||'',JAWABAN:JSON.stringify(Object.assign(lain(),cur,ins.key==='62'?{_k:1}:{})),SKOR:h.total.skor,KATEGORI:h.total.kat.k,TERISI:h.total.n,PENGISI:(SRIT.Auth.user||{}).NAME||'',DIUBAH_PADA:new Date().toISOString()};
       if(ex){SRIT.Repo.update('ANGKET_SISWA',ex.ID,row);SRIT.Audit.log('UPDATE','penilaian',ex.ID,null,{tabel:'ANGKET_SISWA',skor:row.SKOR});}
       else{const id=SRIT.Util.uid('ASW');SRIT.Repo.insert('ANGKET_SISWA',Object.assign({ID:id},row));SRIT.Audit.log('CREATE','penilaian',id,null,{tabel:'ANGKET_SISWA',skor:row.SKOR});}
       SRIT.Cache.invalidate('dash');m.close();SRIT.Notify('Angket siswa tersimpan: skor '+R.fmt(row.SKOR)+' ('+row.KATEGORI+')','ok');self.render(self._host);
