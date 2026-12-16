@@ -663,7 +663,7 @@ a{text-decoration:none}
    ========================================================================= */
 window.SRIT = window.SRIT || {};
 /* V1.9.93 — versi & tanggal rilis paket ini (tampilan). WAJIB sama dengan APP_INFO_ di Config.gs dan nama cache di srit-app/sw.js; build.py memeriksanya. */
-SRIT.VERSION = { v: '2.4.4', tgl: '2026-12-14' };
+SRIT.VERSION = { v: '2.3.0', tgl: '2026-12-05' };
 const $=(s,r=document)=>r.querySelector(s);
 const $$=(s,r=document)=>[...r.querySelectorAll(s)];
 
@@ -8274,7 +8274,6 @@ SRIT.Features.server={
       :(c>0
         ?`<span class="badge-soft st-IZIN"><i class="bi bi-exclamation-triangle-fill"></i> Server lebih lama</span><div class="text-muted-2 mt-1" style="font-size:11px">Tampilan V${E(V.v)}, server V${E(s.versi)}. <i>clasp push</i> semua berkas lalu Deploy &gt; Versi baru.</div>`
         :`<span class="badge-soft st-IZIN"><i class="bi bi-exclamation-triangle-fill"></i> Tampilan lebih lama</span><div class="text-muted-2 mt-1" style="font-size:11px">Tampilan V${E(V.v)}, server V${E(s.versi)}. Ganti <i>index.html</i> di GitHub Pages dengan versi terbaru, lalu muat ulang (refresh keras).</div>`);
-    if(s.izinResetN>0)b.innerHTML+=`<div class="alert alert-danger py-2 mt-2 mb-0" style="font-size:12px"><b>Deployment lama masih aktif.</b> Daftar izin ditulis ulang oleh versi lama sebanyak <b>${s.izinResetN} kali</b>${s.izinResetAt?' (terakhir '+E(String(s.izinResetAt).slice(0,16).replace('T',' '))+')':''}. Inilah penyebab hak akses terlihat <i>tereset</i> setelah beberapa jam. Di Apps Script: Deploy &gt; Kelola deployment, arsipkan semua deployment selain yang dipakai, lalu pastikan semua perangkat memakai alamat /exec yang sama.</div>`;
   },
 
   /** Uji sebuah alamat /exec: {versi,tgl} bila server baru, {lama:true} bila menjawab tetapi belum punya apiAppInfo; melempar galat bila tak terjangkau. */
@@ -13339,60 +13338,11 @@ function build(anak,ta,absen){
       mine('OPS_KUNJUNGAN').filter(inTA).map(r=>({t:'Kunjungan',d:r.TANGGAL,x:(r.PENGUNJUNG||'-')+' ('+(r.HUBUNGAN||'-')+') '+(r.JAM||'')}))
     ).sort((a,b)=>String(b.d).localeCompare(String(a.d))),
     cat:mine('CATATAN_PERKEMBANGAN').filter(inTA),
-    bps:mine('ASESMEN_BPSS').sort((x,y)=>String(x.TANGGAL).localeCompare(String(y.TANGGAL))),
     kej:(SRIT.Kejadian?SRIT.Kejadian.untuk(anak.ID,TA.from,TA.to):[]).concat(sakitEps(anak,absen.hari||{},TA)).sort((x,y)=>String(y.tgl).localeCompare(String(x.tgl))),
     kamarSkor:rd('INSPEKSI').filter(r=>inTA(r)&&anak.KAMAR&&r.KAMAR===anak.KAMAR)
   };
   D.tt={};rd('TATA_TERTIB').forEach(t=>D.tt[t.ID]=t);
   return D;
-}
-/* ---------- Asesmen BPSS di Profiling (V2.4.0): ringkasan 4 dimensi, M-C-O & sumber potensi, kesimpulan/urgensi/risiko terbaru, riwayat per tanggal.
-   Data RAHASIA: hanya muncul bila pengguna berhak (izin asesmen-bpss:VIEW) dan server mengirim barisnya (wali asuh anak itu, pimpinan, admin). Tidak ikut dicetak. ---------- */
-const BPS_DIM=[['iva1','Biologis & Kesehatan'],['iva2','Psikologis & Emosional'],['iva3','Sosial, Keluarga & Pendidikan'],['iva4','Spiritual & Nilai Budaya']];
-const BPS_MCO=[['mot','Motivasi',{Tinggi:3,Sedang:2,Rendah:1}],['kap','Kapasitas',{Memadai:3,Terbatas:2,Kurang:1}],['kes','Kesempatan',{Terbuka:3,Terbatas:2,Tertutup:1}]];
-const BPS_SUM=[['ivc1a','Bakat, minat & keterampilan'],['ivc1b','Kekuatan karakter & resiliensi'],['ivc2a','Dukungan keluarga / kerabat'],['ivc2b','Dukungan lingkungan & teman sebaya'],['ivc3','Akses bantuan & layanan']];
-const BPS_URG={Tinggi:3,Sedang:2,Rendah:1},BPS_RIS={Berbahaya:3,Waspada:2,Aman:1};
-function bpsParse(r){const J=t=>{try{const v=JSON.parse(t);return v&&typeof v==='object'?v:{};}catch(e){return {};}};return Object.assign({},J(r.BPSS),J(r.ANALISIS));}
-function bpsInfo(r){
-  const X=bpsParse(r);let u=r.URGENSI||'';
-  if(!u){let m=0;BPS_DIM.forEach(d=>{const k=BPS_URG[X[d[0]+'_u']];if(k&&k>m)m=k;});u=m?['','Rendah','Sedang','Tinggi'][m]:'';}
-  const ris=r.RISIKO||String(X.ivb1_r||'').split(' ')[0];
-  return {r,X,urg:u,ris:ris,mco:BPS_MCO.map(m=>({k:m[0],l:m[1],v:X[m[0]]||'',rank:m[2]}))};
-}
-const bpsCls=(v,good)=>!v?'st-BELUM':(good[v]===3?'st-HADIR':good[v]===2?'st-SAKIT':'st-ALPA');
-const bpsBadge=(v,lbl,rank)=>v?`<span class="badge-soft ${bpsCls(v,rank)}" style="font-size:11px">${lbl?esc(lbl)+': ':''}${esc(v)}</span>`:`<span class="text-muted-2" style="font-size:11px">${lbl?esc(lbl)+': ':''}–</span>`;
-const bpsUrgBadge=(v,lbl)=>v?`<span class="badge-soft ${v==='Tinggi'?'st-ALPA':v==='Sedang'?'st-SAKIT':'st-HADIR'}" style="font-size:11px">${lbl?esc(lbl)+': ':''}${esc(v)}</span>`:`<span class="text-muted-2" style="font-size:11px">${lbl?esc(lbl)+': ':''}–</span>`;
-const bpsRisBadge=(v)=>v?`<span class="badge-soft ${v==='Berbahaya'?'st-ALPA':v==='Waspada'?'st-SAKIT':'st-HADIR'}" style="font-size:11px">Risiko: ${esc(v)}</span>`:'<span class="text-muted-2" style="font-size:11px">Risiko: –</span>';
-const bpsCut=(t,n)=>{t=String(t==null?'':t).replace(/\s+/g,' ').trim();return t.length>n?t.slice(0,n-1)+'…':t;};
-/** Perubahan satu asesmen terhadap asesmen sebelumnya: urgensi & risiko (turun = membaik), M-C-O (naik = membaik). */
-function bpsDelta(cur,prev){
-  if(!prev)return '<span class="text-muted-2" style="font-size:11px">asesmen pertama</span>';
-  const out=[],chip=(lbl,d,lowerBetter)=>{if(d===null)return;const good=d===0?null:(lowerBetter?d<0:d>0);out.push(`<span style="font-size:11px;color:${d===0?'#64748b':good?'#15803d':'#b91c1c'}">${lbl} ${d===0?'tetap':(d>0?'naik':'turun')}</span>`);};
-  const dd=(a,b,rank)=>(rank[a]&&rank[b])?rank[a]-rank[b]:null;
-  chip('Urgensi',dd(cur.urg,prev.urg,BPS_URG),true);chip('Risiko',dd(cur.ris,prev.ris,BPS_RIS),true);
-  cur.mco.forEach((m,i)=>chip(m.l,dd(m.v,prev.mco[i].v,m.rank),false));
-  return out.length?out.join(' · '):'<span class="text-muted-2" style="font-size:11px">data belum cukup dibandingkan</span>';
-}
-function bpssHtml(D){
-  const L=D.bps.map(bpsInfo);if(!L.length)return '<div class="empty-state"><i class="bi bi-shield-lock d-block"></i>Belum ada asesmen BPSS untuk anak ini.</div>';
-  const fin=L.filter(x=>x.r.STATUS==='FINAL'),last=(fin.length?fin:L)[(fin.length?fin:L).length-1],X=last.X,draf=last.r.STATUS!=='FINAL';
-  const dim=BPS_DIM.map(d=>{const m=(Array.isArray(X[d[0]+'_m'])?X[d[0]+'_m']:[]).concat(X[d[0]+'_m_t']?[X[d[0]+'_m_t']]:[]),u=X[d[0]+'_u'],k=X[d[0]+'_k'];
-    return `<div class="col-md-6"><div class="border rounded p-2 h-100"><div class="d-flex justify-content-between align-items-start gap-2"><div class="fw-semibold" style="font-size:13px">${esc(d[1])}</div>${bpsUrgBadge(u,'Urgensi')}</div>
-      <div class="mt-1">${m.length?m.map(x=>`<span class="badge-soft st-SAKIT me-1 mb-1" style="font-size:11px;white-space:normal;text-align:left">${esc(bpsCut(x,70))}</span>`).join(''):'<span class="text-muted-2" style="font-size:12px">Tidak ada masalah yang dicentang</span>'}</div>
-      ${k?`<div class="mt-1" style="font-size:12px"><b>Kebutuhan / intervensi:</b> ${esc(bpsCut(k,170))}</div>`:''}</div></div>`;}).join('');
-  const sum=BPS_SUM.filter(x=>X[x[0]]).map(x=>`<div style="font-size:12.5px" class="mb-1"><b>${esc(x[1])}:</b> ${esc(bpsCut(X[x[0]],170))}</div>`).join('')||'<div class="text-muted-2" style="font-size:12px">Belum diisi</div>';
-  const riwayat=L.slice().reverse().map((x,i,arr)=>{const prev=L[L.length-1-i-1];
-    return `<tr><td>${U.fmtDateShort(String(x.r.TANGGAL).slice(0,10))}</td><td>${x.r.STATUS==='FINAL'?'<span class="badge-soft st-HADIR" style="font-size:11px">Final</span>':'<span class="badge-soft st-SAKIT" style="font-size:11px">Draf</span>'}</td><td>${bpsUrgBadge(x.urg)}</td><td>${bpsRisBadge(x.ris).replace('Risiko: ','')}</td>${x.mco.map(m=>`<td>${bpsBadge(m.v,'',m.rank)}</td>`).join('')}<td>${bpsDelta(x,prev)}</td></tr>`;}).join('');
-  return `<div class="alert alert-secondary py-1 mb-2" style="font-size:12px"><i class="bi bi-shield-lock me-1"></i><b>RAHASIA.</b> Data asesmen BPSS hanya untuk pihak berwenang dan tidak ikut dicetak. Tidak terpengaruh periode terpilih. Rincian lengkap ada di menu Asesmen BPSS.</div>
-    <div class="card-srit p-3 mb-3"><div class="d-flex flex-wrap justify-content-between gap-2 mb-2"><div class="fw-semibold">Ringkasan terbaru <span class="text-muted-2" style="font-size:12px">· ${U.fmtDateShort(String(last.r.TANGGAL).slice(0,10))}${last.r.ASESOR?' · asesor '+esc(last.r.ASESOR):''}${draf?' · <b>masih Draf</b>':''}</span></div>
-      <div class="d-flex flex-wrap gap-1">${bpsUrgBadge(last.urg,'Urgensi')}${bpsRisBadge(last.ris)}</div></div>
-      ${last.r.KESIMPULAN?`<div class="mb-2" style="font-size:13px"><b>Kesimpulan:</b> ${esc(bpsCut(last.r.KESIMPULAN,420))}</div>`:'<div class="text-muted-2 mb-2" style="font-size:12px">Kesimpulan belum diisi</div>'}
-      <div class="d-flex flex-wrap gap-1 mb-3"><span class="text-muted-2 me-1" style="font-size:12px">Motivasi · Kapasitas · Kesempatan:</span>${last.mco.map(m=>bpsBadge(m.v,m.l,m.rank)).join('')}</div>
-      <div class="section-title mb-1" style="font-size:13px">Ringkasan 4 dimensi (Biologis, Psikologis, Sosial, Spiritual)</div><div class="row g-2 mb-3">${dim}</div>
-      <div class="section-title mb-1" style="font-size:13px">Sumber &amp; potensi</div>${sum}</div>
-    <div class="card-srit p-3"><div class="section-title mb-2" style="font-size:13px">Riwayat asesmen BPSS &amp; perubahan antar asesmen (${L.length})</div>
-      <div class="table-responsive"><table class="table table-sm align-middle mb-0" style="font-size:12.5px"><thead><tr><th>Tanggal</th><th>Status</th><th>Urgensi</th><th>Risiko</th><th>Motivasi</th><th>Kapasitas</th><th>Kesempatan</th><th>Perubahan</th></tr></thead><tbody>${riwayat}</tbody></table></div>
-      <div class="text-muted-2 mt-1" style="font-size:11px">Perubahan dibanding asesmen sebelumnya: urgensi &amp; risiko <b>turun</b> = membaik; motivasi, kapasitas, kesempatan <b>naik</b> = membaik.</div></div>`;
 }
 function attSum(hari,P){let h=0,i=0,s=0,a=0,days=0;Object.keys(hari).forEach(d=>{if(d>=P.from&&d<=P.to){const x=hari[d];h+=x[0];i+=x[1];s+=x[2];a+=x[3];days++;}});const t=h+i+s+a;return {h,i,s,a,t,days,pct:t?r1(h/t*100):null};}
 function izinDays(r){if(!r.TANGGAL)return 0;const e=r.KEMBALI&&r.KEMBALI>=r.TANGGAL?r.KEMBALI:r.TANGGAL;return Math.round((new Date(e.slice(0,10)+'T00:00:00')-new Date(r.TANGGAL.slice(0,10)+'T00:00:00'))/864e5)+1;}
@@ -13628,8 +13578,6 @@ const F={
     tl.sort((x,y)=>String(y.d).localeCompare(String(x.d)));
     const tabs=[['timeline','Linimasa',tl.length],['absen','Kehadiran',Object.keys(D.hari).filter(d=>inR(P,d)&&(D.hari[d][1]+D.hari[d][2]+D.hari[d][3])>0).length]];
     if(sens)tabs.push(['cat','Catatan Perkembangan',S.cat.length],['kej','Kejadian & Kasus',S.kej.length],['pel','Pelanggaran',S.pel.length],['pbn','Pembinaan',S.pbn.length],['pen','Penilaian',S.pen.length],['izn','Izin & Pulang',S.izn.length],['tamu','Tamu & Kunjungan',S.tamu.length],['ops','Catatan Lain',S.ops.length],['insp','Inspeksi Kamar',S.insp.length]);
-    const canB=(SRIT.Auth.can('asesmen-bpss:VIEW')||SRIT.Auth.isSuper())&&D.bps.length>0;
-    if(canB)tabs.push(['bpss','Asesmen BPSS',D.bps.length]);
     tabs.push(['induk','Data Induk','']);
     if(!tabs.some(t=>t[0]===this.st.tab))this.st.tab='timeline';
     const iv=indukView(a);
@@ -13645,7 +13593,6 @@ const F={
       ops:tbl(['Tanggal','Jenis','Keterangan'],S.ops.map(r=>[U.fmtDateShort(r.d),esc(r.t),esc(r.x)])),
       cat:(canC?'<div class="mb-2"><button class="btn btn-sm btn-primary" data-addnote><i class="bi bi-journal-plus"></i> Tulis di Jurnal Pengasuhan</button></div>':'')+(S.cat.length?S.cat.slice().sort((x,y)=>String(y.TANGGAL).localeCompare(String(x.TANGGAL))).map(r=>`<div class="pf-note" style="border-left:3px solid ${KAT_C[r.KATEGORI]||'#64748b'};padding:6px 10px;margin-bottom:8px;background:var(--srit-hover);border-radius:6px"><div class="d-flex justify-content-between gap-2"><div><span class="badge-soft st-BELUM">${esc(KAT[r.KATEGORI]||r.KATEGORI||'-')}</span> <b style="font-size:13px">${esc(r.JUDUL||'')}</b> <span class="text-muted-2" style="font-size:11px">${U.fmtDateShort(r.TANGGAL)} · ${esc(r.PENCATAT||'-')}${r.TAMPIL_ORTU==='TIDAK'?' · internal':''}</span></div><div class="text-nowrap">${canU?`<button class="btn btn-sm btn-outline-secondary py-0" data-ne="${esc(r.ID)}" title="Ubah"><i class="bi bi-pencil"></i></button>`:''}${canD?` <button class="btn btn-sm btn-outline-danger py-0" data-nd="${esc(r.ID)}" title="Hapus"><i class="bi bi-trash"></i></button>`:''}</div></div><div style="font-size:13px;white-space:pre-wrap">${esc(r.CATATAN||'')}</div>${r.TINDAK_LANJUT?`<div class="text-muted-2" style="font-size:12px"><b>Tindak lanjut:</b> ${esc(r.TINDAK_LANJUT)}</div>`:''}</div>`).join(''):'<div class="text-center text-muted-2 py-3">Belum ada catatan perkembangan pada periode ini</div>'),
       insp:tbl(['Tanggal','Kamar','Kebersihan','Kerapian','Tempat Tidur','Fasilitas','Skor','Catatan'],S.insp.slice().sort((x,y)=>String(y.TANGGAL).localeCompare(String(x.TANGGAL))).map(r=>[U.fmtDateShort(r.TANGGAL),esc(nmOf('KAMAR',r.KAMAR)||r.KAMAR||'-'),esc(r.KEBERSIHAN||'-'),esc(r.KERAPIAN||'-'),esc(r.TEMPAT_TIDUR||'-'),esc(r.FASILITAS||'-'),r.SKOR||'-',esc(r.CATATAN||'-')]),'Belum ada inspeksi untuk kamar siswa pada periode ini'),
-      bpss:canB?bpssHtml(D):'',
       induk:iv.induk
     };
     if(canP)detail.pel='<div class="mb-2"><button class="btn btn-sm btn-outline-danger" data-addpel><i class="bi bi-plus-lg"></i> Catat pelanggaran</button></div>'+detail.pel;
@@ -14207,7 +14154,7 @@ SRIT.RaporSRMA=(function(){
   const r2=v=>Math.round(v*100)/100;
   function barisNonak(ctx,kosong){
     const R=SRIT.Rapor,map=petaRows('ANGKET_NONAK',ctx.state.periode),out=[];let tanpaId=0;
-    ctx._rows().map(x=>x.a).filter(a=>R.insOf(a).key==='56').forEach(a=>{
+    daftarAnak(ctx).forEach(a=>{
       const r=map[a.ID];if(!kosong&&!r)return;
       const j=r?R.parse(r.JAWABAN):{},o={nik:String(a.NIK||'').trim(),nisn:String(a.NISN||'').trim(),nama:String(a.NAMA||''),nilai:{},desk:{}};
       if(!o.nisn||!o.nik)tanpaId++;
@@ -14216,24 +14163,8 @@ SRIT.RaporSRMA=(function(){
     });
     return{rows:out,tanpaId};
   }
-  /** Penilaian wali 62 indikator (angkatan 2025/2026): sheet "Penilaian" + "Referensi"; anak mengikuti filter di layar. */
-  function ekspor62(ctx,ins,kosong){
-    if(typeof XLSX==='undefined'){SRIT.Notify('Pustaka Excel belum termuat','err');return;}
-    const R=SRIT.Rapor,map=petaRows('ANGKET_NONAK',ctx.state.periode),data=[];
-    ctx._rows().map(x=>x.a).filter(a=>R.insOf(a).key==='62').forEach(a=>{
-      const r=map[a.ID],j=(!kosong&&r)?R.isi(R.parse(r.JAWABAN),ins):{};
-      if(!kosong&&!ins.ITEMS.some(it=>R.nilai(j,it.id)!==null))return;
-      const row=[String(a.NISN||'').trim()||null,String(a.NIK||'').trim()||null,a.NAMA||null];
-      ins.ITEMS.forEach(it=>{const v=R.nilai(j,it.id);row.push(v===null?null:r2(v),v===null?null:R.deskripsi(it,v));});data.push(row);});
-    if(!data.length){SRIT.Notify(kosong?'Tidak ada anak':'Belum ada penilaian pada periode ini','warn');return;}
-    XLSX.writeFile(ctx._wb(ins,ctx._kolom(ins),data),'template_nilai_62_'+bersih(ctx.state.periode)+(ctx.state.jenjang?'_'+ctx.state.jenjang:'')+(kosong?'_kosong':'')+'.xlsx');
-    SRIT.Audit.log('EXPORT','penilaian','nonak62-xlsx',null,{periode:ctx.state.periode,jumlah:data.length});
-    SRIT.Notify(data.length+' anak diekspor (62 indikator)','ok');
-  }
   async function eksporNonak(ctx,kosong){
-    if(_busy)return;
-    const ins=ctx._insLembar();if(ins.key==='62'){ekspor62(ctx,ins,kosong);return;}
-    const b=barisNonak(ctx,kosong);
+    if(_busy)return;const b=barisNonak(ctx,kosong);
     if(!b.rows.length){SRIT.Notify(kosong?'Tidak ada anak':'Belum ada penilaian pada periode ini','warn');return;}
     _busy=true;try{
       const bin=await buildXlsxNonak(SRIT.Rapor.IND,b.rows);
@@ -14246,19 +14177,17 @@ SRIT.RaporSRMA=(function(){
     if(_busy)return;_busy=true;
     try{
       if(typeof XLSX==='undefined'){SRIT.Notify('Pustaka Excel belum termuat','err');return;}
-      const R=SRIT.Rapor,ids={};R.ITEMS.forEach(it=>{ids[it.id.toUpperCase()]=true;});R.INS['62'].ITEMS.forEach(it=>{ids[String(it.n)]=true;});
+      const R=SRIT.Rapor,ids={};R.ITEMS.forEach(it=>{ids[it.id.toUpperCase()]=true;});
       const buf=await file.arrayBuffer(),pr=parseNonak(XLSX,buf,ids);
       if(!pr.rows.length){SRIT.Notify(pr.galat[0]||'Tidak ada baris data pada berkas','warn');return;}
-      const is62=pr.rows.some(o=>Object.keys(o.nilai).some(k=>/^\d+$/.test(k))),ins=R.INS[is62?'62':'56'];
-      const sid=id=>is62?(ins.ITEMS.find(x=>String(x.n)===id)||{}).id:(ins.ITEMS.find(x=>x.id.toUpperCase()===id)||{}).id;
-      const anak=ctx._anak().filter(a=>R.insOf(a)===ins),byNisn={},byNik={},byNama={},nn=x=>SRIT.Import._nn(x);   // abaikan spasi/tanda baca/huruf besar & nol di depan (Excel sering menghilangkan 0 pada NISN)
+      const anak=ctx._anak(),byNisn={},byNik={},byNama={},nn=x=>SRIT.Import._nn(x);   // abaikan spasi/tanda baca/huruf besar & nol di depan (Excel sering menghilangkan 0 pada NISN)
       anak.forEach(a=>{if(a.NISN)byNisn[nn(a.NISN)]=a;if(a.NIK)byNik[nn(a.NIK)]=a;if(a.NIS)byNik[nn(a.NIS)]=byNik[nn(a.NIS)]||a;byNama[nn(a.NAMA)]=a;});
       const cocok=[],tidak=[];let kosongNilai=0;
       pr.rows.forEach(o=>{const a=(o.nisn&&byNisn[nn(o.nisn)])||(o.nik&&(byNik[nn(o.nik)]||byNisn[nn(o.nik)]))||byNama[nn(o.nama)];
         if(!a)tidak.push(o);else if(!Object.keys(o.nilai).length)kosongNilai++;else cocok.push({a,o});});
       const map=petaRows('ANGKET_NONAK',ctx.state.periode),ada=cocok.filter(c=>map[c.a.ID]).length;
       const m=SRIT.Modal.open({title:'Impor Template Penilaian Non-Akademik',
-        body:`<div style="font-size:13px"><div>Berkas: <b>${E(file.name)}</b> · sheet <b>${E(pr.sheet)}</b> · ${pr.jumlahIndikator} dari ${ins.ITEMS.length} butir terbaca</div>
+        body:`<div style="font-size:13px"><div>Berkas: <b>${E(file.name)}</b> · sheet <b>${E(pr.sheet)}</b> · ${pr.jumlahIndikator} dari ${R.ITEMS.length} butir terbaca</div>
           <div class="mt-2">${pill(cocok.length+' anak cocok','success')} ${pill(tidak.length+' tidak ditemukan',tidak.length?'warning':'secondary')} ${pill(ada+' akan diperbarui',ada?'danger':'secondary')}${kosongNilai?' '+pill(kosongNilai+' tanpa nilai (dilewati)','secondary'):''}</div>
           <div class="mt-2">Periode tujuan: <b>${E(ctx.state.periode)}</b>. Pencocokan memakai NISN, lalu NIK, lalu nama. Nilai disimpan sebagai <b>penilaian wali asuh</b>; butir yang kosong di berkas tidak mengubah nilai yang sudah ada. Kolom deskripsi tidak disimpan (dibuat otomatis dari rubrik).</div>
           ${tidak.length?`<div class="mt-2 text-warning-emphasis">Tidak ditemukan: ${E(tidak.slice(0,8).map(o=>o.nama||o.nisn).join(', '))}${tidak.length>8?' …':''}</div>`:''}
@@ -14268,9 +14197,9 @@ SRIT.RaporSRMA=(function(){
       $('#nkOk',m.el).onclick=()=>{
         let n=0;cocok.forEach(c=>{
           const ex=map[c.a.ID],old=R.parse(ex&&ex.JAWABAN),jw={_v:2};
-          const lama=R.isi(old,ins);Object.keys(lama).forEach(id=>{if(id==='_v'||id==='_k')return;const v=R.nilai(lama,id);if(v!==null)jw[id]=r2(v);});   // data lama skala 1-4 ikut dikonversi ke 0-100
-          Object.keys(c.o.nilai).forEach(id=>{const k=sid(id);if(k)jw[k]=c.o.nilai[id];});if(is62)jw._k=1;
-          const h=R.hitung(jw,ins).total;
+          R.ITEMS.forEach(it=>{const v=R.nilai(old,it.id);if(v!==null)jw[it.id]=r2(v);});   // data lama skala 1-4 ikut dikonversi ke 0-100
+          Object.keys(c.o.nilai).forEach(id=>{const it=R.ITEMS.find(x=>x.id.toUpperCase()===id);if(it)jw[it.id]=c.o.nilai[id];});
+          const h=R.hitung(jw).total;
           upsert('ANGKET_NONAK','ANG',ex,{ANAK:c.a.ID,NAMA_ANAK:c.a.NAMA,PERIODE:ctx.state.periode,TANGGAL:SRIT.Util.todayISO(),JENJANG:c.a.JENJANG||'',JAWABAN:JSON.stringify(jw),
             SKOR:h.skor,KATEGORI:h.kat?h.kat.k:'',TERISI:h.n,PENGISI:(SRIT.Auth.user||{}).NAME||'',DIUBAH_PADA:new Date().toISOString()});n++;});
         try{SRIT.Cache.invalidate('dash');}catch(e){}
@@ -14766,25 +14695,6 @@ SRIT.Rapor=(function(){
   const IND=[{"k":"1","nama":"Disiplin tanggung jawab dan ketaatan aturan asrama","subs":[{"k":"1A","nama":"Kehadiran dan Kepatuhan jadwal harian","items":[{"id":"1A01","t":"Saya menghadiri seluruh kegiatan belajar dan kegiatan asrama tepat waktu.","d":"Menghadiri semua kegiatan belajar dan kegiatan asrama tepat waktu"},{"id":"1A02","t":"Saya mengikuti jadwal belajar malam secara mandiri tanpa harus diingatkan.","d":"Mengikuti jadwal belajar malam secara mandiri"},{"id":"1A03","t":"Saya bangun dan tidur sesuai jadwal yang ditetapkan asrama.","d":"Bangun dan tidur sesuai jadwal yang ditetapkan"}]},{"k":"1B","nama":"Partisipasi dalam kegiatan kebersihan","items":[{"id":"1B01","t":"Saya membersihkan kamar secara rutin.","d":"Membersihkan kamar secara rutin"},{"id":"1B02","t":"Saya membersihkan kamar mandi/WC sesuai jadwal atau kebutuhan.","d":"Membersihkan MCK/WC"},{"id":"1B03","t":"Saya membantu menjaga kebersihan lingkungan asrama.","d":"Membantu menjaga kebersihan lingkungan asrama"},{"id":"1B04","t":"Saya membuang sampah pada tempatnya.","d":"Membuang sampah pada tempatnya"}]},{"k":"1C","nama":"Perilaku hidup sehat","items":[{"id":"1C01","t":"Saya mandi minimal dua kali sehari.","d":"Mandi minimal 2 kali sehari"},{"id":"1C02","t":"Saya menggosok gigi secara teratur.","d":"menggosok gigi"},{"id":"1C03","t":"Saya menjaga kebersihan pakaian, kuku, dan rambut saya.","d":"Menjaga kebersihan pakaian,kuku dan rambut"},{"id":"1C04","t":"Saya berolahraga secara teratur.","d":"Berolahraga secara teratur"}]},{"k":"1D","nama":"Ketaatan ibadah","items":[{"id":"1D01","t":"Saya melaksanakan ibadah wajib sesuai agama yang saya anut.","d":"Melaksanakan ibadah wajib sesuai agama"},{"id":"1D02","t":"Saya ikut beribadah secara berjamaah/berkelompok.","d":"Berpartisipasi dalam ibadah berjamaan/kelompok"},{"id":"1D03","t":"Saya bersikap tertib dan sopan santun saat beribadah.","d":"Menunjukan etika dan sopan santun saat beribadah"}]}]},{"k":"2","nama":"Kegiatan dan Keagamaan dan Sosial","subs":[{"k":"2A","nama":"Tanggung Jawab","items":[{"id":"2A01","t":"Saya menyelesaikan tugas pribadi dan tugas akademik tepat waktu.","d":"Menyelesaikan tugas pribadi dan akademik tepat waktu"},{"id":"2A02","t":"Saya menjaga barang pribadi dan fasilitas asrama.","d":"Menjaga barang pribadi dan fasilitas asrama"},{"id":"2A03","t":"Saya mematuhi peraturan asrama dan sekolah.","d":"Mematuhi peraturan asrama dan seolah"}]},{"k":"2B","nama":"Kejujuran","items":[{"id":"2B01","t":"Saya mengakui kesalahan yang saya lakukan.","d":"Mengakui jika melakukan kesalahan"},{"id":"2B02","t":"Saya bersikap jujur dalam mengerjakan tugas dan berinteraksi dengan orang lain.","d":"Bersikap jujur dalam tugas dan interaksi sosial"},{"id":"2B03","t":"Saya mengembalikan barang yang bukan milik saya kepada pemiliknya.","d":"Mengembalikan barang yang bukan miliknya"}]},{"k":"2C","nama":"Kepedulian dan empati","items":[{"id":"2C01","t":"Saya membantu teman yang membutuhkan.","d":"Membantu teman yang membutuhkan"},{"id":"2C02","t":"Saya mendengarkan teman saat ia bercerita tentang masalahnya.","d":"Mendengarkan teman saat ada masalah"},{"id":"2C03","t":"Saya menghargai perasaan orang lain.","d":"Menghargai perasaan orang lain"},{"id":"2C04","t":"Saya berusaha mencegah dan menghindari kekerasan atau pertengkaran.","d":"Mencegah dan menghindari kekerasan atau konflik"}]},{"k":"2D","nama":"Kerjasama","items":[{"id":"2D01","t":"Saya aktif bekerja sama dalam kegiatan kelompok.","d":"Aktif bekerja sama dalam kegiatan kelompok"},{"id":"2D02","t":"Saya menghargai pendapat teman.","d":"Menghargai pendapat teman"},{"id":"2D03","t":"Saya berkontribusi untuk mencapai tujuan kelompok.","d":"Berkontribusi untuk mencapai tujuan kelompok"}]},{"k":"2E","nama":"Keterampilan sosial","items":[{"id":"2E01","t":"Saya berkomunikasi dengan sopan dan jelas.","d":"Berkomunikasi dengan sopan dan jelas"},{"id":"2E02","t":"Saya mampu mengelola emosi saya dengan baik.","d":"Mampu mengelola emosi"},{"id":"2E03","t":"Saya menjalin hubungan dengan teman secara demokratis (tidak memaksakan kehendak).","d":"Menjalin relasi secara demokratis"},{"id":"2E04","t":"Saya mampu menyelesaikan perselisihan dengan teman secara baik.","d":"Mampu menyelesaikan konflik dengan baik"}]},{"k":"2F","nama":"Sikap terhadap sesama & warga lain","items":[{"id":"2F01","t":"Saya menghormati teman, pembina, dan staf asrama.","d":"Menghormati teman dan staf"},{"id":"2F02","t":"Saya menjaga ketertiban lingkungan asrama.","d":"Menjaga ketertiban lingkungan asrama"},{"id":"2F03","t":"Saya memelihara hubungan baik dengan semua warga asrama.","d":"Memelihara hubungan baik dengan semua warga asrama"}]}]},{"k":"3","nama":"Kemandirian dan Kepemimpinan","subs":[{"k":"3A","nama":"Kemampuan mengelola diri","items":[{"id":"3A01","t":"Saya mengambil keputusan sendiri dengan tepat.","d":"Mengambil keputusan sendiri dengan tepat"},{"id":"3A02","t":"Saya mengatur waktu dan jadwal pribadi saya dengan baik.","d":"Mengatur waktu dan jadwal pribadi"},{"id":"3A03","t":"Saya menjaga barang milik pribadi saya.","d":"Menjaga barang milik pribadi"}]},{"k":"3B","nama":"Pengembangan diri","items":[{"id":"3B01","t":"Saya mengikuti organisasi atau kegiatan ekstrakurikuler.","d":"Mengikuti organisasi atau kegiatan ekstrakurikuler"},{"id":"3B02","t":"Saya berusaha menunjukkan prestasi dan berkarya.","d":"Menunjukan prestasi dan berkarya"},{"id":"3B03","t":"Saya memikirkan dan menyiapkan cita-cita serta rencana pendidikan saya.","d":"Memiliki cita-cita dan rencana pendidikan"}]},{"k":"3C","nama":"Inisiatif","items":[{"id":"3C01","t":"Saya memberikan ide atau solusi dalam kegiatan asrama.","d":"Memberikan ide atau solusi dalam kegiatan asrama"},{"id":"3C02","t":"Saya aktif berpartisipasi tanpa menunggu instruksi.","d":"Aktif berpartisipasi tanpa menunggu instruksi"},{"id":"3C03","t":"Saya berani mengemukakan pendapat yang berbeda dengan cara yang sopan.","d":"Berani mengemukakan pendapat berbeda dengan sopan"}]},{"k":"3D","nama":"Peran dalam struktur organisasi","items":[{"id":"3D01","t":"Saya menjalankan tugas sebagai pengurus (OSIS/ketua asrama/ketua kamar) dengan baik.","d":"Menjalankan tugas sebagai pengurus OSIS / Ketua asrama / Ketua kamar dengan baik","o":1},{"id":"3D02","t":"Saya menunjukkan kreativitas dan inovasi dalam kegiatan.","d":"Menunjukan kreativitas dan inovasi dalam kegiatan","o":1},{"id":"3D03","t":"Saya mengorganisasi kegiatan dengan tertib dan efektif.","d":"Mengorganisasi kegiatan dengan tertib and efektif","o":1},{"id":"3D04","t":"Saya bersikap demokratis dan adil kepada semua anggota dalam kegiatan organisasi.","d":"Menjalin relasi secara demokratis dan adil","o":1}]}]},{"k":"4","nama":"Karakter dan Budi Pekerti","subs":[{"k":"4A","nama":"Partisipasi kegiatan sosial","items":[{"id":"4A01","t":"Saya aktif mengikuti kegiatan sosial di asrama atau masyarakat.","d":"Aktif mengikuti kegiatan sosial di asrama atau masyarakat"},{"id":"4A02","t":"Saya membantu teman dan lingkungan yang membutuhkan.","d":"Membantu teman dan lingkungan yang membutuhkan"},{"id":"4A03","t":"Saya menunjukkan kepedulian terhadap orang lain.","d":"Menunjukan kepedulian terhadap orang lain"}]},{"k":"4B","nama":"Partisipasi kegiatan spiritual / keagamaan","items":[{"id":"4B01","t":"Saya mengikuti kegiatan ibadah sesuai agama dan keyakinan saya.","d":"Mengikuti kegiatan ibadah sesuai agama dan keyakinan"},{"id":"4B02","t":"Saya konsisten dalam beribadah.","d":"Menunjukan konsistensi dalam beribadah"},{"id":"4B03","t":"Saya bersikap toleran terhadap teman yang berbeda agama.","d":"Bersikap toleran terhada teman yang berbeda agama"},{"id":"4B04","t":"Saya menjaga etika dan sopan santun dalam beribadah.","d":"Menjaga etika dan sopan santun dalam ibadah"},{"id":"4B05","t":"Saya membaca kitab suci.","d":"Membaca kitab suci"},{"id":"4B06","t":"Saya menghafal doa/ayat kitab suci.","d":"Menghafal do'a / kitab suci"}]}]}];
   const ITEMS=[];IND.forEach(I=>{I.items=[];I.subs.forEach(S=>S.items.forEach(it=>{it.sub=S.k;it.ind=I.k;ITEMS.push(it);I.items.push(it);}));});
   const PENDEK={'1':'Disiplin & Aturan Asrama','2':'Kegiatan, Keagamaan & Sosial','3':'Kemandirian & Kepemimpinan','4':'Karakter & Budi Pekerti'};
-  // V2.4.2: INSTRUMEN 62 INDIKATOR (katalog & deskripsi disalin dari Assets_RaporSRMA.gs) untuk angkatan di bawah ini, jenjang SMP/SMA. Siswa lain tetap 56 butir.
-  const ANGKATAN_62=['2025/2026'],CUT62={A:85,B:75};
-  const CAT62=[["KETAATAN IBADAH",[[1,"Konsistensi beribadah"],[2,"Etika beribadah"],[3,"Memiliki sikap toleransi"],[4,"Sikap modern"]]],["PERILAKU HIDUP BERSIH DAN SEHAT (PHBS)",[[5,"Bangun dan tidur sesuai jadwal asrama"],[6,"Mandi 2 kali sehari"],[7,"Gosok gigi 2 kali sehari"],[8,"Kebersihan kuku dan rambut"],[9,"Kebersihan pakaian"],[10,"Membuang sampah pada tempatnya"],[11,"Membersihkan MCK"],[12,"Olahraga teratur"],[13,"Tidak merokok"],[14,"Memanfaatkan fasilitas kesehatan"]]],["KEDISIPLINAN",[[15,"Kehadiran tepat waktu"],[16,"Keaktifan menghadiri kegiatan"],[17,"Kemampuan beradaptasi"],[18,"Tanggung jawab dalam melaksanakan tugas"],[19,"Menaati tata tertib di sekolah dan asrama"]]],["KEPEDULIAN DAN EMPATI",[[20,"Mencegah tindak kekerasan"],[21,"Empati"],[22,"Mengapresiasi"],[23,"Suka membantu"],[24,"Suka bekerja sama"]]],["KETERAMPILAN SOSIAL",[[25,"Kemampuan mengelola emosi"],[26,"Kemampuan berkomunikasi"],[27,"Kemampuan bersahabat"],[28,"Mencegah konflik"],[29,"Menghargai perbedaan"]]],["LITERASI DAN NUMERASI",[[30,"Gemar membaca"],[31,"Gemar menulis"],[32,"Kemampuan mengelola uang saku"],[33,"Memiliki rasa ingin tahu yang tinggi"],[34,"Kemampuan literasi digital"]]],["KEMANDIRIAN",[[35,"Percaya diri"],[36,"Mampu menjaga dan memelihara barang milik pribadi"],[37,"Menjaga ketertiban lingkungan"],[38,"Berani berpendapat meskipun berbeda"],[39,"Kemampuan mengambil keputusan"]]],["KEPEMIMPINAN",[[40,"Kemampuan menjalin relasi secara demokratis"],[41,"Kemampuan mengorganisasi"],[42,"Jujur"],[43,"Cinta damai"],[44,"Kreatif dan inovatif"]]],["SENI, BUDAYA, OLAHRAGA, AGAMA DAN SAINTEK",[[45,"Kemampuan dalam seni olah suara"],[46,"Kemampuan dalam seni lukis/kaligrafi"],[47,"Kemampuan dalam seni tari"],[48,"Kemampuan dalam seni musik"],[49,"Kemampuan di bidang olahraga"],[50,"Kemampuan dalam bidang agama"],[51,"Kemampuan dalam bidang saintek"],[52,"Kemampuan dalam bidang budaya lokal"]]],["PENGEMBANGAN DIRI",[[53,"Memiliki cita-cita"],[54,"Memiliki rencana melanjutkan pendidikan atau bekerja"],[55,"Mengikuti organisasi"],[56,"Mengikuti pelatihan vokasi"],[57,"Berprestasi atau berkarya"]]],["BAHASA ASING",[[58,"Memiliki hafalan kosa kata"],[59,"Kemampuan memperkenalkan diri"],[60,"Kemampuan memahami rangkaian kalimat"],[61,"Kemampuan melakukan percakapan sehari-hari"],[62,"Kemampuan bercerita"]]]];
-  const LIB62={"1":["anak sangat konsisten menjalankan ibadah tepat waktu dan jarang sekali meninggalkannya tanpa alasan yang jelas.","anak sangat konsisten menjalankan ibadah tepat waktu dan jarang sekali meninggalkannya tanpa alasan yang jelas.","anak sangat konsisten menjalankan ibadah tepat waktu dan jarang sekali meninggalkannya tanpa alasan yang jelas."],"2":["Anak selalu menunjukkan sikap sopan, khusyuk, tertib, dan menjaga adab dengan sangat baik saat beribadah.","Anak menunjukkan etika beribadah yang baik dan sopan, meskipun sesekali masih perlu diingatkan.","Anak menunjukkan etika beribadah yang baik dan sopan, meskipun sesekali masih perlu diingatkan."],"3":["Anak menunjukkan sikap toleransi yang sangat baik terhadap perbedaan dan menghargai teman dalam menjalankan ibadah.","Anak memiliki sikap toleransi yang baik dan tidak mengganggu ibadah teman lain.","Anak memiliki sikap toleransi yang baik dan tidak mengganggu ibadah teman lain."],"4":["Anak menunjukkan sikap modern yang sangat baik dalam menjalankan ibadah.","Anak menunjukkan sikap modern dengan baik dalam menjalankan ibadah.","Anak menunjukkan sikap modern dengan baik dalam menjalankan ibadah."],"5":["Anak selalu bangun dan tidur sesuai jadwal asrama tanpa harus diingatkan","Anak selalu bangun dan tidur sesuai jadwal asrama meskipun sesekali harus diingatkan","Anak selalu bangun dan tidur sesuai jadwal asrama meskipun sesekali harus diingatkan"],"6":["Anak selalu mandi secara teratur minimal 2 kali sehari tanpa harus diingatkan dan menjaga kebersihan badan dengan konsisten.","Anak hampir selalu mandi 2 kali setiap hari, meskipun terkadang masih perlu diingatkan oleh pembina.","Anak hampir selalu mandi 2 kali setiap hari, meskipun terkadang masih perlu diingatkan oleh pembina."],"7":["Anak selalu gosok gigi 2 kali sehari tanpa harus diingatkan dan menjaga kebersihan badan dengan konsisten.","Anak hampir selalu gosok gigi 2 kali sehari, meskipun terkadang masih perlu diingatkan oleh pembina.","Anak hampir selalu gosok gigi 2 kali sehari, meskipun terkadang masih perlu diingatkan oleh pembina."],"8":["kuku selalu bersih dan pendek serta rambut terawat rapi dan bersih setiap saat.","kuku selalu bersih dan pendek serta rambut terawat rapi dan bersih setiap saat.","kuku selalu bersih dan pendek serta rambut terawat rapi dan bersih setiap saat."],"9":["Pakaian selalu bersih, rapi, dan terawat serta menunjukkan kepedulian tinggi pada kerapian diri.","Pakaian umumnya bersih dan rapi meskipun kadang masih kurang maksimal.","Pakaian umumnya bersih dan rapi meskipun kadang masih kurang maksimal."],"10":["Anak selalu membuang sampah pada tempatnya tanpa diingatkan dan menjadi contoh bagi temannya.","Anak hampir selalu membuang sampah pada tempatnya, meskipun sesekali masih diingatkan.","Anak hampir selalu membuang sampah pada tempatnya, meskipun sesekali masih diingatkan."],"11":["Anak selalu membersihkan MCK tanpa harus diingatkan dan menjaga kebersihan lingkungan dengan konsisten.","Anak hampir selalu Membersihkan MCK, meskipun sesekali masih diingatkan.","Anak hampir selalu Membersihkan MCK, meskipun sesekali masih diingatkan."],"12":["Anak aktif mengikuti kegiatan olahraga dan melakukannya secara rutin serta disiplin.","Anak aktif mengikuti kegiatan olahraga dan melakukannya secara rutin serta disiplin.","Anak aktif mengikuti kegiatan olahraga dan melakukannya secara rutin serta disiplin."],"13":["Anak selalu menunjukkan sikap tegas menjauhi rokok.","Anak selalu menunjukkan sikap menjauhi rokok.","Anak selalu menunjukkan sikap menjauhi rokok."],"14":["Anak memiliki kesadaran tinggi untuk memeriksakan kesehatan dan segera berobat saat sakit.","Anak cukup sadar akan pentingnya berobat, namun masih perlu diarahkan.","Anak cukup sadar akan pentingnya berobat, namun masih perlu diarahkan."],"15":["Anak selalu hadir tepat waktu tanpa perlu diingatkan dan menjadi contoh bagi teman lainnya.","Anak umumnya hadir tepat waktu, hanya sesekali terlambat dengan alasan yang jelas.","Anak umumnya hadir tepat waktu, hanya sesekali terlambat dengan alasan yang jelas."],"16":["Anak aktif mengikuti sebagian besar kegiatan meskipun kadang perlu diingatkan.","Anak cukup aktif, namun masih sering absen atau kurang bersemangat.","Anak cukup aktif, namun masih sering absen atau kurang bersemangat."],"17":["Anak mampu beradaptasi dengan baik meskipun masih perlu waktu dalam beberapa situasi.","Anak cukup mampu beradaptasi, namun masih terlihat ragu di lingkungan baru.","Anak cukup mampu beradaptasi, namun masih terlihat ragu di lingkungan baru."],"18":["Anak umumnya bertanggung jawab, walau kadang perlu diingatkan.","Anak cukup bertanggung jawab, tetapi belum konsisten dalam semua situasi.","Anak cukup bertanggung jawab, tetapi belum konsisten dalam semua situasi."],"19":["Anak menaati sebagian besar aturan, namun masih perlu sesekali diingatkan.","Anak cukup taat aturan, tetapi masih melakukan pelanggaran ringan.","Anak cukup taat aturan, tetapi masih melakukan pelanggaran ringan."],"20":["Anak selalu menunjukkan sikap menghargai teman, tidak pernah melakukan perundungan, dan mampu menengahi jika terjadi konflik.","Anak tidak melakukan perundungan dan cukup mampu menjaga sikap terhadap teman meskipun masih perlu penguatan dalam situasi tertentu.","Anak tidak melakukan perundungan dan cukup mampu menjaga sikap terhadap teman meskipun masih perlu penguatan dalam situasi tertentu."],"21":["Anak peka terhadap kondisi orang lain dan selalu siap membantu tanpa diminta.","Anak Cukup peka dan mau membantu teman ketika diminta atau saat melihat ada kesulitan.","Anak Cukup peka dan mau membantu teman ketika diminta atau saat melihat ada kesulitan."],"22":["Anak cukup mampu memberikan apresiasi, meskipun belum konsisten di setiap kesempatan.","Anak kadang memberikan apresiasi, namun masih perlu dibimbing.","Anak kadang memberikan apresiasi, namun masih perlu dibimbing."],"23":["Anak peka terhadap kondisi orang lain dan selalu siap membantu tanpa diminta.","Anak Cukup peka dan mau membantu teman ketika diminta atau saat melihat ada kesulitan.","Anak Cukup peka dan mau membantu teman ketika diminta atau saat melihat ada kesulitan."],"24":["Anak mudah bergaul, memiliki hubungan baik dengan teman, dan mampu menjadi penengah saat ada perselisihan.","Anak mampu bergaul tetapi masih terbatas pada kelompok tertentu.","Anak mampu bergaul tetapi masih terbatas pada kelompok tertentu."],"25":["Anak umumnya mampu mengontrol emosi dengan baik, kadang masih terlihat kesal tetapi dapat segera menenangkan diri.","Anak umumnya mampu mengontrol emosi dengan baik, kadang masih terlihat kesal tetapi dapat segera menenangkan diri.","Anak umumnya mampu mengontrol emosi dengan baik, kadang masih terlihat kesal tetapi dapat segera menenangkan diri."],"26":["Anak umumnya berbicara dengan sopan, hanya sesekali masih perlu diingatkan dalam situasi tertentu.","Anak cukup sopan dalam komunikasi, namun masih sering lupa menggunakan bahasa santun terutama saat berinteraksi dengan teman sebaya.","Anak cukup sopan dalam komunikasi, namun masih sering lupa menggunakan bahasa santun terutama saat berinteraksi dengan teman sebaya."],"27":["Anak mudah bergaul, memiliki hubungan baik dengan teman, dan mampu menjadi penengah saat ada perselisihan.","Anak dapat bergaul dengan baik dan memiliki beberapa teman dekat.","Anak dapat bergaul dengan baik dan memiliki beberapa teman dekat."],"28":["Anak mampu mengendalikan emosi dengan sangat stabil, tidak mudah marah, tetap tenang dalam situasi sulit, dan mampu menyelesaikan konflik dengan cara dewasa.","Anak umumnya mampu mengontrol emosi dengan baik, kadang masih terlihat kesal tetapi dapat segera menenangkan diri.","Anak umumnya mampu mengontrol emosi dengan baik, kadang masih terlihat kesal tetapi dapat segera menenangkan diri."],"29":["Anak menunjukkan sikap toleransi yang sangat baik terhadap perbedaan dan menghargai teman dalam menjalankan ibadah.","Anak memiliki sikap toleransi yang baik dan tidak mengganggu ibadah teman lain.","Anak memiliki sikap toleransi yang baik dan tidak mengganggu ibadah teman lain."],"30":["Anak menunjukkan minat membaca yang baik dan cukup rutin meskipun belum sepenuhnya konsisten.","Anak cukup memiliki minat membaca, namun masih perlu dorongan dari lingkungan sekitar.","Anak cukup memiliki minat membaca, namun masih perlu dorongan dari lingkungan sekitar."],"31":["Anak mampu membuat narasi dan deskripsi dengan cukup baik meskipun masih ada bagian yang kurang detail.","Anak cukup mampu menulis narasi dan deskripsi, namun masih kurang sistematis.","Anak cukup mampu menulis narasi dan deskripsi, namun masih kurang sistematis."],"32":["Anak dapat membuat rencana keuangan sederhana, meskipun belum terlalu rinci.","Anak memahami konsep dasar perencanaan keuangan, tetapi penerapannya masih kurang teratur.","Anak memahami konsep dasar perencanaan keuangan, tetapi penerapannya masih kurang teratur."],"33":["Anak menunjukkan rasa ingin tahu yang tinggi yang baik dan cukup  meskipun belum sepenuhnya konsisten.","Anak cukup memiliki rasa ingin tahu yang tinggi, namun masih perlu dorongan dari lingkungan sekitar.","Anak cukup memiliki rasa ingin tahu yang tinggi, namun masih perlu dorongan dari lingkungan sekitar."],"34":["Anak mampu memahami sebagian besar  literasi digital dengan baik meskipun masih perlu penjelasan tambahan.","Anak cukup memahami literasi digital, namun sering kesulitan pada bagian yang lebih kompleks.","Anak cukup memahami literasi digital, namun sering kesulitan pada bagian yang lebih kompleks."],"35":["Anak berani tampil di depan umum walaupun masih terlihat sedikit gugup.","Anak mau tampil di depan umum, namun masih tampak kurang percaya diri dan sering ragu-ragu.","Anak mau tampil di depan umum, namun masih tampak kurang percaya diri dan sering ragu-ragu."],"36":["Anak cukup tertib dalam menjaga dan menata barang pribadi meskipun kadang perlu diingatkan.","Anak cukup tertib dalam menjaga dan menata barang pribadi meskipun kadang perlu diingatkan.","Anak kurang konsisten dalam menata barang pribadi, masih sering berantakan."],"37":["Anak selalu menjaga kebersihan dan ketertiban lingkungan tanpa diminta.","Anak cukup peduli terhadap kebersihan dan ketertiban lingkungan meskipun kadang diingatkan.","Anak cukup peduli terhadap kebersihan dan ketertiban lingkungan meskipun kadang diingatkan."],"38":["Anak berani menyampaikan pendapat, meskipun kadang masih ragu saat berada di forum besar.","Anak mampu menyampaikan pendapat tetapi masih perlu didorong agar lebih aktif dan percaya diri.","Anak mampu menyampaikan pendapat tetapi masih perlu didorong agar lebih aktif dan percaya diri."],"39":["Anak berani membuat keputusan sendiri, namun masih sesekali membutuhkan pertimbangan atau arahan dari pembina/teman.","Anak cukup berani mengambil keputusan, tetapi sering ragu-ragu dan masih bergantung pada pendapat orang lain.","Anak cukup berani mengambil keputusan, tetapi sering ragu-ragu dan masih bergantung pada pendapat orang lain."],"40":["Anak mampu menjalin hubungan sangat harmonis dengan semua teman dan pengurus, komunikatif, serta menjadi penghubung yang menyejukkan di lingkungan asrama.","Anak cukup mampu menjalin hubungan, namun masih terbatas pada kelompok tertentu dan perlu meningkatkan keterbukaan.","Anak cukup mampu menjalin hubungan, namun masih terbatas pada kelompok tertentu dan perlu meningkatkan keterbukaan."],"41":["Anak mampu mengorganisasi kegiatan dengan baik meskipun masih ada kekurangan kecil.","Anak mampu mengorganisasi kegiatan dengan baik meskipun masih ada kekurangan kecil.","Anak mampu mengorganisasi kegiatan dengan baik meskipun masih ada kekurangan kecil."],"42":["Anak mampu melakukan refleksi diri dengan baik, menyampaikan kelebihan dan kekurangan diri secara jujur serta menunjukkan keinginan kuat untuk memperbaiki diri.","Anak mampu melakukan refleksi diri dengan cukup baik, walau masih perlu arahan untuk lebih mendalam.","Anak mampu melakukan refleksi diri dengan cukup baik, walau masih perlu arahan untuk lebih mendalam."],"43":["Anak menunjukkan perilaku cinta damai yang konsisten.","Anak menunjukkan perilaku cinta damai meskipun belum sepenuhnya konsisten.","Anak menunjukkan perilaku cinta damai meskipun belum sepenuhnya konsisten."],"44":["Anak mampu mengatur kegiatan dan mengkoordinasikan teman dengan rapi, terstruktur, dan efektif.","Anak mampu mengatur kegiatan dan mengkoordinasikan teman dengan rapi, terstruktur, dan efektif.","Anak cukup mampu mengorganisasi, namun masih perlu bimbingan agar lebih terstruktur."],"45":["Anak mampu mengolah suara dengan cukup baik, suara terdengar jelas dan stabil namun terkadang masih kurang percaya diri.","Anak mampu mengolah suara dengan cukup baik, suara terdengar jelas dan stabil namun terkadang masih kurang percaya diri.","Anak cukup mampu mengolah suara, tetapi pengucapan dan kestabilan nada masih perlu sering dilatih."],"46":["Anak mampu melukis atau membuat kaligrafi dengan cukup rapi dan kreatif meskipun masih perlu pengembangan.","Anak mampu melukis atau membuat kaligrafi dengan cukup rapi dan kreatif meskipun masih perlu pengembangan.","Anak cukup mampu melukis atau menulis kaligrafi, namun kerapian dan komposisi masih perlu dilatih."],"47":["Anak mampu menari dengan cukup baik dan mengikuti irama meskipun masih kurang percaya diri.","Anak mampu menari dengan cukup baik dan mengikuti irama meskipun masih kurang percaya diri.","Anak cukup mampu mengikuti gerakan tari, namun masih kaku dan memerlukan bimbingan."],"48":["Anak cukup mampu memainkan alat musik, namun masih sering melakukan kesalahan dalam tempo dan nada.","Anak cukup mampu memainkan alat musik, namun masih sering melakukan kesalahan dalam tempo dan nada.","Anak cukup mampu memainkan alat musik, namun masih sering melakukan kesalahan dalam tempo dan nada."],"49":["Anak memiliki minat yang baik terhadap kegiatan seni dan olahraga serta cukup aktif dalam mengikuti kegiatan.","Anak memiliki minat yang baik terhadap kegiatan seni dan olahraga serta cukup aktif dalam mengikuti kegiatan.","Anak cukup menunjukkan minat, namun masih perlu didorong agar lebih konsisten berpartisipasi."],"50":["Anak mampu dalam bidang agama, namun masih kaku dan memerlukan bimbingan.","Anak mampu dalam bidang agama, namun masih kaku dan memerlukan bimbingan.","Anak cukup mampu dalam bidang agama, namun masih kaku dan memerlukan bimbingan."],"51":["Anak mampu dalam bidang saintek, namun masih kaku dan memerlukan bimbingan.","Anak mampu dalam bidang saintek, namun masih kaku dan memerlukan bimbingan.","Anak cukup mampu dalam bidang saintek, namun masih kaku dan memerlukan bimbingan."],"52":["Anak mampu dalam bidang budaya lokal, namun masih kaku dan memerlukan bimbingan.","Anak mampu dalam bidang budaya lokal, namun masih kaku dan memerlukan bimbingan.","Anak cukup mampu dalam bidang budaya lokal, namun masih kaku dan memerlukan bimbingan."],"53":["Anak memiliki cita-cita yang cukup jelas dan mulai menunjukkan usaha untuk meraihnya walaupun belum konsisten.","Anak memiliki cita-cita yang cukup jelas dan mulai menunjukkan usaha untuk meraihnya walaupun belum konsisten.","Anak memiliki gambaran cita-cita, namun masih ragu-ragu dan belum menunjukkan usaha yang serius."],"54":["Anak sudah memiliki rencana kuliah/kerja, namun masih dalam tahap perencanaan awal dan belum sepenuhnya matang.","Anak sudah memiliki rencana kuliah/kerja, namun masih dalam tahap perencanaan awal dan belum sepenuhnya matang.","Anak memiliki keinginan untuk kuliah/kerja, tetapi belum memiliki rencana yang rinci."],"55":["Anak aktif mengikuti kegiatan organisasi dan cukup terlibat dalam pelaksanaannya.","Anak aktif mengikuti kegiatan organisasi dan cukup terlibat dalam pelaksanaannya.","Anak mengikuti organisasi namun keaktifannya masih terbatas dan pasif."],"56":["Anak aktif mengikuti pelatihan dan cukup antusias, meskipun penerapannya belum konsisten.","Anak aktif mengikuti pelatihan dan cukup antusias, meskipun penerapannya belum konsisten.","Anak mengikuti pelatihan tetapi masih pasif dan kurang menunjukkan dampak pada keterampilannya."],"57":["Anak cukup mampu berkarya dan berprestasi, meskipun masih terbatas dan perlu pendampingan.","Anak cukup mampu berkarya dan berprestasi, meskipun masih terbatas dan perlu pendampingan.","Anak mulai menunjukkan usaha dalam berkarya, tetapi hasilnya belum maksimal dan masih perlu motivasi."],"58":["Anak memiliki hafalan kosakata yang cukup banyak dan dapat digunakan dalam percakapan sederhana.","Anak memiliki hafalan kosakata yang cukup banyak dan dapat digunakan dalam percakapan sederhana.","Anak menghafal beberapa kosakata dasar, namun masih sering lupa dan belum konsisten dalam penggunaan."],"59":["Anak mampu memperkenalkan diri dengan cukup lancar, meskipun masih terdapat kesalahan kecil.","Anak mampu memperkenalkan diri dengan cukup lancar, meskipun masih terdapat kesalahan kecil.","Anak dapat memperkenalkan diri secara sederhana, tetapi sering terhenti dan membutuhkan bantuan."],"60":["Anak mampu memahami sebagian besar rangkaian kalimat, meskipun kadang masih perlu pengulangan.","Anak mampu memahami sebagian besar rangkaian kalimat, meskipun kadang masih perlu pengulangan.","Anak memahami kalimat sederhana, tetapi masih kesulitan pada kalimat yang lebih panjang atau kompleks."],"61":["Anak dapat melakukan percakapan sederhana dengan cukup lancar walaupun masih terbatas.","Anak dapat melakukan percakapan sederhana dengan cukup lancar walaupun masih terbatas.","Anak dapat melakukan percakapan singkat namun masih banyak berhenti dan ragu-ragu."],"62":["Anak mampu bercerita dengan cukup runtut, meskipun masih terbatas kosa kata dan struktur.","Anak mampu bercerita dengan cukup runtut, meskipun masih terbatas kosa kata dan struktur.","Anak dapat bercerita singkat, namun sering terputus-putus dan kurang jelas."]};
-  const IND62=CAT62.map((g,gi)=>{const k=String(gi+1),items=g[1].map(x=>({id:'S'+('0'+x[0]).slice(-2),n:x[0],t:x[1],d:x[1],sub:k+'A',ind:k}));return {k:k,nama:g[0],pendek:g[0],items:items,subs:[{k:k+'A',nama:g[0],tunggal:true,items:items}]};});
-  const ITEMS62=[];IND62.forEach(I=>I.items.forEach(it=>ITEMS62.push(it)));
-  const INS={'56':{key:'56',IND:IND,ITEMS:ITEMS},'62':{key:'62',IND:IND62,ITEMS:ITEMS62}};
-  // Angkatan = ANAK.TAHUN_AJARAN; bila kosong, diperkirakan dari kelas SMP/SMA pada tahun ajaran berjalan (kelas 8 & 11 di 2026/2027 = angkatan 2025/2026).
-  const angkatan=a=>{const t=/\d{4}\/\d{4}/.exec(String((a&&a.TAHUN_AJARAN)||''));if(t)return t[0];
-    const m=/\d+/.exec(String((a&&a.KELAS)||'')),k=m?+m[0]:0;if(k<7||k>12)return '';const th=+periodeDefault().slice(0,4)-(k<10?k-7:k-10);return th+'/'+(th+1);};
-  const insOf=a=>(a&&a.JENJANG!=='SRD'&&ANGKATAN_62.indexOf(angkatan(a))>=0)?INS['62']:INS['56'];
-  // V2.4.3: PADANAN butir lama (56) -> indikator 62. Hanya yang maknanya sepadan; indikator tanpa padanan dibiarkan kosong. Ubah di sini bila perlu.
-  const PETA62={1:['1D01','4B02'],2:['1D03','4B04'],3:['4B03'],5:['1A03'],6:['1C01'],7:['1C02'],8:['1C03'],9:['1C03'],10:['1B04'],11:['1B02'],12:['1C04'],
-    15:['1A01'],16:['1A01','1A02'],18:['2A01'],19:['2A03'],20:['2C04'],21:['2C02','2C03'],23:['2C01','4A02'],24:['2D01','2D03'],25:['2E02'],26:['2E01'],27:['2F03'],28:['2E04'],29:['2D02'],
-    36:['3A03','2A02'],37:['2F02'],38:['3C03'],39:['3A01'],40:['2E03','3D04'],41:['3D03'],42:['2B02'],44:['3D02'],49:['4B05','4B06'],52:['3B03'],53:['3B03'],54:['3B01'],56:['3B02']};
-  // Melengkapi jawaban 62 dari data 56 saat DIBACA (data tersimpan tidak diubah). Isian 62 yang sudah ada tidak ditimpa. _k=1 = sudah disimpan dari formulir 62, tidak dikonversi lagi.
-  const isi=(j,ins)=>{j=j||{};if(!ins||ins.key!=='62'||j._k)return j;const o=Object.assign({},j);
-    ins.ITEMS.forEach(it=>{if(nilai(j,it.id)!==null)return;const v=(PETA62[it.n]||[]).map(id=>nilai(j,id)).filter(x=>x!==null);if(!v.length)return;
-      const r=v.reduce((p,c)=>p+c,0)/v.length;o[it.id]=j._v===2?Math.round(r*100)/100:Math.round(r/25);});return o;};
   const SKALA=[
     {v:4,l:'Selalu',pred:'Sangat Baik',tafsir:'Sangat baik, selalu konsisten melakukannya'},
     {v:3,l:'Sering',pred:'Baik',tafsir:'Baik, sering melakukannya dan perlu menjaga konsistensi'},
@@ -14843,16 +14753,16 @@ SRIT.Rapor=(function(){
   const r1=v=>Math.round(v*10)/10;
   const fmt=v=>(v===null||v===undefined)?'–':String(r1(v)).replace('.',',');
   const agg=(list,j)=>{let s=0,n=0;list.forEach(it=>{const v=nilai(j,it.id);if(v!==null){s+=v;n++;}});const raw=n?s/n:null;return {n,total:list.length,raw,skor:raw===null?null:r1(raw),kat:raw===null?null:kategori(raw)};};
-  function hitung(j,ins){ins=ins||INS['56'];j=isi(j,ins);return {total:agg(ins.ITEMS,j),ind:ins.IND.map(I=>Object.assign({k:I.k,nama:I.nama,pendek:I.pendek||PENDEK[I.k]},agg(I.items,j),{subs:I.subs.map(S=>Object.assign({k:S.k,nama:S.nama,tunggal:S.tunggal},agg(S.items,j)))}))};}
+  function hitung(j){j=j||{};return {total:agg(ITEMS,j),ind:IND.map(I=>Object.assign({k:I.k,nama:I.nama,pendek:PENDEK[I.k]},agg(I.items,j),{subs:I.subs.map(S=>Object.assign({k:S.k,nama:S.nama},agg(S.items,j)))}))};}
   // V1.9.72: DUA SUMBER PENILAIAN. js = jawaban SISWA (angket, pilihan 1-4 -> x25), jw = penilaian WALI ASUH (0-100).
   // Nilai AKHIR tiap butir = rata-rata berbobot: wali asuh 60% + siswa 40% (bila hanya satu sumber terisi, nilai sumber itu dipakai sementara).
   // Sub indikator / indikator / total akhir dihitung dari nilai butir akhir, sehingga selalu selaras dengan Template Nilai.
   // BOBOT nilai akhir: penilaian WALI ASUH 60% + angket SISWA 40% (jw = wali, js = siswa)
   const BOBOT={wali:0.6,siswa:0.4};
-  const gabung=(jw,js,ins)=>{jw=isi(jw,ins);js=isi(js,ins);const o={_v:2};(ins||INS['56']).ITEMS.forEach(it=>{const a=nilai(jw,it.id),b=nilai(js,it.id),v=(a!==null&&b!==null)?(a*BOBOT.wali+b*BOBOT.siswa):(a!==null?a:b);if(v!==null)o[it.id]=v;});return o;};
-  const hitungDua=(jw,js,ins)=>{ins=ins||INS['56'];const g=gabung(jw,js,ins);return {wali:hitung(jw,ins),siswa:hitung(js,ins),akhir:hitung(g,ins),gabung:g,ins:ins};};
+  const gabung=(jw,js)=>{const o={_v:2};ITEMS.forEach(it=>{const a=nilai(jw,it.id),b=nilai(js,it.id),v=(a!==null&&b!==null)?(a*BOBOT.wali+b*BOBOT.siswa):(a!==null?a:b);if(v!==null)o[it.id]=v;});return o;};
+  const hitungDua=(jw,js)=>{const g=gabung(jw,js);return {wali:hitung(jw),siswa:hitung(js),akhir:hitung(g),gabung:g};};
   const tafsir=v=>butir(v).tafsir;
-  const deskripsi=(it,v)=>{if(v===null||v===undefined||isNaN(+v))return '';if(!it.n)return it.d+': '+tafsir(+v);return (LIB62[it.n]||[])[+v>=CUT62.A?0:(+v>=CUT62.B?1:2)]||'';};
+  const deskripsi=(it,v)=>(v===null||v===undefined||isNaN(+v))?'':it.d+': '+tafsir(+v);
   // tahun ajaran Juli-Juni: Juli-Des = Ganjil, Jan-Jun = Genap
   const periodeDefault=()=>{const d=new Date(),y=d.getFullYear(),m=d.getMonth()+1;return m>=7?(y+'/'+(y+1)+' Ganjil'):((y-1)+'/'+y+' Genap');};
   const periodeSebelum=p=>{const m=/^(\d{4})\/(\d{4}) (Ganjil|Genap)$/.exec(p||'');if(!m)return '';const a=+m[1];return m[3]==='Genap'?(a+'/'+(a+1)+' Ganjil'):((a-1)+'/'+a+' Genap');};
@@ -14864,7 +14774,7 @@ SRIT.Rapor=(function(){
   const anakInfo=a=>{const km=SRIT.Repo.getById('KAMAR',a.KAMAR)||{},w=SRIT.Asuh.waliAnak(a);
     return {nama:a.NAMA||'',nis:[a.NIS,a.NISN].filter(Boolean).join(' / '),umur:umur(a.TANGGAL_LAHIR),kelas:[a.KELAS,a.JENJANG,km.NAME].filter(Boolean).join(' / '),
       wali:w?SRIT.Asuh.nama(w):'',waliId:w||'',asal:[a.DESA,a.KECAMATAN].filter(Boolean).join(', ')||a.ALAMAT||''};};
-  return {IND,ITEMS,isi,PETA62,INS,insOf,angkatan,BOBOT,PRED,predikat,PENDEK,SKALA,skalaOf,KAT,ASPEK,NARASI,kategori,butir,rentang,nilai,hitung,gabung,hitungDua,fmt,parse,tafsir,deskripsi,periodeDefault,periodeSebelum,periodeList,umur,tglPanjang,anakInfo};
+  return {IND,ITEMS,BOBOT,PRED,predikat,PENDEK,SKALA,skalaOf,KAT,ASPEK,NARASI,kategori,butir,rentang,nilai,hitung,gabung,hitungDua,fmt,parse,tafsir,deskripsi,periodeDefault,periodeSebelum,periodeList,umur,tglPanjang,anakInfo};
 })();
 
 /* ===== CATATAN WALI ASRAMA (V2.2.0/2.2.1): maks 250 karakter, dari NILAI AKHIR (wali 60% + siswa 40%).
@@ -14878,7 +14788,7 @@ SRIT.CatatanAsrama=(function(){
   /** Ringkasan NILAI AKHIR satu anak tanpa identitas -> {skor,predikat,ind:[{n,s}],kuat:[],lemah:[]}; null bila belum ada nilai. h = hasil SRIT.Rapor.hitungDua(...) */
   function ringkas(h){
     const R=SRIT.Rapor;if(!h||!h.akhir||!h.akhir.total.n)return null;
-    const v=h.ins.ITEMS.map(it=>({it:it,v:R.nilai(h.gabung,it.id)})).filter(x=>x.v!==null);
+    const v=R.ITEMS.map(it=>({it:it,v:R.nilai(h.gabung,it.id)})).filter(x=>x.v!==null);
     return {skor:h.akhir.total.skor,predikat:R.predikat(h.akhir.total.raw),
       ind:h.akhir.ind.map(i=>({n:i.pendek||i.nama,s:i.skor})),
       kuat:v.slice().sort((a,b)=>b.v-a.v).filter(x=>x.v>=61).slice(0,2).map(x=>x.it.d),
@@ -14931,13 +14841,7 @@ SRIT.CatatanAsrama=(function(){
 })();
 
 SRIT.Features.penilaian={
-  state:{tab:'nilai',q:'',jenjang:'',kelas:'',angkatan:'',wali:'',periode:'',page:1,size:20},
-  // Kelas = tingkat (angka di depan KELAS, mis. "8A" -> "8"); Angkatan = ANAK.TAHUN_AJARAN (mis. "2025/2026").
-  _tingkat(kelas){const m=String(kelas||'').match(/\d+/);return m?m[0]:'';},
-  _kelasOpt(){const s=this.state,set={};this._anak().filter(a=>!s.jenjang||a.JENJANG===s.jenjang).forEach(a=>{const t=this._tingkat(a.KELAS);if(t)set[t]=1;});return Object.keys(set).sort((x,y)=>Number(x)-Number(y));},
-  _angkatanOpt(){const set={};this._anak().forEach(a=>{const t=SRIT.Rapor.angkatan(a);if(t)set[t]=1;});return Object.keys(set).sort();},
-  _matchKA(a){const s=this.state;return (!s.kelas||this._tingkat(a.KELAS)===s.kelas)&&(!s.angkatan||SRIT.Rapor.angkatan(a)===s.angkatan);},
-  _sufBerkas(){const s=this.state,p=x=>String(x||'').replace(/[^0-9A-Za-z]+/g,'_');return [p(s.periode)].concat([s.jenjang,s.kelas&&('Kelas'+s.kelas),s.angkatan].filter(Boolean).map(p)).join('_');},
+  state:{tab:'nilai',q:'',jenjang:'',wali:'',periode:'',page:1,size:20},
   // ---------- siapa saya? Wali asuh hanya melihat anak asuhnya sendiri (kecuali Super Admin / pemegang izin Kelola) ----------
   _me(){return (SRIT.Auth.user||{}).ID||'';},
   _isWali(){const id=this._me();return !!id&&SRIT.Store.read('WALI_ASUH').some(w=>w.ID===id);},
@@ -14960,7 +14864,7 @@ SRIT.Features.penilaian={
   angketOf(aid,p){return SRIT.Store.read('ANGKET_NONAK').find(r=>r.ANAK===aid&&r.PERIODE===p);},   // penilaian WALI ASUH
   angketSiswaOf(aid,p){return SRIT.Store.read('ANGKET_SISWA').find(r=>r.ANAK===aid&&r.PERIODE===p);},   // angket SISWA
   // gabungan kedua sumber untuk satu anak: {ak,as,jw,js,wali,siswa,akhir,gabung}
-  hasil(aid,p){const R=SRIT.Rapor,ak=this.angketOf(aid,p),as=this.angketSiswaOf(aid,p),jw=R.parse(ak&&ak.JAWABAN),js=R.parse(as&&as.JAWABAN);return Object.assign({ak,as,jw,js},R.hitungDua(jw,js,R.insOf(SRIT.Repo.getById('ANAK',aid))));},
+  hasil(aid,p){const R=SRIT.Rapor,ak=this.angketOf(aid,p),as=this.angketSiswaOf(aid,p),jw=R.parse(ak&&ak.JAWABAN),js=R.parse(as&&as.JAWABAN);return Object.assign({ak,as,jw,js},R.hitungDua(jw,js));},
 
   render(host){
     const s=this.state;this._host=host;if(!s.periode)s.periode=SRIT.Rapor.periodeDefault();
@@ -14983,7 +14887,7 @@ SRIT.Features.penilaian={
     SRIT.Store.read('ANGKET_NONAK').forEach(r=>{if(r.PERIODE===s.periode)ak[r.ANAK]=r;});
     SRIT.Store.read('ANGKET_SISWA').forEach(r=>{if(r.PERIODE===s.periode)as[r.ANAK]=r;});
     const q=(s.q||'').trim().toLowerCase();
-    let rows=this._anak().filter(a=>(!s.jenjang||a.JENJANG===s.jenjang)&&this._matchKA(a)&&(!s.wali||SRIT.Asuh.waliAnak(a)===s.wali)&&(!q||[a.NAMA,a.NIS,a.NISN,a.KELAS].some(v=>String(v||'').toLowerCase().indexOf(q)>=0)))
+    let rows=this._anak().filter(a=>(!s.jenjang||a.JENJANG===s.jenjang)&&(!s.wali||SRIT.Asuh.waliAnak(a)===s.wali)&&(!q||[a.NAMA,a.NIS,a.NISN,a.KELAS].some(v=>String(v||'').toLowerCase().indexOf(q)>=0)))
       .map(a=>({a,ak:ak[a.ID],as:as[a.ID]}));
     return rows.sort((x,y)=>String(x.a.NAMA||'').localeCompare(String(y.a.NAMA||''),'id'));
   },
@@ -14993,8 +14897,6 @@ SRIT.Features.penilaian={
         <div style="flex:1;min-width:170px"><label class="form-label-sm">Cari anak</label><input class="form-control form-control-sm" id="rpQ" placeholder="Nama / NIS / kelas" value="${E(s.q)}"></div>
         <div style="min-width:170px"><label class="form-label-sm">Periode</label>${this._periodeSel('rpPer')}</div>
         <div style="min-width:110px"><label class="form-label-sm">Jenjang</label><select class="form-select form-select-sm" id="rpJj"><option value="">Semua</option>${['SRD','SRMP','SRMA'].map(j=>`<option ${s.jenjang===j?'selected':''}>${j}</option>`).join('')}</select></div>
-        <div style="min-width:100px"><label class="form-label-sm">Kelas</label><select class="form-select form-select-sm" id="rpKl"><option value="">Semua</option>${this._kelasOpt().map(k=>`<option ${s.kelas===k?'selected':''}>${k}</option>`).join('')}</select></div>
-        <div style="min-width:130px"><label class="form-label-sm">Angkatan</label><select class="form-select form-select-sm" id="rpAng"><option value="">Semua</option>${this._angkatanOpt().map(k=>`<option ${s.angkatan===k?'selected':''}>${E(k)}</option>`).join('')}</select></div>
         ${this._scoped()?'':`<div style="min-width:170px"><label class="form-label-sm">Wali asuh</label><select class="form-select form-select-sm" id="rpWali"><option value="">Semua</option>${wali.map(w=>`<option value="${E(w.ID)}" ${s.wali===w.ID?'selected':''}>${E(w.NAME)}</option>`).join('')}</select></div>`}
       </div>
       <div class="d-flex flex-wrap gap-2 mt-2">
@@ -15004,14 +14906,12 @@ SRIT.Features.penilaian={
         ${SRIT.Auth.can('penilaian:EXPORT')||SRIT.Auth.isSuper()?'<button class="btn btn-outline-primary btn-sm" id="rpEkspor"><i class="bi bi-download"></i> Ekspor Excel</button><button class="btn btn-outline-secondary btn-sm" id="rpKosong"><i class="bi bi-file-earmark-spreadsheet"></i> Template Excel kosong</button>':''}
         ${SRIT.Auth.can('penilaian:CREATE')||SRIT.Auth.can('penilaian:UPDATE')||SRIT.Auth.isSuper()?'<button class="btn btn-outline-success btn-sm" id="rpCatatan"><i class="bi bi-magic"></i> Isi catatan wali asrama otomatis</button>':''}
       </div>
-      <div class="text-muted-2 mt-2" style="font-size:12px"><b>Angket siswa</b>: jawaban Tidak Pernah (1) – Kadang-kadang (2) – Sering (3) – Selalu (4), dikonversi ke 0–100. <b>Penilaian wali asuh</b>: nilai 0–100 per butir. <b>Angkatan 2025/2026 SMP/SMA otomatis memakai 62 indikator</b>; siswa lain 56 butir. <b>Nilai akhir = Wali Asuh 60% + Angket Siswa 40%</b> (per butir, lalu per sub indikator, indikator, dan total); bila baru satu sumber terisi, nilai akhir sementara memakai sumber itu. Nilai akhir otomatis mengisi tab Raport Keasramaan.${this._scoped()?' Anda hanya melihat anak asuh Anda.':''}</div></div>
+      <div class="text-muted-2 mt-2" style="font-size:12px"><b>Angket siswa</b>: jawaban Tidak Pernah (1) – Kadang-kadang (2) – Sering (3) – Selalu (4), dikonversi ke 0–100. <b>Penilaian wali asuh</b>: nilai 0–100 per butir (56 butir, 4 indikator). <b>Nilai akhir = Wali Asuh 60% + Angket Siswa 40%</b> (per butir, lalu per sub indikator, indikator, dan total); bila baru satu sumber terisi, nilai akhir sementara memakai sumber itu. Nilai akhir otomatis mengisi tab Raport Keasramaan.${this._scoped()?' Anda hanya melihat anak asuh Anda.':''}</div></div>
       <div id="rpSum" class="d-flex flex-wrap gap-2 mb-2"></div>
       <div class="card-srit p-0"><div class="table-responsive"><table class="table table-srit mb-0" id="rpTbl"></table></div><div class="p-3 border-top" id="pnPag"></div></div>`;
     let t;$('#rpQ').oninput=e=>{clearTimeout(t);t=setTimeout(()=>{s.q=e.target.value;s.page=1;this.drawRapor();},300);};
     this._bindPeriode('rpPer',()=>this.renderRapor(host));
-    $('#rpJj').onchange=e=>{s.jenjang=e.target.value;s.kelas='';s.page=1;this.renderRapor(host);};
-    $('#rpKl').onchange=e=>{s.kelas=e.target.value;s.page=1;this.drawRapor();};
-    $('#rpAng').onchange=e=>{s.angkatan=e.target.value;s.page=1;this.drawRapor();};
+    $('#rpJj').onchange=e=>{s.jenjang=e.target.value;s.page=1;this.drawRapor();};
     const w=$('#rpWali');if(w)w.onchange=e=>{s.wali=e.target.value;s.page=1;this.drawRapor();};
     if($('#rpSiswaKosong'))$('#rpSiswaKosong').onclick=()=>this.cetakAngketSiswaKosong();
     if($('#rpAngketKosong'))$('#rpAngketKosong').onclick=()=>this.cetakAngketKosong();
@@ -15030,8 +14930,8 @@ SRIT.Features.penilaian={
     const badge=(h,kosong)=>(h&&h.total.n)?`<span class="badge-soft ${h.total.kat.cls}">${R.fmt(h.total.skor)} · ${h.total.kat.k}</span><div class="text-muted-2" style="font-size:11px">${h.total.n}/${h.total.total} butir</div>`:`<span class="badge-soft st-BELUM">${kosong}</span>`;
     const B=R.BOBOT,pc=x=>Math.round(x*100)+'%',belum='<span class="badge-soft st-BELUM">Belum diisi</span>';
     $('#rpTbl').innerHTML=`<thead><tr><th>Anak</th><th>Wali asuh</th><th>Angket siswa (${pc(B.siswa)})</th><th>Penilaian wali (${pc(B.wali)})</th><th>Nilai akhir</th><th>Catatan wali asrama</th><th class="text-end">Isi nilai</th></tr></thead><tbody>${
-      show.map(r=>{const a=r.a,w=SRIT.Asuh.waliAnak(a),d=R.hitungDua(R.parse(r.ak&&r.ak.JAWABAN),R.parse(r.as&&r.as.JAWABAN),R.insOf(a)),ada=d.akhir.total.n>0,cw=SRIT.CatatanAsrama.cari(a.ID,s.periode);
-        return `<tr><td><div class="fw-semibold">${E(a.NAMA)}</div><div class="text-muted-2" style="font-size:11px">${E([a.KELAS,a.JENJANG,d.ins.ITEMS.length+' indikator'].filter(Boolean).join(' · '))}</div></td>
+      show.map(r=>{const a=r.a,w=SRIT.Asuh.waliAnak(a),d=R.hitungDua(R.parse(r.ak&&r.ak.JAWABAN),R.parse(r.as&&r.as.JAWABAN)),ada=!!(r.ak||r.as),cw=SRIT.CatatanAsrama.cari(a.ID,s.periode);
+        return `<tr><td><div class="fw-semibold">${E(a.NAMA)}</div><div class="text-muted-2" style="font-size:11px">${E([a.KELAS,a.JENJANG].filter(Boolean).join(' · '))}</div></td>
         <td>${w?E(SRIT.Asuh.nama(w)):'<span class="text-muted-2">–</span>'}</td>
         <td>${r.as?badge(d.siswa,'–'):belum}</td>
         <td>${r.ak?badge(d.wali,'–'):belum}</td>
@@ -15093,14 +14993,14 @@ SRIT.Features.penilaian={
 
   /* =========================== TAB: REKAP PENGISIAN WALI ASUH (V2.3.0) =========================== */
   /** Jumlah butir terisi pada satu catatan penilaian (TERISI; bila kosong dihitung dari JAWABAN). */
-  _nTerisi(row,ins){const R=SRIT.Rapor;if(!row)return 0;const j=R.isi(R.parse(row.JAWABAN),ins);return ins.ITEMS.filter(it=>R.nilai(j,it.id)!==null).length;},
+  _nTerisi(row){const R=SRIT.Rapor;if(!row)return 0;const n=+row.TERISI;if(n>0)return n;const j=R.parse(row.JAWABAN);return R.ITEMS.filter(it=>R.nilai(j,it.id)!==null).length;},
   /** Rekap per wali asuh untuk periode terpilih: per jenis penilaian (Penilaian Wali Asuh, Angket Siswa) berapa anak asuh yang Lengkap / Sebagian / Belum. */
   _rpData(){
-    const s=this.state,R=SRIT.Rapor,A=SRIT.Asuh,per=s.periode,g={},kode=(n,N)=>n>=N?'L':(n>0?'S':'B');
+    const s=this.state,R=SRIT.Rapor,A=SRIT.Asuh,N=R.ITEMS.length,per=s.periode,g={},kode=n=>n>=N?'L':(n>0?'S':'B');
     this._anak().filter(a=>A.aktif(a)&&(!s.jenjang||a.JENJANG===s.jenjang)).forEach(a=>{
       const w=A.waliAnak(a)||'',G=g[w||'-']=g[w||'-']||{id:w,nama:w?A.nama(w):'(Belum ada wali asuh)',anak:[]};
-      const ins=R.insOf(a),N=ins.ITEMS.length,nw=this._nTerisi(this.angketOf(a.ID,per),ins),ns=this._nTerisi(this.angketSiswaOf(a.ID,per),ins);
-      G.anak.push({a:a,N:N,nw:nw,ns:ns,kw:kode(nw,N),ks:kode(ns,N)});
+      const nw=this._nTerisi(this.angketOf(a.ID,per)),ns=this._nTerisi(this.angketSiswaOf(a.ID,per));
+      G.anak.push({a:a,nw:nw,ns:ns,kw:kode(nw),ks:kode(ns)});
     });
     const urut={B:0,S:1,L:2};
     return Object.keys(g).map(k=>{const G=g[k],c=(f,v)=>G.anak.filter(y=>y[f]===v).length;
@@ -15119,7 +15019,7 @@ SRIT.Features.penilaian={
         <div style="min-width:190px"><label class="form-label-sm">Tampilkan</label><select class="form-select form-select-sm" id="rpSt">${[['','Semua wali asuh'],['kurang','Belum lengkap (belum + sebagian)'],['B','Belum mengisi sama sekali'],['S','Sebagian'],['L','Sudah lengkap']].map(x=>`<option value="${x[0]}" ${s.rpStatus===x[0]?'selected':''}>${x[1]}</option>`).join('')}</select></div>
         ${canX?'<div class="d-flex align-items-end"><button class="btn btn-primary btn-sm" id="rpXls"><i class="bi bi-file-earmark-excel"></i> Unduh Excel</button></div>':''}
       </div>
-      <div class="text-muted-2 mt-2" style="font-size:12px">Rekap pengisian nilai anak asuh per wali asuh untuk periode terpilih. <b>Lengkap</b> = semua butir terisi (56, atau 62 untuk angkatan 2025/2026), <b>Sebagian</b> = sebagian butir, <b>Belum</b> = belum ada isian. Klik baris untuk melihat anak asuhnya.</div></div>
+      <div class="text-muted-2 mt-2" style="font-size:12px">Rekap pengisian nilai anak asuh per wali asuh untuk periode terpilih. <b>Lengkap</b> = ${SRIT.Rapor.ITEMS.length} butir terisi, <b>Sebagian</b> = sebagian butir, <b>Belum</b> = belum ada isian. Klik baris untuk melihat anak asuhnya.</div></div>
       <div id="rpSum" class="d-flex flex-wrap gap-2 mb-2"></div>
       <div class="card-srit p-0"><div class="table-responsive"><table class="table table-srit mb-0" id="rpTbl"></table></div></div>`;
     let t;$('#rpQ').oninput=e=>{clearTimeout(t);t=setTimeout(()=>{s.rpQ=e.target.value;this.drawRekapPengisian();},250);};
@@ -15134,25 +15034,25 @@ SRIT.Features.penilaian={
     return this._rpData().filter(G=>(!f||(f==='kurang'?G.status!=='L':G.status===f))&&(!q||String(G.nama).toLowerCase().indexOf(q)>=0||G.anak.some(y=>String(y.a.NAMA||'').toLowerCase().indexOf(q)>=0)));
   },
   drawRekapPengisian(){
-    const s=this.state,E=SRIT.Util.esc,R=SRIT.Rapor,all=this._rpData(),list=this._rpTampil();
+    const s=this.state,E=SRIT.Util.esc,R=SRIT.Rapor,N=R.ITEMS.length,all=this._rpData(),list=this._rpTampil();
     const hit=(f,v)=>all.filter(G=>G.status===v).length,nAnak=all.reduce((a,G)=>a+G.n,0),wkL=all.reduce((a,G)=>a+G.wkL,0),swL=all.reduce((a,G)=>a+G.swL,0);
     $('#rpSum').innerHTML=[['Wali asuh',all.length,'st-IZIN'],['Lengkap',hit('s','L'),'st-HADIR'],['Sebagian',hit('s','S'),'st-SAKIT'],['Belum mengisi',hit('s','B'),hit('s','B')?'st-ALPA':'st-BELUM'],['Anak asuh',nAnak,'st-IZIN'],['Penilaian wali lengkap',wkL+'/'+nAnak,'st-HADIR'],['Angket siswa lengkap',swL+'/'+nAnak,'st-HADIR']]
       .map(x=>`<span class="badge-soft ${x[2]}" style="font-size:12px">${x[0]}: <b>${x[1]}</b></span>`).join('');
     const bar=(l,sb,b,n)=>{const p=n?Math.round(l/n*100):0,cls=l===n?'bg-success':(l+sb>0?'bg-warning':'bg-danger');return `<div style="min-width:150px"><div class="d-flex justify-content-between" style="font-size:12px"><span><b>${l}</b>/${n}</span><span class="text-muted-2">${sb?sb+' sebagian · ':''}${b} belum</span></div><div class="progress" style="height:6px"><div class="progress-bar ${cls}" style="width:${Math.max(p,l+sb>0?4:0)}%"></div></div></div>`;};
     const stB=c=>({L:'<span class="badge-soft st-HADIR">Lengkap</span>',S:'<span class="badge-soft st-SAKIT">Sebagian</span>',B:'<span class="badge-soft st-ALPA">Belum mengisi</span>'}[c]);
-    const chip=(k,n,N)=>k==='L'?`<span class="badge-soft st-HADIR" style="font-size:11px">✔ ${n}/${N}</span>`:(k==='S'?`<span class="badge-soft st-SAKIT" style="font-size:11px">◐ ${n}/${N}</span>`:'<span class="badge-soft st-ALPA" style="font-size:11px">✖ belum</span>');
+    const chip=(k,n)=>k==='L'?`<span class="badge-soft st-HADIR" style="font-size:11px">✔ ${n}/${N}</span>`:(k==='S'?`<span class="badge-soft st-SAKIT" style="font-size:11px">◐ ${n}/${N}</span>`:'<span class="badge-soft st-ALPA" style="font-size:11px">✖ belum</span>');
     $('#rpTbl').innerHTML=`<thead><tr><th>No</th><th>Wali asuh</th><th class="text-center">Anak asuh</th><th>Penilaian wali asuh</th><th>Angket siswa</th><th>Status</th></tr></thead><tbody>${
       list.map((G,i)=>`<tr data-rp="${E(G.id||'-')}" style="cursor:pointer"><td>${i+1}</td><td class="fw-semibold"><i class="bi bi-chevron-right me-1 text-muted-2" data-ic></i>${E(G.nama)}</td><td class="text-center">${G.n}</td><td>${bar(G.wkL,G.wkS,G.wkB,G.n)}</td><td>${bar(G.swL,G.swS,G.swB,G.n)}</td><td>${stB(G.status)}</td></tr>
-        <tr class="rp-det" data-d="${E(G.id||'-')}" style="display:none"><td></td><td colspan="5"><div class="py-1">${G.anak.map(y=>`<div class="d-flex flex-wrap align-items-center gap-2 py-1 border-bottom" style="font-size:13px"><span style="min-width:200px;flex:1">${E(y.a.NAMA)} <span class="text-muted-2">${E(y.a.JENJANG||'')} ${E(y.a.KELAS||'')}</span></span><span>Penilaian wali: ${chip(y.kw,y.nw,y.N)}</span><span>Angket siswa: ${chip(y.ks,y.ns,y.N)}</span></div>`).join('')}</div></td></tr>`).join('')||'<tr><td colspan="6"><div class="empty-state"><i class="bi bi-journal-check d-block"></i>Tidak ada wali asuh yang cocok dengan filter.</div></td></tr>'}</tbody>`;
+        <tr class="rp-det" data-d="${E(G.id||'-')}" style="display:none"><td></td><td colspan="5"><div class="py-1">${G.anak.map(y=>`<div class="d-flex flex-wrap align-items-center gap-2 py-1 border-bottom" style="font-size:13px"><span style="min-width:200px;flex:1">${E(y.a.NAMA)} <span class="text-muted-2">${E(y.a.JENJANG||'')} ${E(y.a.KELAS||'')}</span></span><span>Penilaian wali: ${chip(y.kw,y.nw)}</span><span>Angket siswa: ${chip(y.ks,y.ns)}</span></div>`).join('')}</div></td></tr>`).join('')||'<tr><td colspan="6"><div class="empty-state"><i class="bi bi-journal-check d-block"></i>Tidak ada wali asuh yang cocok dengan filter.</div></td></tr>'}</tbody>`;
     $$('#rpTbl tr[data-rp]').forEach(tr=>tr.onclick=()=>{const d=$('#rpTbl tr.rp-det[data-d="'+tr.dataset.rp+'"]'),open=d.style.display==='none';d.style.display=open?'table-row':'none';const ic=tr.querySelector('[data-ic]');if(ic)ic.className='bi '+(open?'bi-chevron-down':'bi-chevron-right')+' me-1 text-muted-2';});
   },
   unduhRekapPengisian(){
-    const s=this.state,list=this._rpTampil();
+    const s=this.state,list=this._rpTampil(),N=SRIT.Rapor.ITEMS.length;
     if(!list.length){SRIT.Notify('Tidak ada data untuk diekspor','warn');return;}
     const sn={L:'Lengkap',S:'Sebagian',B:'Belum mengisi'},K=c=>({L:'Lengkap',S:'Sebagian',B:'Belum'}[c]);
     const rekap=[['Wali Asuh','Jumlah Anak Asuh','Penilaian Wali: Lengkap','Penilaian Wali: Sebagian','Penilaian Wali: Belum','Angket Siswa: Lengkap','Angket Siswa: Sebagian','Angket Siswa: Belum','Status']].concat(list.map(G=>[G.nama,G.n,G.wkL,G.wkS,G.wkB,G.swL,G.swS,G.swB,sn[G.status]]));
     const detail=[['Wali Asuh','Anak','Jenjang','Kelas','Penilaian Wali','Butir Terisi (Wali)','Angket Siswa','Butir Terisi (Siswa)']];
-    list.forEach(G=>G.anak.forEach(y=>detail.push([G.nama,y.a.NAMA,y.a.JENJANG||'',y.a.KELAS||'',K(y.kw),y.nw+'/'+y.N,K(y.ks),y.ns+'/'+y.N])));
+    list.forEach(G=>G.anak.forEach(y=>detail.push([G.nama,y.a.NAMA,y.a.JENJANG||'',y.a.KELAS||'',K(y.kw),y.nw+'/'+N,K(y.ks),y.ns+'/'+N])));
     const wb=XLSX.utils.book_new(),w1=XLSX.utils.aoa_to_sheet(rekap),w2=XLSX.utils.aoa_to_sheet(detail);
     w1['!cols']=[{wch:32},{wch:12},{wch:14},{wch:14},{wch:14},{wch:14},{wch:14},{wch:14},{wch:16}];w2['!cols']=[{wch:32},{wch:32},{wch:9},{wch:9},{wch:16},{wch:14},{wch:14},{wch:14}];
     XLSX.utils.book_append_sheet(wb,w1,'Rekap Wali Asuh');XLSX.utils.book_append_sheet(wb,w2,'Detail Anak');
@@ -15253,10 +15153,9 @@ SRIT.Features.penilaian={
   /* =========================== FORM PENILAIAN WALI ASUH (ANGKET_NONAK) =========================== */
   formAngket(aid){
     const R=SRIT.Rapor,E=SRIT.Util.esc,a=SRIT.Repo.getById('ANAK',aid),p=this.state.periode;if(!a)return;
-    const ins=R.insOf(a);
     if(!this._inScope(a)){SRIT.Notify(this._mode()==='asrama'?'Anak ini bukan di asrama Anda':'Ini bukan anak asuh Anda','warn');return;}
-    const ex=this.angketOf(aid,p),asli=R.parse(ex&&ex.JAWABAN),old=R.isi(asli,ins),cur={_v:2},self=this;
-    ins.ITEMS.forEach(it=>{const v=R.nilai(old,it.id);if(v!==null)cur[it.id]=Math.round(v*100)/100;});   // data lama (1-4) otomatis tampil sebagai 25/50/75/100
+    const ex=this.angketOf(aid,p),old=R.parse(ex&&ex.JAWABAN),cur={_v:2},self=this;
+    R.ITEMS.forEach(it=>{const v=R.nilai(old,it.id);if(v!==null)cur[it.id]=Math.round(v*100)/100;});   // data lama (1-4) otomatis tampil sebagai 25/50/75/100
     const pill=v=>{if(v===undefined)return '';const b=R.butir(v);return `<span class="badge-soft ${R.kategori(v).cls}" title="${E(b.tafsir)}">${E(b.pred)}</span>`;};
     const item=it=>`<div class="ak-i" data-id="${it.id}"><div style="font-size:13px"><span class="text-muted-2">${it.id}</span> ${E(it.d)}${it.o?' <b title="Khusus pengurus; kosongkan bila bukan pengurus">*</b>':''}</div>
       <div class="ak-o"><input type="number" class="form-control form-control-sm" style="max-width:110px" min="0" max="100" step="any" inputmode="decimal" placeholder="0–100" name="${it.id}" value="${cur[it.id]===undefined?'':cur[it.id]}"><span class="ak-p" data-p="${it.id}">${pill(cur[it.id])}</span></div></div>`;
@@ -15265,14 +15164,12 @@ SRIT.Features.penilaian={
         <div class="row g-2 mb-2"><div class="col-6 col-md-4"><label class="form-label-sm">Anak</label><div class="fw-semibold">${E(a.NAMA)}</div><div class="text-muted-2" style="font-size:11px">${E([a.KELAS,a.JENJANG].filter(Boolean).join(' · '))}</div></div>
         <div class="col-6 col-md-4"><label class="form-label-sm">Periode</label><div class="fw-semibold">${E(p)}</div></div>
         <div class="col-12 col-md-4"><label class="form-label-sm">Tanggal pengisian</label><input type="date" class="form-control form-control-sm" id="akTgl" value="${E((ex&&ex.TANGGAL)||SRIT.Util.todayISO())}"></div></div>
-        ${ins.ITEMS.some(it=>asli[it.id]===undefined&&old[it.id]!==undefined)?`<div class="alert alert-info py-2 mb-2" style="font-size:12px"><b>${ins.ITEMS.filter(it=>asli[it.id]===undefined&&old[it.id]!==undefined).length} indikator</b> terisi otomatis dari data 56 butir. Periksa, lengkapi yang masih kosong, lalu Simpan.</div>`:''}
         <div id="akSum" class="p-2 rounded border mb-2" style="position:sticky;top:0;z-index:5;background:var(--bs-body-bg,#fff)"></div>
         <div class="text-muted-2 mb-1" style="font-size:12px">Wali asuh mengisi <b>nilai 0–100</b> (boleh desimal) untuk tiap perilaku berdasarkan pengamatan 1 bulan terakhir; nilai ini berbobot <b>60%</b> dan angket siswa <b>40%</b> untuk nilai akhir. Predikat butir muncul otomatis dari rubrik: ${R.KAT.map((k,i)=>({i,k})).reverse().map(x=>`<b>${x.k.p}</b> ${E(x.k.k)} (${R.rentang(x.i)})`).join(' · ')}. Butir bertanda <b>*</b> khusus pengurus (OSIS / ketua asrama / ketua kamar); kosongkan bila bukan pengurus, tidak menurunkan skor.</div>
-        ${ins.IND.map(I=>`<div class="ak-h">${I.k}. ${E(I.nama)}</div>${I.subs.map(S=>`${S.tunggal?'':`<div class="ak-s">${E(S.nama)}</div>`}${S.items.map(item).join('')}`).join('')}`).join('')}`,
+        ${R.IND.map(I=>`<div class="ak-h">${I.k}. ${E(I.nama)}</div>${I.subs.map(S=>`<div class="ak-s">${E(S.nama)}</div>${S.items.map(item).join('')}`).join('')}`).join('')}`,
       footer:`<button class="btn btn-light btn-sm" data-bs-dismiss="modal">Batal</button><button class="btn btn-primary btn-sm" id="akSave"><i class="bi bi-check2-circle"></i> Simpan Penilaian</button>`});
     const el=m.el;
-    const lain=()=>{const o={};Object.keys(old).forEach(id=>{if(id!=='_v'&&!ins.ITEMS.some(it=>it.id===id)){const v=R.nilai(old,id);if(v!==null)o[id]=v;}});return o;};
-    const sum=()=>{const h=R.hitung(cur,ins);$('#akSum',el).innerHTML=`<div style="font-size:13px"><b>Terisi ${h.total.n}/${h.total.total}</b> · Skor total <b>${R.fmt(h.total.skor)}</b> ${h.total.kat?`<span class="badge-soft ${h.total.kat.cls}">${h.total.kat.k}</span>`:''}</div>
+    const sum=()=>{const h=R.hitung(cur);$('#akSum',el).innerHTML=`<div style="font-size:13px"><b>Terisi ${h.total.n}/${h.total.total}</b> · Skor total <b>${R.fmt(h.total.skor)}</b> ${h.total.kat?`<span class="badge-soft ${h.total.kat.cls}">${h.total.kat.k}</span>`:''}</div>
       <div class="d-flex flex-wrap gap-1 mt-1">${h.ind.map(i=>`<span class="badge-soft ${i.kat?i.kat.cls:'st-BELUM'}" style="font-size:11px" title="${E(i.nama)}">${E(i.pendek)}: ${R.fmt(i.skor)}</span>`).join('')}</div>`;};
     $$('input[type=number]',el).forEach(inp=>inp.oninput=()=>{const id=inp.name,s=inp.value.trim(),v=s===''?NaN:+s,ok=s===''||(v>=0&&v<=100);
       inp.classList.toggle('is-invalid',!ok);if(s===''||!ok)delete cur[id];else cur[id]=v;
@@ -15280,10 +15177,10 @@ SRIT.Features.penilaian={
     sum();
     $('#akSave',el).onclick=()=>{
       if($$('.is-invalid',el).length){SRIT.Notify('Ada nilai di luar rentang 0–100, perbaiki dulu','warn');return;}
-      const h=R.hitung(cur,ins);if(!h.total.n){SRIT.Notify('Isi minimal satu butir','warn');return;}
-      const kosong=ins.ITEMS.filter(it=>!it.o&&R.nilai(cur,it.id)===null).length;
+      const h=R.hitung(cur);if(!h.total.n){SRIT.Notify('Isi minimal satu butir','warn');return;}
+      const kosong=R.ITEMS.filter(it=>!it.o&&R.nilai(cur,it.id)===null).length;
       if(kosong&&!window.confirm(kosong+' butir (selain butir pengurus *) belum dinilai. Skor dihitung dari butir yang terisi saja. Tetap simpan?'))return;
-      const row={ANAK:aid,NAMA_ANAK:a.NAMA,PERIODE:p,TANGGAL:$('#akTgl',el).value||SRIT.Util.todayISO(),JENJANG:a.JENJANG||'',JAWABAN:JSON.stringify(Object.assign(lain(),cur,ins.key==='62'?{_k:1}:{})),SKOR:h.total.skor,KATEGORI:h.total.kat.k,TERISI:h.total.n,PENGISI:(SRIT.Auth.user||{}).NAME||'',DIUBAH_PADA:new Date().toISOString()};
+      const row={ANAK:aid,NAMA_ANAK:a.NAMA,PERIODE:p,TANGGAL:$('#akTgl',el).value||SRIT.Util.todayISO(),JENJANG:a.JENJANG||'',JAWABAN:JSON.stringify(cur),SKOR:h.total.skor,KATEGORI:h.total.kat.k,TERISI:h.total.n,PENGISI:(SRIT.Auth.user||{}).NAME||'',DIUBAH_PADA:new Date().toISOString()};
       if(ex){SRIT.Repo.update('ANGKET_NONAK',ex.ID,row);SRIT.Audit.log('UPDATE','penilaian',ex.ID,null,{tabel:'ANGKET_NONAK',skor:row.SKOR});}
       else{const id=SRIT.Util.uid('ANG');SRIT.Repo.insert('ANGKET_NONAK',Object.assign({ID:id},row));SRIT.Audit.log('CREATE','penilaian',id,null,{tabel:'ANGKET_NONAK',skor:row.SKOR});}
       SRIT.Cache.invalidate('dash');m.close();SRIT.Notify('Penilaian wali asuh tersimpan: skor '+R.fmt(row.SKOR)+' ('+row.KATEGORI+')','ok');self.render(self._host);
@@ -15293,10 +15190,9 @@ SRIT.Features.penilaian={
   /* =========================== FORM ANGKET SISWA (jawaban siswa; dimasukkan petugas dari lembar angket) =========================== */
   formAngketSiswa(aid){
     const R=SRIT.Rapor,E=SRIT.Util.esc,a=SRIT.Repo.getById('ANAK',aid),p=this.state.periode;if(!a)return;
-    const ins=R.insOf(a);
     if(!this._inScope(a)){SRIT.Notify(this._mode()==='asrama'?'Anak ini bukan di asrama Anda':'Ini bukan anak asuh Anda','warn');return;}
-    const ex=this.angketSiswaOf(aid,p),asli=R.parse(ex&&ex.JAWABAN),old=R.isi(asli,ins),cur={},self=this;
-    ins.ITEMS.forEach(it=>{const raw=old[it.id],v=+raw;if(raw!==undefined&&raw!==null&&raw!==''&&v>=1&&v<=4)cur[it.id]=Math.round(v);});   // jawaban siswa = 1..4 (tanpa _v; dibaca x25 oleh SRIT.Rapor.nilai)
+    const ex=this.angketSiswaOf(aid,p),old=R.parse(ex&&ex.JAWABAN),cur={},self=this;
+    R.ITEMS.forEach(it=>{const raw=old[it.id],v=+raw;if(raw!==undefined&&raw!==null&&raw!==''&&v>=1&&v<=4)cur[it.id]=Math.round(v);});   // jawaban siswa = 1..4 (tanpa _v; dibaca x25 oleh SRIT.Rapor.nilai)
     const item=it=>`<div class="ak-i" data-id="${it.id}"><div style="font-size:13px"><span class="text-muted-2">${it.id}</span> ${E(it.t)}${it.o?' <b title="Khusus pengurus; kosongkan bila bukan pengurus">*</b>':''}</div>
       <div class="ak-o as-o">${R.SKALA.map(x=>`<label class="as-r"><input type="radio" name="as_${it.id}" value="${x.v}" ${cur[it.id]===x.v?'checked':''}> ${E(x.l)} (${x.v})</label>`).join('')}<button type="button" class="btn btn-link btn-sm py-0" data-clr="${it.id}">kosongkan</button></div></div>`;
     const m=SRIT.Modal.open({title:'Angket Siswa: '+a.NAMA,size:'modal-xl',
@@ -15305,23 +15201,21 @@ SRIT.Features.penilaian={
         <div class="col-6 col-md-3"><label class="form-label-sm">Wali asuh</label><div class="fw-semibold">${E(R.anakInfo(a).wali||'–')}</div></div>
         <div class="col-6 col-md-3"><label class="form-label-sm">Periode</label><div class="fw-semibold">${E(p)}</div></div>
         <div class="col-6 col-md-3"><label class="form-label-sm">Tanggal pengisian siswa</label><input type="date" class="form-control form-control-sm" id="asTgl" value="${E((ex&&ex.TANGGAL)||SRIT.Util.todayISO())}"></div></div>
-        ${ins.ITEMS.some(it=>asli[it.id]===undefined&&old[it.id]!==undefined)?`<div class="alert alert-info py-2 mb-2" style="font-size:12px"><b>${ins.ITEMS.filter(it=>asli[it.id]===undefined&&old[it.id]!==undefined).length} indikator</b> terisi otomatis dari data 56 butir. Periksa, lengkapi yang masih kosong, lalu Simpan.</div>`:''}
         <div id="asSum" class="p-2 rounded border mb-2" style="position:sticky;top:0;z-index:5;background:var(--bs-body-bg,#fff)"></div>
         <div class="text-muted-2 mb-1" style="font-size:12px">Masukkan jawaban <b>siswa</b> dari lembar angket (cetak lewat tombol <b>Unduh angket siswa (PDF)</b>): pilih satu jawaban tiap pernyataan, berdasarkan 1 bulan terakhir. Skala: ${R.SKALA.map(x=>E(x.l)+' = '+x.v).join(' · ')}; dikonversi ke 0–100 (×25); berbobot <b>40%</b> dan penilaian wali asuh <b>60%</b> untuk nilai akhir. Butir bertanda <b>*</b> khusus pengurus (OSIS / ketua asrama / ketua kamar); kosongkan bila bukan pengurus, tidak menurunkan skor.</div>
-        ${ins.IND.map(I=>`<div class="ak-h">${I.k}. ${E(I.nama)}</div>${I.subs.map(S=>`${S.tunggal?'':`<div class="ak-s">${E(S.nama)}</div>`}${S.items.map(item).join('')}`).join('')}`).join('')}`,
+        ${R.IND.map(I=>`<div class="ak-h">${I.k}. ${E(I.nama)}</div>${I.subs.map(S=>`<div class="ak-s">${E(S.nama)}</div>${S.items.map(item).join('')}`).join('')}`).join('')}`,
       footer:`<button class="btn btn-light btn-sm" data-bs-dismiss="modal">Batal</button><button class="btn btn-success btn-sm" id="asSave"><i class="bi bi-check2-circle"></i> Simpan Angket Siswa</button>`});
     const el=m.el;
-    const lain=()=>{const o={};Object.keys(old).forEach(id=>{if(!ins.ITEMS.some(it=>it.id===id))o[id]=old[id];});return o;};
-    const sum=()=>{const h=R.hitung(cur,ins);$('#asSum',el).innerHTML=`<div style="font-size:13px"><b>Terisi ${h.total.n}/${h.total.total}</b> · Skor angket siswa <b>${R.fmt(h.total.skor)}</b> ${h.total.kat?`<span class="badge-soft ${h.total.kat.cls}">${h.total.kat.k}</span>`:''}</div>
+    const sum=()=>{const h=R.hitung(cur);$('#asSum',el).innerHTML=`<div style="font-size:13px"><b>Terisi ${h.total.n}/${h.total.total}</b> · Skor angket siswa <b>${R.fmt(h.total.skor)}</b> ${h.total.kat?`<span class="badge-soft ${h.total.kat.cls}">${h.total.kat.k}</span>`:''}</div>
       <div class="d-flex flex-wrap gap-1 mt-1">${h.ind.map(i=>`<span class="badge-soft ${i.kat?i.kat.cls:'st-BELUM'}" style="font-size:11px" title="${E(i.nama)}">${E(i.pendek)}: ${R.fmt(i.skor)}</span>`).join('')}</div>`;};
     $$('input[type=radio]',el).forEach(inp=>inp.onchange=()=>{cur[inp.name.slice(3)]=+inp.value;sum();});
     $$('[data-clr]',el).forEach(b=>b.onclick=()=>{const id=b.dataset.clr;delete cur[id];$$('input[name="as_'+id+'"]',el).forEach(x=>x.checked=false);sum();});
     sum();
     $('#asSave',el).onclick=()=>{
-      const h=R.hitung(cur,ins);if(!h.total.n){SRIT.Notify('Isi minimal satu pernyataan','warn');return;}
-      const kosong=ins.ITEMS.filter(it=>!it.o&&R.nilai(cur,it.id)===null).length;
+      const h=R.hitung(cur);if(!h.total.n){SRIT.Notify('Isi minimal satu pernyataan','warn');return;}
+      const kosong=R.ITEMS.filter(it=>!it.o&&R.nilai(cur,it.id)===null).length;
       if(kosong&&!window.confirm(kosong+' pernyataan (selain butir pengurus *) belum dijawab. Skor dihitung dari yang terjawab saja. Tetap simpan?'))return;
-      const row={ANAK:aid,NAMA_ANAK:a.NAMA,PERIODE:p,TANGGAL:$('#asTgl',el).value||SRIT.Util.todayISO(),JENJANG:a.JENJANG||'',JAWABAN:JSON.stringify(Object.assign(lain(),cur,ins.key==='62'?{_k:1}:{})),SKOR:h.total.skor,KATEGORI:h.total.kat.k,TERISI:h.total.n,PENGISI:(SRIT.Auth.user||{}).NAME||'',DIUBAH_PADA:new Date().toISOString()};
+      const row={ANAK:aid,NAMA_ANAK:a.NAMA,PERIODE:p,TANGGAL:$('#asTgl',el).value||SRIT.Util.todayISO(),JENJANG:a.JENJANG||'',JAWABAN:JSON.stringify(cur),SKOR:h.total.skor,KATEGORI:h.total.kat.k,TERISI:h.total.n,PENGISI:(SRIT.Auth.user||{}).NAME||'',DIUBAH_PADA:new Date().toISOString()};
       if(ex){SRIT.Repo.update('ANGKET_SISWA',ex.ID,row);SRIT.Audit.log('UPDATE','penilaian',ex.ID,null,{tabel:'ANGKET_SISWA',skor:row.SKOR});}
       else{const id=SRIT.Util.uid('ASW');SRIT.Repo.insert('ANGKET_SISWA',Object.assign({ID:id},row));SRIT.Audit.log('CREATE','penilaian',id,null,{tabel:'ANGKET_SISWA',skor:row.SKOR});}
       SRIT.Cache.invalidate('dash');m.close();SRIT.Notify('Angket siswa tersimpan: skor '+R.fmt(row.SKOR)+' ('+row.KATEGORI+')','ok');self.render(self._host);
@@ -15333,14 +15227,12 @@ SRIT.Features.penilaian={
     const s=this.state,R=SRIT.Rapor,ak={},as={};
     SRIT.Store.read('ANGKET_NONAK').forEach(r=>{if(r.PERIODE===s.periode)ak[r.ANAK]=r;});
     SRIT.Store.read('ANGKET_SISWA').forEach(r=>{if(r.PERIODE===s.periode)as[r.ANAK]=r;});
-    return this._anak().filter(a=>(!s.jenjang||a.JENJANG===s.jenjang)&&this._matchKA(a)&&(ak[a.ID]||as[a.ID])).map(a=>{const d=R.hitungDua(R.parse(ak[a.ID]&&ak[a.ID].JAWABAN),R.parse(as[a.ID]&&as[a.ID].JAWABAN),R.insOf(a));return {a,ak:ak[a.ID],as:as[a.ID],d,h:d.akhir};}).filter(r=>r.h.total.n)
+    return this._anak().filter(a=>(!s.jenjang||a.JENJANG===s.jenjang)&&(ak[a.ID]||as[a.ID])).map(a=>{const d=R.hitungDua(R.parse(ak[a.ID]&&ak[a.ID].JAWABAN),R.parse(as[a.ID]&&as[a.ID].JAWABAN));return {a,ak:ak[a.ID],as:as[a.ID],d,h:d.akhir};})
       .sort((x,y)=>String(x.a.NAMA||'').localeCompare(String(y.a.NAMA||''),'id'));
   },
-  // instrumen yang ditampilkan di rekap: pilihan pengguna; bila belum memilih, 62 hanya bila tidak ada data 56
-  _insRekap(rows){const R=SRIT.Rapor,k=this.state.ins||((rows.length&&rows.every(r=>r.d.ins.key==='62'))?'62':'56');return R.INS[k];},
   _sumber(r){return (r.ak&&r.as)?'Siswa + Wali Asuh':(r.as?'Angket Siswa saja':'Wali Asuh saja');},
   renderRekap(host){
-    const s=this.state,R=SRIT.Rapor,E=SRIT.Util.esc,semua=this._rekapRows(),n62=semua.filter(r=>r.d.ins.key==='62').length,ins=this._insRekap(semua),rows=semua.filter(r=>r.d.ins===ins),canX=SRIT.Auth.can('penilaian:EXPORT')||SRIT.Auth.isSuper();
+    const s=this.state,R=SRIT.Rapor,E=SRIT.Util.esc,rows=this._rekapRows(),canX=SRIT.Auth.can('penilaian:EXPORT')||SRIT.Auth.isSuper();
     const avg=l=>{const v=l.filter(x=>x!==null&&x!==undefined);return v.length?v.reduce((p,c)=>p+c,0)/v.length:null;};
     const tot=avg(rows.map(r=>r.h.total.raw)),totS=avg(rows.map(r=>r.d.siswa.total.raw)),totW=avg(rows.map(r=>r.d.wali.total.raw)),dist=R.KAT.map(k=>({k,n:rows.filter(r=>r.h.total.kat&&r.h.total.kat.k===k.k).length}));
     const nSatu=rows.filter(r=>!(r.ak&&r.as)).length;
@@ -15350,24 +15242,18 @@ SRIT.Features.penilaian={
     host.innerHTML=`<div class="card-srit p-3 mb-3"><div class="filter-bar">
         <div style="min-width:170px"><label class="form-label-sm">Periode</label>${this._periodeSel('rkPer')}</div>
         <div style="min-width:110px"><label class="form-label-sm">Jenjang</label><select class="form-select form-select-sm" id="rkJj"><option value="">Semua</option>${['SRD','SRMP','SRMA'].map(j=>`<option ${s.jenjang===j?'selected':''}>${j}</option>`).join('')}</select></div>
-        <div style="min-width:100px"><label class="form-label-sm">Kelas</label><select class="form-select form-select-sm" id="rkKl"><option value="">Semua</option>${this._kelasOpt().map(k=>`<option ${s.kelas===k?'selected':''}>${k}</option>`).join('')}</select></div>
-        <div style="min-width:130px"><label class="form-label-sm">Angkatan</label><select class="form-select form-select-sm" id="rkAng"><option value="">Semua</option>${this._angkatanOpt().map(k=>`<option ${s.angkatan===k?'selected':''}>${E(k)}</option>`).join('')}</select></div>
-        <div style="min-width:190px"><label class="form-label-sm">Instrumen</label><select class="form-select form-select-sm" id="rkIns"><option value="56" ${ins.key==='56'?'selected':''}>56 butir (${semua.length-n62} anak)</option><option value="62" ${ins.key==='62'?'selected':''}>62 indikator (${n62} anak)</option></select></div>
         ${canX?`<div class="d-flex gap-2 align-items-end"><button class="btn btn-outline-primary btn-sm" id="rkCsv" ${rows.length?'':'disabled'}><i class="bi bi-download"></i> Unduh rekap (CSV)</button><button class="btn btn-primary btn-sm" id="rkTplX" ${rows.length?'':'disabled'}><i class="bi bi-file-earmark-excel"></i> Ekspor Template Nilai (Excel)</button><button class="btn btn-outline-primary btn-sm" id="rkTpl" ${rows.length?'':'disabled'}><i class="bi bi-download"></i> Template nilai (CSV)</button></div>`:''}
-      </div><div class="text-muted-2 mt-2" style="font-size:12px">${rows.length} anak dengan angket siswa dan/atau penilaian wali asuh terisi pada periode ini${nSatu?` (<b>${nSatu}</b> anak baru satu sumber: hasil akhirnya masih sementara)`:''}. <b>Hasil akhir = rata-rata angket siswa dan penilaian wali asuh</b> pada setiap butir; skor sub indikator, indikator, dan total dihitung dari nilai akhir butir. Template nilai (untuk diunggah ke aplikasi Kemensos): sheet <code>Template Nilai</code> dengan kolom <code>nik, nisn, nama_siswa, {id}_nilai, {id}_deskripsi</code>; <code>_nilai</code> = nilai akhir 0–100 (rata-rata siswa &amp; wali asuh), <code>_deskripsi</code> = detail indikator + interpretasi rubrik sesuai nilai akhir. Mengikuti filter periode, jenjang, kelas &amp; angkatan di atas — gunakan Kelas=8/11 dan Angkatan=2025/2026 untuk siswa angkatan baru.</div></div>
+      </div><div class="text-muted-2 mt-2" style="font-size:12px">${rows.length} anak dengan angket siswa dan/atau penilaian wali asuh terisi pada periode ini${nSatu?` (<b>${nSatu}</b> anak baru satu sumber: hasil akhirnya masih sementara)`:''}. <b>Hasil akhir = rata-rata angket siswa dan penilaian wali asuh</b> pada setiap butir; skor sub indikator, indikator, dan total dihitung dari nilai akhir butir. Template nilai (untuk diunggah ke aplikasi Kemensos): sheet <code>Template Nilai</code> dengan kolom <code>nik, nisn, nama_siswa, {id}_nilai, {id}_deskripsi</code>; <code>_nilai</code> = nilai akhir 0–100 (rata-rata siswa &amp; wali asuh), <code>_deskripsi</code> = detail indikator + interpretasi rubrik sesuai nilai akhir. Mengikuti filter periode &amp; jenjang di atas.</div></div>
       ${rows.length?`<div class="row g-3 mb-3"><div class="col-12 col-lg-4"><div class="card-srit p-3 h-100"><div class="fw-semibold mb-2">Ringkasan</div>
         <div style="font-size:28px;font-weight:700">${R.fmt(tot)}</div><div class="text-muted-2" style="font-size:12px">rata-rata skor akhir (0–100)</div>
         <div class="mt-2" style="font-size:12.5px">Angket siswa: <b>${R.fmt(totS)}</b> · Penilaian wali asuh: <b>${R.fmt(totW)}</b></div>
         <div class="mt-2 d-flex flex-wrap gap-1">${dist.map(d=>`<span class="badge-soft ${d.k.cls}">${d.k.k}: <b>${d.n}</b></span>`).join('')}</div></div></div>
-        <div class="col-12 col-lg-8"><div class="card-srit p-3 h-100"><div class="fw-semibold mb-2">Rata-rata per indikator &amp; sub indikator</div><div class="table-responsive"><table class="table table-sm mb-0" style="font-size:12.5px"><thead><tr><th></th><th class="text-end">Angket siswa</th><th class="text-end">Wali asuh</th><th class="text-end">Akhir</th><th></th></tr></thead><tbody>${ins.IND.map((I,ii)=>
-          line(I.k+'. '+E(I.nama),sc(h=>h.ind[ii].raw),'table-light',false)+I.subs.filter(S=>!S.tunggal).map((S,si)=>line(E(S.nama),sc(h=>h.ind[ii].subs[si].raw),'',true)).join('')).join('')}</tbody></table></div></div></div></div>
-      <div class="card-srit p-0"><div class="table-responsive"><table class="table table-srit mb-0"><thead><tr><th>Anak</th><th>Kelas</th>${ins.IND.map(I=>`<th title="Skor akhir: ${E(I.nama)}">${I.k}</th>`).join('')}<th>Siswa</th><th>Wali asuh</th><th>Skor akhir</th><th>Kategori</th><th>Sumber</th></tr></thead><tbody>${rows.map(r=>`<tr><td class="fw-semibold">${E(r.a.NAMA)}</td><td>${E([r.a.KELAS,r.a.JENJANG].filter(Boolean).join(' · '))}</td>${r.h.ind.map(i=>`<td>${R.fmt(i.skor)}</td>`).join('')}<td>${R.fmt(r.d.siswa.total.skor)}</td><td>${R.fmt(r.d.wali.total.skor)}</td><td class="fw-bold">${R.fmt(r.h.total.skor)}</td><td>${r.h.total.kat?`<span class="badge-soft ${r.h.total.kat.cls}">${r.h.total.kat.k}</span>`:''}</td><td><span class="badge-soft ${r.ak&&r.as?'st-HADIR':'st-SAKIT'}" style="font-size:11px">${this._sumber(r)}</span></td></tr>`).join('')}</tbody></table></div><div class="text-muted-2 p-2" style="font-size:11.5px">Kolom 1–4 = skor akhir tiap indikator (rata-rata angket siswa &amp; wali asuh).</div></div>`
+        <div class="col-12 col-lg-8"><div class="card-srit p-3 h-100"><div class="fw-semibold mb-2">Rata-rata per indikator &amp; sub indikator</div><div class="table-responsive"><table class="table table-sm mb-0" style="font-size:12.5px"><thead><tr><th></th><th class="text-end">Angket siswa</th><th class="text-end">Wali asuh</th><th class="text-end">Akhir</th><th></th></tr></thead><tbody>${R.IND.map((I,ii)=>
+          line(I.k+'. '+E(I.nama),sc(h=>h.ind[ii].raw),'table-light',false)+I.subs.map((S,si)=>line(E(S.nama),sc(h=>h.ind[ii].subs[si].raw),'',true)).join('')).join('')}</tbody></table></div></div></div></div>
+      <div class="card-srit p-0"><div class="table-responsive"><table class="table table-srit mb-0"><thead><tr><th>Anak</th><th>Kelas</th>${R.IND.map(I=>`<th title="Skor akhir: ${E(I.nama)}">${I.k}</th>`).join('')}<th>Siswa</th><th>Wali asuh</th><th>Skor akhir</th><th>Kategori</th><th>Sumber</th></tr></thead><tbody>${rows.map(r=>`<tr><td class="fw-semibold">${E(r.a.NAMA)}</td><td>${E([r.a.KELAS,r.a.JENJANG].filter(Boolean).join(' · '))}</td>${r.h.ind.map(i=>`<td>${R.fmt(i.skor)}</td>`).join('')}<td>${R.fmt(r.d.siswa.total.skor)}</td><td>${R.fmt(r.d.wali.total.skor)}</td><td class="fw-bold">${R.fmt(r.h.total.skor)}</td><td>${r.h.total.kat?`<span class="badge-soft ${r.h.total.kat.cls}">${r.h.total.kat.k}</span>`:''}</td><td><span class="badge-soft ${r.ak&&r.as?'st-HADIR':'st-SAKIT'}" style="font-size:11px">${this._sumber(r)}</span></td></tr>`).join('')}</tbody></table></div><div class="text-muted-2 p-2" style="font-size:11.5px">Kolom 1–4 = skor akhir tiap indikator (rata-rata angket siswa &amp; wali asuh).</div></div>`
       :'<div class="card-srit p-4"><div class="empty-state"><i class="bi bi-bar-chart-line d-block"></i>Belum ada angket siswa / penilaian wali asuh terisi pada periode ini.</div></div>'}`;
     this._bindPeriode('rkPer',()=>this.renderRekap(host));
-    $('#rkJj').onchange=e=>{s.jenjang=e.target.value;s.kelas='';this.renderRekap(host);};
-    $('#rkKl').onchange=e=>{s.kelas=e.target.value;this.renderRekap(host);};
-    $('#rkAng').onchange=e=>{s.angkatan=e.target.value;this.renderRekap(host);};
-    $('#rkIns').onchange=e=>{s.ins=e.target.value;this.renderRekap(host);};
+    $('#rkJj').onchange=e=>{s.jenjang=e.target.value;this.renderRekap(host);};
     const c=$('#rkCsv');if(c)c.onclick=()=>this.unduhRekap(rows);
     const t=$('#rkTpl');if(t)t.onclick=()=>this.unduhTemplate(rows);
     const tx=$('#rkTplX');if(tx)tx.onclick=()=>this.unduhTemplateXlsx(rows);
@@ -15375,46 +15261,40 @@ SRIT.Features.penilaian={
   _csv(rows){return rows.map(r=>r.map(c=>{c=(c===null||c===undefined)?'':String(c);return /[",\n\r]/.test(c)?'"'+c.replace(/"/g,'""')+'"':c;}).join(',')).join('\r\n');},
   _unduh(nama,teks){const a=document.createElement('a');a.href='data:text/csv;charset=utf-8,'+encodeURIComponent('\uFEFF'+teks);a.download=nama;document.body.appendChild(a);a.click();a.remove();},
   unduhRekap(rows){
-    const ins=this._insRekap(rows),R=SRIT.Rapor,fn=x=>x===null||x===undefined?'':String(x).replace('.',',');
+    const R=SRIT.Rapor,fn=x=>x===null||x===undefined?'':String(x).replace('.',',');
     const head=['No','Nama','NIS','NISN','Kelas','Jenjang'];
-    ins.IND.forEach(I=>{head.push(I.nama+' (Angket Siswa)');head.push(I.nama+' (Wali Asuh)');head.push(I.nama+' (Akhir)');});
-    ins.IND.forEach(I=>I.subs.filter(S=>!S.tunggal).forEach(S=>head.push(S.nama+' (Akhir)')));
+    R.IND.forEach(I=>{head.push(I.nama+' (Angket Siswa)');head.push(I.nama+' (Wali Asuh)');head.push(I.nama+' (Akhir)');});
+    R.IND.forEach(I=>I.subs.forEach(S=>head.push(S.nama+' (Akhir)')));
     ['Skor Angket Siswa','Skor Wali Asuh','Skor Akhir','Kategori','Butir terisi (akhir)','Sumber'].forEach(x=>head.push(x));
     const data=rows.map((r,i)=>{const d=r.d,row=[i+1,r.a.NAMA,r.a.NIS||'',r.a.NISN||'',r.a.KELAS||'',r.a.JENJANG||''];
-      ins.IND.forEach((I,ii)=>{row.push(fn(d.siswa.ind[ii].skor));row.push(fn(d.wali.ind[ii].skor));row.push(fn(d.akhir.ind[ii].skor));});
-      ins.IND.forEach((I,ii)=>I.subs.filter(S=>!S.tunggal).forEach((S,si)=>row.push(fn(d.akhir.ind[ii].subs[si].skor))));
+      R.IND.forEach((I,ii)=>{row.push(fn(d.siswa.ind[ii].skor));row.push(fn(d.wali.ind[ii].skor));row.push(fn(d.akhir.ind[ii].skor));});
+      R.IND.forEach((I,ii)=>I.subs.forEach((S,si)=>row.push(fn(d.akhir.ind[ii].subs[si].skor))));
       row.push(fn(d.siswa.total.skor),fn(d.wali.total.skor),fn(d.akhir.total.skor),d.akhir.total.kat?d.akhir.total.kat.k:'',d.akhir.total.n,this._sumber(r));return row;});
-    this._unduh('rekap_angket_'+this._sufBerkas()+'.csv',this._csv([head].concat(data)));SRIT.Audit.log('EXPORT','penilaian','rekap',null,{periode:this.state.periode,jenjang:this.state.jenjang||'',kelas:this.state.kelas||'',angkatan:this.state.angkatan||'',jumlah:rows.length});
+    this._unduh('rekap_angket_'+this.state.periode.replace(/[^0-9A-Za-z]+/g,'_')+'.csv',this._csv([head].concat(data)));SRIT.Audit.log('EXPORT','penilaian','rekap',null,{periode:this.state.periode,jumlah:rows.length});
   },
   // Template Nilai: nilai tiap butir = NILAI AKHIR (wali 60% + angket siswa 40%)
-  _kolom(ins){const h=ins.key==='62'?['NISN','NIK','nama_siswa']:['nik','nisn','nama_siswa'];ins.ITEMS.forEach(it=>{const k=it.n||it.id;h.push(k+'_nilai');h.push(k+'_deskripsi');});return h;},
   unduhTemplate(rows){
-    const ins=this._insRekap(rows),R=SRIT.Rapor,head=this._kolom(ins);
-    const data=rows.map(r=>{const j=r.d.gabung,row=(ins.key==='62'?[r.a.NISN||'',r.a.NIK||'']:[r.a.NIK||'',r.a.NISN||'']).concat(r.a.NAMA||'');
-      ins.ITEMS.forEach(it=>{const v=R.nilai(j,it.id);if(v!==null){row.push(Math.round(v*100)/100);row.push(R.deskripsi(it,v));}else{row.push('');row.push('');}});return row;});
-    this._unduh('template_nilai_'+this._sufBerkas()+'.csv',this._csv([head].concat(data)));SRIT.Audit.log('EXPORT','penilaian','template-nilai',null,{periode:this.state.periode,jenjang:this.state.jenjang||'',kelas:this.state.kelas||'',angkatan:this.state.angkatan||'',jumlah:rows.length});
+    const R=SRIT.Rapor,head=['nik','nisn','nama_siswa'];R.ITEMS.forEach(it=>{head.push(it.id+'_nilai');head.push(it.id+'_deskripsi');});
+    const data=rows.map(r=>{const j=r.d.gabung,row=[r.a.NIK||'',r.a.NISN||'',r.a.NAMA||''];
+      R.ITEMS.forEach(it=>{const v=R.nilai(j,it.id);if(v!==null){row.push(Math.round(v*100)/100);row.push(R.deskripsi(it,v));}else{row.push('');row.push('');}});return row;});
+    this._unduh('template_nilai_'+this.state.periode.replace(/[^0-9A-Za-z]+/g,'_')+'.csv',this._csv([head].concat(data)));SRIT.Audit.log('EXPORT','penilaian','template-nilai',null,{periode:this.state.periode,jumlah:rows.length});
   },
 
   // Ekspor Excel: satu sheet "Template Nilai" (susunan kolom sama dengan sheet Template Nilai pada angket_penilaian_non_akademik.xlsx); nilai = nilai akhir
-  _wb(ins,head,data){
-    const ws=XLSX.utils.aoa_to_sheet([head].concat(data));
-    ws['!cols']=[{wch:18},{wch:18},{wch:30}].concat(ins.ITEMS.reduce(l=>l.concat([{wch:11},{wch:58}]),[]));
-    const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,ins.key==='62'?'Penilaian':'Template Nilai');
-    if(ins.key==='62'){const ref=[['Kode Mapel','Indikator Penilaian','Detail Indikator']];ins.IND.forEach(I=>I.items.forEach(it=>ref.push([it.n,I.nama,it.d])));const w2=XLSX.utils.aoa_to_sheet(ref);w2['!cols']=[{wch:12},{wch:50},{wch:55}];XLSX.utils.book_append_sheet(wb,w2,'Referensi');}
-    return wb;
-  },
   unduhTemplateXlsx(rows){
-    const R=SRIT.Rapor,ins=this._insRekap(rows);
+    const R=SRIT.Rapor;
     if(typeof XLSX==='undefined'){SRIT.Notify('Pustaka Excel belum termuat; pakai unduhan CSV','err');return;}
     if(!rows.length){SRIT.Notify('Belum ada angket terisi pada periode ini','info');return;}
-    const head=this._kolom(ins);
+    const head=['nik','nisn','nama_siswa'];R.ITEMS.forEach(it=>{head.push(it.id+'_nilai');head.push(it.id+'_deskripsi');});
     let tanpaId=0,satu=0;
     const data=rows.map(r=>{const j=r.d.gabung,nik=String(r.a.NIK||'').trim(),nisn=String(r.a.NISN||'').trim();if(!nik||!nisn)tanpaId++;if(!(r.ak&&r.as))satu++;
-      const row=(ins.key==='62'?[nisn||null,nik||null]:[nik||null,nisn||null]).concat(r.a.NAMA||null);   // NIK/NISN tetap teks (angka 0 di depan tidak hilang)
-      ins.ITEMS.forEach(it=>{const v=R.nilai(j,it.id);if(v!==null){row.push(Math.round(v*100)/100);row.push(R.deskripsi(it,v));}else{row.push(null);row.push(null);}});return row;});
-    const wb=this._wb(ins,head,data);
-    XLSX.writeFile(wb,'Template_Nilai_'+this._sufBerkas()+'.xlsx');
-    SRIT.Audit.log('EXPORT','penilaian','template-nilai-xlsx',null,{periode:this.state.periode,jenjang:this.state.jenjang||'',kelas:this.state.kelas||'',angkatan:this.state.angkatan||'',jumlah:rows.length});
+      const row=[nik||null,nisn||null,r.a.NAMA||null];   // NIK/NISN tetap teks (angka 0 di depan tidak hilang)
+      R.ITEMS.forEach(it=>{const v=R.nilai(j,it.id);if(v!==null){row.push(Math.round(v*100)/100);row.push(R.deskripsi(it,v));}else{row.push(null);row.push(null);}});return row;});
+    const ws=XLSX.utils.aoa_to_sheet([head].concat(data));
+    ws['!cols']=[{wch:18},{wch:13},{wch:30}].concat(R.ITEMS.reduce(l=>l.concat([{wch:11},{wch:58}]),[]));
+    const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Template Nilai');
+    XLSX.writeFile(wb,'Template_Nilai_'+this.state.periode.replace(/[^0-9A-Za-z]+/g,'_')+(this.state.jenjang?'_'+this.state.jenjang:'')+'.xlsx');
+    SRIT.Audit.log('EXPORT','penilaian','template-nilai-xlsx',null,{periode:this.state.periode,jenjang:this.state.jenjang||'',jumlah:rows.length});
     const cat=[];if(tanpaId)cat.push(tanpaId+' anak belum punya NIK/NISN (kolom dikosongkan)');if(satu)cat.push(satu+' anak baru satu sumber (siswa/wali asuh), nilai akhir masih sementara');
     SRIT.Notify(rows.length+' anak diekspor'+(cat.length?' · '+cat.join(' · '):''),cat.length?'warn':'ok');
   },
@@ -15462,7 +15342,7 @@ SRIT.Features.penilaian={
   // nama wali asuh untuk lembar kosong: dari filter Wali asuh; wali asuh yang login memakai namanya sendiri; selain itu titik-titik
   _waliLembar(){const w=this.state.wali||(this._scoped()?this._me():'');return w?(SRIT.Asuh.nama(w)||''):'';},
   halamanRapor(a,p){
-    const R=SRIT.Rapor,E=SRIT.Util.esc,info=R.anakInfo(a),d=this.hasil(a.ID,p),ak=d.ak,as=d.as,h=d.akhir,j=d.gabung,ada=h.total.n>0;
+    const R=SRIT.Rapor,E=SRIT.Util.esc,info=R.anakInfo(a),d=this.hasil(a.ID,p),ak=d.ak,as=d.as,ada=!!(ak||as),h=d.akhir,j=d.gabung;
     const idr=(l,v)=>`<tr><td>${l}</td><td>:</td><td>${E(v||'')}</td></tr>`;
     const bar=v=>v===null?'':`<div class="bar"><i style="width:${Math.max(0,Math.min(100,v))}%"></i></div>`;
     let s=`<section class="pg">${SRIT.Kop.html()}<h1>LAPORAN PERKEMBANGAN ANAK DAMPINGAN</h1><div class="sub">Program Pendampingan dan Bimbingan Wali Asuh · Periode ${E(p)}</div>
@@ -15472,9 +15352,9 @@ SRIT.Features.penilaian={
     else{
       const sumber=(ak&&as)?'':` <b>Catatan:</b> hasil sementara, baru ${as?'angket siswa':'penilaian wali asuh'} yang terisi.`;
       s+=`<div class="box"><b>Skor akhir: ${R.fmt(h.total.skor)} (${h.total.kat.k})</b> · ${h.total.n} dari ${h.total.total} butir terjawab<br><span class="ket">Skor akhir adalah gabungan berbobot <b>penilaian wali asuh</b> (${R.fmt(d.wali.total.skor)}) 60% dan <b>angket siswa</b> (${R.fmt(d.siswa.total.skor)}) 40% pada setiap butir. ${E(h.total.kat.tafsir)}. Tindak lanjut: ${E(h.total.kat.tl)}.${sumber}</span></div>
-      <table class="t"><thead><tr><th style="text-align:left">Indikator / Sub indikator</th><th style="width:52px">Angket Siswa</th><th style="width:52px">Wali Asuh</th><th style="width:52px">Skor Akhir</th><th style="width:70px"> </th><th style="width:100px">Kategori</th></tr></thead><tbody>${h.ind.map((i,ii)=>`<tr class="g"><td>${i.k}. ${E(i.nama)}</td><td style="text-align:center">${R.fmt(d.siswa.ind[ii].skor)}</td><td style="text-align:center">${R.fmt(d.wali.ind[ii].skor)}</td><td style="text-align:center">${R.fmt(i.skor)}</td><td>${bar(i.skor)}</td><td style="text-align:center">${i.kat?i.kat.k:'–'}</td></tr>`+i.subs.map((x,si)=>x.tunggal?'':`<tr><td style="padding-left:16px">${E(x.nama)}</td><td style="text-align:center">${R.fmt(d.siswa.ind[ii].subs[si].skor)}</td><td style="text-align:center">${R.fmt(d.wali.ind[ii].subs[si].skor)}</td><td style="text-align:center">${R.fmt(x.skor)}</td><td>${bar(x.skor)}</td><td style="text-align:center">${x.kat?x.kat.k:'–'}</td></tr>`).join('')).join('')}
+      <table class="t"><thead><tr><th style="text-align:left">Indikator / Sub indikator</th><th style="width:52px">Angket Siswa</th><th style="width:52px">Wali Asuh</th><th style="width:52px">Skor Akhir</th><th style="width:70px"> </th><th style="width:100px">Kategori</th></tr></thead><tbody>${h.ind.map((i,ii)=>`<tr class="g"><td>${i.k}. ${E(i.nama)}</td><td style="text-align:center">${R.fmt(d.siswa.ind[ii].skor)}</td><td style="text-align:center">${R.fmt(d.wali.ind[ii].skor)}</td><td style="text-align:center">${R.fmt(i.skor)}</td><td>${bar(i.skor)}</td><td style="text-align:center">${i.kat?i.kat.k:'–'}</td></tr>`+i.subs.map((x,si)=>`<tr><td style="padding-left:16px">${E(x.nama)}</td><td style="text-align:center">${R.fmt(d.siswa.ind[ii].subs[si].skor)}</td><td style="text-align:center">${R.fmt(d.wali.ind[ii].subs[si].skor)}</td><td style="text-align:center">${R.fmt(x.skor)}</td><td>${bar(x.skor)}</td><td style="text-align:center">${x.kat?x.kat.k:'–'}</td></tr>`).join('')).join('')}
         <tr class="g"><td>TOTAL</td><td style="text-align:center">${R.fmt(d.siswa.total.skor)}</td><td style="text-align:center">${R.fmt(d.wali.total.skor)}</td><td style="text-align:center">${R.fmt(h.total.skor)}</td><td>${bar(h.total.skor)}</td><td style="text-align:center">${h.total.kat.k}</td></tr></tbody></table>`;
-      const nv=it=>R.nilai(j,it.id),perlu=d.ins.ITEMS.filter(it=>nv(it)!==null&&nv(it)<R.KAT[3].min),kuat=d.ins.ITEMS.filter(it=>nv(it)!==null&&nv(it)>=R.KAT[4].min);
+      const nv=it=>R.nilai(j,it.id),perlu=R.ITEMS.filter(it=>nv(it)!==null&&nv(it)<R.KAT[3].min),kuat=R.ITEMS.filter(it=>nv(it)!==null&&nv(it)>=R.KAT[4].min);
       if(kuat.length)s+=`<div class="ket" style="margin-top:6px"><b>Sangat baik / konsisten:</b> ${kuat.slice(0,8).map(it=>E(it.d)).join('; ')}${kuat.length>8?' dan '+(kuat.length-8)+' lainnya':''}.</div>`;
       if(perlu.length)s+=`<div class="ket" style="margin-top:4px"><b>Perlu pembiasaan / pembinaan:</b> ${perlu.slice(0,10).map(it=>E(it.d)+' ('+R.butir(nv(it)).pred+')').join('; ')}${perlu.length>10?' dan '+(perlu.length-10)+' lainnya':''}.</div>`;
     }
@@ -15488,17 +15368,13 @@ SRIT.Features.penilaian={
     const html=ids.map(id=>SRIT.Repo.getById('ANAK',id)).filter(Boolean).map(a=>this.halamanRapor(a,p)).join('');
     SRIT.Audit.log('PRINT','penilaian','rapor',null,{periode:p,jumlah:ids.length});this._tulis(w,'Laporan Perkembangan Anak Dampingan '+p,html);
   },
-  // instrumen lembar kosong: 62 bila semua anak pada filter memakai 62; bila campuran, tanyakan
-  _insLembar(){const R=SRIT.Rapor,l=this._rows(),n=l.filter(r=>R.insOf(r.a).key==='62').length;
-    if(!n)return R.INS['56'];if(n===l.length)return R.INS['62'];
-    return R.INS[window.confirm('Daftar ini campuran. OK = format 62 indikator (angkatan 2025/2026). Batal = format 56 butir.')?'62':'56'];},
   // Lembar angket SISWA (sesuai Angket_Non-Akademik.PDF): siswa mencentang Selalu / Sering / Kadang-kadang / Tidak Pernah
   cetakAngketSiswaKosong(){
-    const R=SRIT.Rapor,E=SRIT.Util.esc,ins=this._insLembar(),w=this._buka();if(!w)return;let no=0;const wl=this._waliLembar();
+    const R=SRIT.Rapor,E=SRIT.Util.esc,w=this._buka();if(!w)return;let no=0;const wl=this._waliLembar();
     const ck='<td style="text-align:center"><span class="ck"></span></td>';
     const kol=R.SKALA.slice().reverse().map(x=>`<th style="width:58px">${E(x.l).replace('Kadang-kadang','Kadang-<br>kadang').replace('Tidak Pernah','Tidak<br>Pernah')}<br>(${x.v})</th>`).join('');
     const head=`<tr><th style="width:26px">No</th><th style="width:42px">Kode</th><th>Pernyataan</th>${kol}</tr>`;
-    const body=ins.IND.map(I=>`<tr class="g"><td colspan="7">${I.k}. ${E(I.nama.toUpperCase())}</td></tr>`+I.subs.map(S=>(S.tunggal?'':`<tr><td colspan="7" style="font-style:italic;background:#f6f6f6">${E(S.nama)}</td></tr>`)+S.items.map(it=>{no++;return `<tr><td style="text-align:center">${no}</td><td style="text-align:center">${it.id}</td><td>${E(it.t)}${it.o?' *':''}</td>${ck}${ck}${ck}${ck}</tr>`;}).join('')).join('')).join('');
+    const body=R.IND.map(I=>`<tr class="g"><td colspan="7">${I.k}. ${E(I.nama.toUpperCase())}</td></tr>`+I.subs.map(S=>`<tr><td colspan="7" style="font-style:italic;background:#f6f6f6">${E(S.nama)}</td></tr>`+S.items.map(it=>{no++;return `<tr><td style="text-align:center">${no}</td><td style="text-align:center">${it.id}</td><td>${E(it.t)}${it.o?' *':''}</td>${ck}${ck}${ck}${ck}</tr>`;}).join('')).join('')).join('');
     this._tulis(w,'Angket Siswa Non-Akademik',`<style>tr{page-break-inside:avoid}</style>${this._hintPdf()}<section class="pg">${SRIT.Kop.html()}<h1>ANGKET PENILAIAN KARAKTER &amp; PERILAKU SISWA (NON-TES)</h1><div class="sub">Periode ${E(this.state.periode||'......................................')}</div>
       <table class="id" style="margin:8px 0"><tbody><tr><td style="width:60%">Nama : ......................................................</td><td style="width:40%">Kelas : ....................</td></tr><tr><td>NIK / NISN : ..............................................</td><td>Tanggal : ..................</td></tr><tr><td colspan="2">Wali Asuh : ${wl?'<b>'+E(wl)+'</b>':'......................................................'}</td></tr></tbody></table>
       <div class="box" style="font-size:9.5pt">Petunjuk: Bacalah setiap pernyataan, lalu beri tanda centang (✓) pada satu kolom yang paling sesuai dengan dirimu dalam 1 bulan terakhir. Jawablah dengan jujur; angket ini bukan tes dan tidak ada jawaban benar/salah. (*) Khusus pengurus OSIS/ketua asrama/ketua kamar; kosongkan bila bukan pengurus.</div>
@@ -15506,9 +15382,9 @@ SRIT.Features.penilaian={
   },
   // Lembar penilaian WALI ASUH (nilai 0-100 per butir)
   cetakAngketKosong(){
-    const R=SRIT.Rapor,E=SRIT.Util.esc,ins=this._insLembar(),w=this._buka();if(!w)return;let no=0;const wl=this._waliLembar();
+    const R=SRIT.Rapor,E=SRIT.Util.esc,w=this._buka();if(!w)return;let no=0;const wl=this._waliLembar();
     const head=`<tr><th style="width:28px">No</th><th style="width:44px">Kode</th><th>Perilaku yang dinilai</th><th style="width:90px">Nilai<br>(0–100)</th><th style="width:90px">Predikat</th></tr>`;
-    const body=ins.IND.map(I=>`<tr class="g"><td colspan="5">${I.k}. ${E(I.nama.toUpperCase())}</td></tr>`+I.subs.map(S=>(S.tunggal?'':`<tr><td colspan="5" style="font-style:italic;background:#f6f6f6">${E(S.nama)}</td></tr>`)+S.items.map(it=>{no++;return `<tr><td style="text-align:center">${no}</td><td style="text-align:center">${it.id}</td><td>${E(it.d)}${it.o?' *':''}</td><td></td><td></td></tr>`;}).join('')).join('')).join('');
+    const body=R.IND.map(I=>`<tr class="g"><td colspan="5">${I.k}. ${E(I.nama.toUpperCase())}</td></tr>`+I.subs.map(S=>`<tr><td colspan="5" style="font-style:italic;background:#f6f6f6">${E(S.nama)}</td></tr>`+S.items.map(it=>{no++;return `<tr><td style="text-align:center">${no}</td><td style="text-align:center">${it.id}</td><td>${E(it.d)}${it.o?' *':''}</td><td></td><td></td></tr>`;}).join('')).join('')).join('');
     const rub=R.KAT.map((k,i)=>({i,k})).reverse().map(x=>`<tr><td style="text-align:center">${R.rentang(x.i)}</td><td style="text-align:center"><b>${x.k.p} · ${E(R.skalaOf(x.i).pred)}</b></td><td>${E(R.skalaOf(x.i).tafsir)}</td></tr>`).join('');
     this._tulis(w,'Lembar Penilaian Wali Asuh Non-Akademik',`${this._hintPdf()}<section class="pg">${SRIT.Kop.html()}<h1>LEMBAR PENILAIAN KARAKTER &amp; PERILAKU SISWA (NON-TES)</h1><div class="sub">Penilaian Wali Asuh · Periode ${E(this.state.periode||'......................................')}</div>
       <table class="id" style="margin:8px 0"><tbody><tr><td style="width:60%">Nama : ......................................................</td><td style="width:40%">Kelas : ....................</td></tr><tr><td>NIK / NISN : ..............................................</td><td>Tanggal : ..................</td></tr><tr><td colspan="2">Wali Asuh : ${wl?'<b>'+E(wl)+'</b>':'..............................................'}</td></tr></tbody></table>
