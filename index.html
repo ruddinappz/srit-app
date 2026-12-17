@@ -663,7 +663,7 @@ a{text-decoration:none}
    ========================================================================= */
 window.SRIT = window.SRIT || {};
 /* V1.9.93 — versi & tanggal rilis paket ini (tampilan). WAJIB sama dengan APP_INFO_ di Config.gs dan nama cache di srit-app/sw.js; build.py memeriksanya. */
-SRIT.VERSION = { v: '2.4.0', tgl: '2026-12-17' };
+SRIT.VERSION = { v: '2.4.1', tgl: '2026-12-17' };
 const $=(s,r=document)=>r.querySelector(s);
 const $$=(s,r=document)=>[...r.querySelectorAll(s)];
 
@@ -14041,9 +14041,9 @@ const F={
   /* ---------- laporan resmi ---------- */
   _report(){
     const c=this.cur;if(!c)return;const {D,P,sens}=c,a=D.anak,set=(()=>{try{return SRIT.Store.readObj('SETTINGS')||{};}catch(e){return {};}})();
-    const secs=[['kehadiran','Kehadiran (rekap bulanan, peta harian & rincian tidak hadir)'],['karakter','Penilaian karakter'],['catatan','Catatan perkembangan'],['pelanggaran','Pelanggaran & pembinaan'],['kejadian','Kejadian, kasus & catatan jurnal piket'],['izin','Izin, kepulangan & kunjungan'],['komunikasi','Komunikasi dengan wali'],['inspeksi','Inspeksi kamar'],['grafik','Grafik']].filter(x=>sens||['kehadiran','grafik'].includes(x[0]));
+    const secs=[['kehadiran','Kehadiran (rekap bulanan, peta harian & rincian tidak hadir)'],['karakter','Penilaian karakter'],['catatan','Catatan perkembangan'],['pelanggaran','Pelanggaran & pembinaan'],['kejadian','Kejadian, kasus & catatan jurnal piket'],['grafik','Grafik']].filter(x=>sens||['kehadiran','grafik'].includes(x[0]));
     if(BPX.can())secs.push(['bpss','Asesmen BPSS (rahasia, halaman lampiran)']);
-    const DEF={ortu:['kehadiran','karakter','catatan','pelanggaran','izin','grafik'],lembaga:secs.map(x=>x[0])};
+    const DEF={ortu:['kehadiran','karakter','catatan','pelanggaran','grafik'],lembaga:secs.map(x=>x[0])};
     const m=SRIT.Modal.open({title:'Laporan Resmi — '+esc(a.NAMA),size:'modal-lg',
       body:`<div class="text-muted-2 mb-2" style="font-size:12px">Periode: <b>${esc(P.label)}</b> (ubah di halaman sebelum membuat laporan)</div>
       <div class="mb-2"><label class="form-label-sm">Jenis laporan</label><div>
@@ -14059,7 +14059,7 @@ const F={
         <div class="col-md-6"><label class="form-label-sm">Jabatan pimpinan</label><input class="form-control form-control-sm" id="rpJab" value="${esc(SRIT.Kepsek.jabatan())}"></div>
         <div class="col-12"><label class="form-label-sm">Catatan / rekomendasi petugas (ditambahkan pada bagian kesimpulan)</label><textarea class="form-control form-control-sm" id="rpCat" rows="2"></textarea></div></div>
       <div class="mt-2"><label class="form-label-sm">Bagian yang disertakan</label><div id="rpSec" class="d-flex flex-wrap gap-3" style="font-size:13px">${secs.map(x=>`<label><input type="checkbox" value="${x[0]}" ${DEF.ortu.includes(x[0])?'checked':''}> ${x[1]}</label>`).join('')}</div></div>
-      <div class="text-muted-2 mt-2" style="font-size:11px">Bagian <b>Kejadian, kasus &amp; catatan jurnal piket</b> (insiden &amp; kasus, kejadian dan anak dipantau di jurnal piket, episode sakit) otomatis dicentang untuk laporan lembaga; untuk orang tua centang sendiri bila perlu. Laporan orang tua hanya memuat catatan perkembangan yang bertanda "tampil di laporan orang tua". Laporan lembaga memuat seluruh catatan. Format ini umum, bukan formulir resmi instansi tertentu. Laporan dicetak ringkas <b>maksimal 2 lembar A4</b> (lembar 1: ringkasan, analisis &amp; grafik; lembar 2: rincian). Bila catatan terlalu banyak, yang tampil adalah yang terbaru dan ada keterangan "Menampilkan X dari Y".</div>`,
+      <div class="text-muted-2 mt-2" style="font-size:11px">Bagian <b>Kejadian, kasus &amp; catatan jurnal piket</b> (insiden &amp; kasus, kejadian dan anak dipantau di jurnal piket, episode sakit) otomatis dicentang untuk laporan lembaga; untuk orang tua centang sendiri bila perlu. Laporan orang tua hanya memuat catatan perkembangan yang bertanda "tampil di laporan orang tua". Laporan lembaga memuat seluruh catatan. Laporan berfokus pada perkembangan individu siswa: data hunian (inspeksi kamar), izin &amp; kunjungan, komunikasi, dan perbandingan dengan rata-rata jenjang/sekolah tidak dicetak. Format ini umum, bukan formulir resmi instansi tertentu. Laporan dicetak ringkas <b>maksimal 2 lembar A4</b> (lembar 1: ringkasan, analisis &amp; grafik; lembar 2: rincian). Bila catatan terlalu banyak, yang tampil adalah yang terbaru dan ada keterangan "Menampilkan X dari Y".</div>`,
       footer:'<button class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Batal</button><button class="btn btn-primary btn-sm" id="rpGo"><i class="bi bi-printer"></i> Buat laporan</button>'});
     $$('input[name=rpJ]').forEach(r=>r.onchange=()=>$$('#rpSec input').forEach(x=>x.checked=DEF[r.value].includes(x.value)));
     $('#rpGo').onclick=()=>{
@@ -14121,10 +14121,8 @@ const F={
       const pts=[];
       mrow.forEach((m,i)=>{const cx=L+pw*(i+.5),x=m.x.att.pct;
         if(x!=null)s+=`<rect x="${r1(cx-bw/2)}" y="${r1(yy(x))}" width="${r1(bw)}" height="${r1(Bt-yy(x))}" fill="${m.sel?'#00a99b':'#a5ddd7'}" rx="1.5"/><text x="${r1(cx)}" y="${r1(yy(x)-2)}" font-size="6.3" text-anchor="middle" fill="#222" font-weight="${m.sel?700:400}">${Math.round(x)}</text>`;
-        s+=`<text x="${r1(cx)}" y="${Bt+9}" font-size="6.8" text-anchor="middle" fill="${m.sel?'#000':'#555'}" font-weight="${m.sel?700:400}">${ymLabel(m.ym).slice(0,3)}</text>`;
-        const sk=D.sekolah[m.ym];if(sk&&sk.t)pts.push([r1(cx),r1(yy(sk.h/sk.t*100))]);});
-      if(pts.length){s+=`<polyline points="${pts.map(p=>p.join(',')).join(' ')}" fill="none" stroke="#f59e0b" stroke-width="1.3"/>`+pts.map(p=>`<circle cx="${p[0]}" cy="${p[1]}" r="1.8" fill="#f59e0b"/>`).join('');}
-      s+=`<rect x="${L}" y="3" width="7" height="7" fill="#00a99b" rx="1"/><text x="${L+10}" y="9.2" font-size="6.8" fill="#222">% hadir siswa (periode terpilih ditebalkan)</text><line x1="${L+150}" x2="${L+160}" y1="6.5" y2="6.5" stroke="#f59e0b" stroke-width="1.3"/><circle cx="${L+155}" cy="6.5" r="1.8" fill="#f59e0b"/><text x="${L+164}" y="9.2" font-size="6.8" fill="#222">rata-rata sekolah</text>`;
+        s+=`<text x="${r1(cx)}" y="${Bt+9}" font-size="6.8" text-anchor="middle" fill="${m.sel?'#000':'#555'}" font-weight="${m.sel?700:400}">${ymLabel(m.ym).slice(0,3)}</text>`;});
+      s+=`<rect x="${L}" y="3" width="7" height="7" fill="#00a99b" rx="1"/><text x="${L+10}" y="9.2" font-size="6.8" fill="#222">% hadir siswa (periode terpilih ditebalkan)</text>`;
       return SVG(w,h,s);};
     const donutSvg=(w,h)=>{
       const vals=[att.h,att.i,att.s,att.a],cols=[COL.H,COL.I,COL.S,COL.A],lab=['Hadir','Izin','Sakit','Alpa'],tot=att.t,cx=w/2,cy=40,r=26,sw=12,C=2*Math.PI*r;let s='';
@@ -14152,11 +14150,10 @@ const F={
       ASPEK.forEach((x,i)=>{const p=pt(i,4),q=pt(i,4.0),lx=cx+(Rd+7)*Math.cos(ang(i)),ly=cy+(Rd+7)*Math.sin(ang(i)),co=Math.cos(ang(i));
         s+=`<line x1="${cx}" y1="${cy}" x2="${r1(p[0])}" y2="${r1(p[1])}" stroke="#d4d4d8" stroke-width=".6"/><text x="${r1(lx)}" y="${r1(ly+2.5)}" font-size="7.4" fill="#111" text-anchor="${co>.3?'start':co<-.3?'end':'middle'}">${ASPEK_L[x]}${S.asp[x]!=null?' <tspan font-weight="700">'+S.asp[x]+'</tspan>':''}</text>`;});
       const poly=(vals,col,fill,dash)=>{const pp=ASPEK.map((x,i)=>vals[x]==null?null:pt(i,vals[x]));if(pp.some(q=>!q)||!pp.length)return '';return `<polygon points="${pp.map(q=>q.map(r1).join(',')).join(' ')}" fill="${fill}" stroke="${col}" stroke-width="1.3"${dash?' stroke-dasharray="'+dash+'"':''}/>`;};
-      s+=poly(B,'#f59e0b','rgba(245,158,11,.06)','2 2');
       if(pv&&pv.nilai!=null)s+=poly(pv.asp,'#94a3b8','rgba(148,163,184,.10)','4 3');
       s+=poly(S.asp,'#00a99b','rgba(0,169,155,.28)','');
       if(S.nilai==null)s+=`<text x="${cx}" y="${cy+3}" text-anchor="middle" font-size="7.5" fill="#666">Belum ada penilaian</text>`;
-      s+=`<rect x="22" y="${h-11}" width="7" height="7" fill="#00a99b" rx="1"/><text x="32" y="${h-5}" font-size="6.8" fill="#222">Periode ini</text><line x1="86" x2="98" y1="${h-7.5}" y2="${h-7.5}" stroke="#94a3b8" stroke-width="1.3" stroke-dasharray="4 3"/><text x="101" y="${h-5}" font-size="6.8" fill="#222">Sebelumnya</text><line x1="156" x2="168" y1="${h-7.5}" y2="${h-7.5}" stroke="#f59e0b" stroke-width="1.3" stroke-dasharray="2 2"/><text x="171" y="${h-5}" font-size="6.8" fill="#222">Rata² jenjang ${e(a.JENJANG||'')}</text>`;
+      s+=`<rect x="22" y="${h-11}" width="7" height="7" fill="#00a99b" rx="1"/><text x="32" y="${h-5}" font-size="6.8" fill="#222">Periode ini</text><line x1="86" x2="98" y1="${h-7.5}" y2="${h-7.5}" stroke="#94a3b8" stroke-width="1.3" stroke-dasharray="4 3"/><text x="101" y="${h-5}" font-size="6.8" fill="#222">Sebelumnya</text>`;
       return SVG(w,h,s);};
 
     /* ---- HALAMAN 1 ---- */
@@ -14180,10 +14177,11 @@ const F={
     const kc=(l,val,sub,col)=>`<div class="kc"><div class="kl">${l}</div><div class="kv" style="color:${col||'#111'}">${val}</div><div class="ks">${sub||'&nbsp;'}</div></div>`;
     const kjN=S.kej.filter(k=>k.src!=='ABSENSI').length;
     const kcs=[kc('Kehadiran',att.pct==null?'-':att.pct+'%',dl2(att.pct,pv&&pv.att.pct,' poin'),attC),kc('Hadir / Sesi',att.t?att.h+' / '+att.t:'-',att.t?'Izin '+att.i+' · Sakit '+att.s+' · Alpa '+att.a:'')];
-    if(sens)kcs.push(kc('Pelanggaran',S.pel.length,dl2(S.pel.length,pv&&pv.pel.length,'',true),S.pel.length?(S.tk.BERAT?'#dc2626':'#b45309'):'#15803d'),kc('Pembinaan',S.pbn.length,S.pbnAktif?S.pbnAktif+' berlangsung':''),kc('Kejadian/Kasus',kjN,S.kejAktif?S.kejAktif+' ditangani':(S.kejB?S.kejB+' berat':'&nbsp;'),S.kejB?'#dc2626':(S.kejS||S.kejAktif)?'#b45309':'#15803d'),kc('Penilaian (1–4)',S.nilai==null?'-':S.nilai,dl2(S.nilai,pv&&pv.nilai),S.nilai==null?'#111':S.nilai>=3?'#15803d':S.nilai>=2.5?'#b45309':'#dc2626'),kc('Izin / Pulang',S.izn.length,S.izn.length?S.izinHari+' hari di luar':''));
+    if(sens)kcs.push(kc('Pelanggaran',S.pel.length,dl2(S.pel.length,pv&&pv.pel.length,'',true),S.pel.length?(S.tk.BERAT?'#dc2626':'#b45309'):'#15803d'),kc('Pembinaan',S.pbn.length,S.pbnAktif?S.pbnAktif+' berlangsung':''),kc('Kejadian/Kasus',kjN,S.kejAktif?S.kejAktif+' ditangani':(S.kejB?S.kejB+' berat':'&nbsp;'),S.kejB?'#dc2626':(S.kejS||S.kejAktif)?'#b45309':'#15803d'),kc('Penilaian (1–4)',S.nilai==null?'-':S.nilai,dl2(S.nilai,pv&&pv.nilai),S.nilai==null?'#111':S.nilai>=3?'#15803d':S.nilai>=2.5?'#b45309':'#dc2626'));
     const kp=`<div class="kp" style="grid-template-columns:1.5fr repeat(${kcs.length},1fr)"><div class="kc cat" style="border-left-color:${cat.c}"><div class="kl">Kategori perkembangan</div><div class="kv" style="color:${cat.c};font-size:1.2em;line-height:1.2;margin-top:2px">${e(cat.k)}</div><div class="ks">${e(P.label)}</div></div>${kcs.join('')}</div>`;
     const dot=x=>x==='ok'?COL.H:x==='wr'?COL.S:x==='bad'?COL.A:'#94a3b8';
-    const insH='<ul class="ins" data-tg data-total="'+ins.length+'" data-min="4" data-noun="butir analisis">'+ins.map(x=>`<li class="dr"><i style="background:${dot(x.c)}"></i><span>${e(x.t)}</span></li>`).join('')+'</ul><div class="more"></div>';
+    const insP=ins.filter(x=>!/^(Rata-rata jenjang|\d+ pengajuan izin|Kunjungan keluarga)/.test(x.t));   // V2.4.1: cetak fokus individu (tanpa izin, kunjungan, pembanding jenjang)
+    const insH='<ul class="ins" data-tg data-total="'+insP.length+'" data-min="4" data-noun="butir analisis">'+insP.map(x=>`<li class="dr"><i style="background:${dot(x.c)}"></i><span>${e(x.t)}</span></li>`).join('')+'</ul><div class="more"></div>';
     const g=inc('grafik');
     let rowA,rowB='';
     if(g){
@@ -14195,15 +14193,15 @@ const F={
     // rekap bulanan + peta kehadiran harian (satu tabel)
     let rkH='';
     if(inc('kehadiran')){
-      const nm=sens?11:7,mw=sens?26:34,dw=r1((642-52-mw*nm)/31),hc=h=>h&&(h[0]+h[1]+h[2]+h[3])>0;
-      const mh=['Sesi','Hadir','Izin','Sakit','Alpa','%Hdr','%Skl'].concat(sens?['Pel.','Pbn.','Nilai','Izin']:[]);
+      const nm=sens?9:6,mw=sens?30:34,dw=r1((642-52-mw*nm)/31),hc=h=>h&&(h[0]+h[1]+h[2]+h[3])>0;
+      const mh=['Sesi','Hadir','Izin','Sakit','Alpa','%Hdr'].concat(sens?['Pel.','Pbn.','Nilai']:[]);
       let t='<table class="rk"><colgroup><col style="width:52px">'+('<col style="width:'+dw+'px">').repeat(31)+('<col style="width:'+mw+'px">').repeat(nm)+'</colgroup>';
       t+='<tr><th rowspan="2" style="text-align:left;padding-left:3px">Bulan</th><th colspan="31">Peta kehadiran harian (kolom = tanggal 1–31)</th>'+mh.map(x=>'<th rowspan="2">'+x+'</th>').join('')+'</tr><tr>'+Array.from({length:31},(z,i)=>'<th class="dh">'+((i+1)===1||(i+1)%5===0?i+1:'')+'</th>').join('')+'</tr>';
       mrow.forEach(m=>{const x=m.x,sk=D.sekolah[m.ym],dim=new Date(+m.ym.slice(0,4),+m.ym.slice(5,7),0).getDate();let cells='';
         for(let d=1;d<=31;d++){if(d>dim){cells+='<td class="dn"></td>';continue;}const h=D.hari[m.ym+'-'+pad(d)];cells+='<td class="dc" style="background:'+(hc(h)?(h[3]>0?COL.A:h[2]>0?COL.S:h[1]>0?COL.I:COL.H):'#ececee')+'"></td>';}
-        t+='<tr class="'+(m.sel?'sel':'')+'"><td class="bl">'+BLN[+m.ym.slice(5,7)-1]+' '+m.ym.slice(0,4)+'</td>'+cells+[x.att.t||'-',x.att.t?x.att.h:'-',x.att.i||'-',x.att.s||'-',x.att.a||'-',x.att.pct==null?'-':x.att.pct,sk&&sk.t?r1(sk.h/sk.t*100):'-'].concat(sens?[x.pel.length||'-',x.pbn.length||'-',x.nilai==null?'-':x.nilai,x.izn.length||'-']:[]).map(z=>'<td>'+z+'</td>').join('')+'</tr>';});
-      t+='<tr class="tot"><td class="bl">Total</td><td colspan="31" class="tl">'+e(P.label.split(' (')[0])+'</td>'+[att.t||'-',att.t?att.h:'-',att.i||'-',att.s||'-',att.a||'-',att.pct==null?'-':att.pct,''].concat(sens?[S.pel.length,S.pbn.length,S.nilai==null?'-':S.nilai,S.izn.length]:[]).map(z=>'<td>'+z+'</td>').join('')+'</tr></table>';
-      const lg=`<div class="lg"><span><i style="background:${COL.H}"></i>Hadir</span><span><i style="background:${COL.I}"></i>Izin</span><span><i style="background:${COL.S}"></i>Sakit</span><span><i style="background:${COL.A}"></i>Alpa</span><span><i style="background:#ececee"></i>Tidak ada data</span><span class="mu">Warna hari = status terberat pada hari itu · Baris tebal berlatar = periode laporan · % Skl = rata-rata kehadiran sekolah</span></div>`;
+        t+='<tr class="'+(m.sel?'sel':'')+'"><td class="bl">'+BLN[+m.ym.slice(5,7)-1]+' '+m.ym.slice(0,4)+'</td>'+cells+[x.att.t||'-',x.att.t?x.att.h:'-',x.att.i||'-',x.att.s||'-',x.att.a||'-',x.att.pct==null?'-':x.att.pct].concat(sens?[x.pel.length||'-',x.pbn.length||'-',x.nilai==null?'-':x.nilai]:[]).map(z=>'<td>'+z+'</td>').join('')+'</tr>';});
+      t+='<tr class="tot"><td class="bl">Total</td><td colspan="31" class="tl">'+e(P.label.split(' (')[0])+'</td>'+[att.t||'-',att.t?att.h:'-',att.i||'-',att.s||'-',att.a||'-',att.pct==null?'-':att.pct].concat(sens?[S.pel.length,S.pbn.length,S.nilai==null?'-':S.nilai]:[]).map(z=>'<td>'+z+'</td>').join('')+'</tr></table>';
+      const lg=`<div class="lg"><span><i style="background:${COL.H}"></i>Hadir</span><span><i style="background:${COL.I}"></i>Izin</span><span><i style="background:${COL.S}"></i>Sakit</span><span><i style="background:${COL.A}"></i>Alpa</span><span><i style="background:#ececee"></i>Tidak ada data</span><span class="mu">Warna hari = status terberat pada hari itu · Baris tebal berlatar = periode laporan</span></div>`;
       rkH=BX('Rekap Bulanan & Peta Kehadiran Harian','Tahun Ajaran '+D.ta+'/'+(D.ta+1),t+lg);
     }
     const title=`<div class="ttl"><div class="t1">LAPORAN PERKEMBANGAN DAN PERTANGGUNGJAWABAN PEMBINAAN SISWA</div><div class="t2">${lem?'(Untuk Lembaga / Pembina)':'(Untuk Orang Tua / Wali)'} · Nomor: ${e(docNo)} · Periode: ${e(P.label)}</div></div>`;
@@ -14217,9 +14215,9 @@ const F={
     const r2a=[],w2a=[];
     if(sens&&inc('karakter')){
       const bar=x=>x==null?'-':`<span class="bar"><i style="width:${r1(x/4*100)}%;background:${x>=3?COL.H:x>=2.5?COL.S:COL.A}"></i></span><b>${x}</b>`;
-      const rows=ASPEK.map(x=>{const val=S.asp[x],pp=pv?pv.asp[x]:null,d=(val!=null&&pp!=null)?r2(val-pp):null;return [ASPEK_L[x],bar(val),e(pred(val)),pp==null?'-':pp,d==null?'-':(d>0?'▲ ':d<0?'▼ ':'= ')+Math.abs(d),B[x]==null?'-':B[x]];});
-      rows.push(['<b>Rata-rata</b>',bar(S.nilai),'<b>'+e(pred(S.nilai))+'</b>',pv&&pv.nilai!=null?pv.nilai:'-',(S.nilai!=null&&pv&&pv.nilai!=null)?((r2(S.nilai-pv.nilai)>0?'▲ ':r2(S.nilai-pv.nilai)<0?'▼ ':'= ')+Math.abs(r2(S.nilai-pv.nilai))):'-','']);
-      r2a.push(BX('Perkembangan Karakter (skala 1–4)',S.pen.length?'Penilai: '+e(cut([...new Set(S.pen.map(r=>r.PENILAI).filter(Boolean))].join(', ')||'-',50))+' · '+S.pen.length+' penilaian':'Belum ada penilaian',TB(['Aspek','Periode ini','Predikat','Sblm.','Ubah','Rt² '+e(a.JENJANG||'')],rows,{nt:1,w:[19,29,22,10,10,10],cls:'cen'})));w2a.push(1.5);
+      const rows=ASPEK.map(x=>{const val=S.asp[x],pp=pv?pv.asp[x]:null,d=(val!=null&&pp!=null)?r2(val-pp):null;return [ASPEK_L[x],bar(val),e(pred(val)),pp==null?'-':pp,d==null?'-':(d>0?'▲ ':d<0?'▼ ':'= ')+Math.abs(d)];});
+      rows.push(['<b>Rata-rata</b>',bar(S.nilai),'<b>'+e(pred(S.nilai))+'</b>',pv&&pv.nilai!=null?pv.nilai:'-',(S.nilai!=null&&pv&&pv.nilai!=null)?((r2(S.nilai-pv.nilai)>0?'▲ ':r2(S.nilai-pv.nilai)<0?'▼ ':'= ')+Math.abs(r2(S.nilai-pv.nilai))):'-']);
+      r2a.push(BX('Perkembangan Karakter (skala 1–4)',S.pen.length?'Penilai: '+e(cut([...new Set(S.pen.map(r=>r.PENILAI).filter(Boolean))].join(', ')||'-',50))+' · '+S.pen.length+' penilaian':'Belum ada penilaian',TB(['Aspek','Periode ini','Predikat','Sblm.','Ubah'],rows,{nt:1,w:[24,32,22,11,11],cls:'cen'})));w2a.push(1.5);
     }
     if(inc('kehadiran')){
       const tdk=Object.keys(D.hari).filter(d=>inR(P,d)&&(D.hari[d][1]+D.hari[d][2]+D.hari[d][3])>0).sort().reverse();
@@ -14246,23 +14244,6 @@ const F={
       const kj=S.kej.slice().sort((x,y)=>String(y.tgl).localeCompare(String(x.tgl))),tkS={RINGAN:'Rgn',SEDANG:'Sdg',BERAT:'Brt'};
       blocks.push(BX('Kejadian, Kasus & Catatan Jurnal Piket',kj.length+' catatan'+(S.kejAktif?' · '+S.kejAktif+' masih ditangani':'')+(S.kejB?' · '+S.kejB+' berat':''),
         TB(['Tanggal','Sumber','Uraian → tindakan','Tkt.','Status'],kj.map(k=>[fs(k.tgl)+(k.tglAkhir&&k.tglAkhir!==k.tgl?'<br><small>s/d '+fs(k.tglAkhir)+'</small>':''),e(cut(k.srcLabel,26)),'<b>'+e(cut(k.judul,40))+'</b> '+e(cut(k.uraian,170))+(k.tindak?'<br><i>→ '+e(cut(k.tindak,110))+'</i>':''),k.tingkat?'<b style="color:'+(tkC[k.tingkat]||'#111')+'">'+tkS[k.tingkat]+'</b>':'-',e(cut(k.status,18)||'-')]),{w:[12,17,52,7,12],noun:'kejadian'})));
-    }
-    // izin + kunjungan
-    if(sens&&inc('izin')){
-      const iz=S.izn.slice().sort(byDesc).map(r=>({d:r.TANGGAL,row:[fs(r.TANGGAL),r.KEMBALI?fs(r.KEMBALI):'-','<b>'+e(r.JENIS||'-')+'</b>'+(r.TUJUAN?' · '+e(cut(r.TUJUAN,60)):''),e(cut(r.ALASAN,90)||'-'),e(r.STATUS||'-')]}));
-      S.ops.filter(x=>x.t==='Kepulangan').forEach(x=>iz.push({d:x.d,row:[fs(x.d),'-','<b>Kepulangan</b>',e(cut(x.x,90)),'-']}));
-      iz.sort((x,y)=>String(y.d).localeCompare(String(x.d)));
-      const kj=S.tamu.map(r=>({d:r.TANGGAL,row:[fs(r.TANGGAL),e(cut(r.NAMA,40)||'-'),e(cut(r.KEPERLUAN,60)||'-')+(r.MASUK?' ('+e(r.MASUK)+(r.KELUAR?'–'+e(r.KELUAR):'')+')':'')]})).concat(S.ops.filter(x=>x.t==='Kunjungan').map(x=>({d:x.d,row:[fs(x.d),e(cut(x.x,70)),'Kunjungan']}))).sort((x,y)=>String(y.d).localeCompare(String(x.d)));
-      blocks.push(FX([BX('Izin & Kepulangan',S.izn.length+' pengajuan · '+S.izinHari+' hari di luar'+(S.terlambat?' · '+S.terlambat+'× terlambat':''),TB(['Tanggal','Kembali','Jenis · tujuan','Alasan','Status'],iz.map(x=>x.row),{w:[13,13,28,32,14],noun:'izin/kepulangan'})),BX('Kunjungan Keluarga / Tamu',kj.length+' kali',TB(['Tanggal','Pengunjung','Keperluan'],kj.map(x=>x.row),{w:[20,35,45],noun:'kunjungan'}))],[1.35,1]));
-    }
-    // komunikasi + inspeksi (lembaga)
-    if(sens&&lem&&(inc('komunikasi')||inc('inspeksi'))){
-      const parts=[],ws=[];
-      if(inc('komunikasi')){const km=S.ops.filter(x=>x.t==='Komunikasi').sort((x,y)=>String(y.d).localeCompare(String(x.d))).map(x=>{const i=x.x.indexOf(': ');return [fs(x.d),e(x.x.slice(0,i<0?0:i)),e(cut(i<0?x.x:x.x.slice(i+2),150))];});
-        parts.push(BX('Komunikasi dengan Orang Tua / Wali',km.length+' kali',TB(['Tanggal','Kanal','Isi komunikasi'],km,{w:[16,16,68],noun:'komunikasi'})));ws.push(1);}
-      if(inc('inspeksi')){const sk=S.insp.map(r=>+r.SKOR).filter(z=>z>0);
-        parts.push(BX('Kondisi Hunian (Inspeksi Kamar)',sk.length?'Rata-rata skor '+r1(avg(sk))+' ('+sk.length+' inspeksi)':'Belum ada inspeksi',TB(['Tanggal','Kamar','Bersih','Rapi','Ranjang','Fasil.','Skor','Catatan'],S.insp.slice().sort(byDesc).map(r=>[fs(r.TANGGAL),e(nmOf('KAMAR',r.KAMAR)||r.KAMAR||'-'),e(r.KEBERSIHAN||'-'),e(r.KERAPIAN||'-'),e(r.TEMPAT_TIDUR||'-'),e(r.FASILITAS||'-'),r.SKOR||'-',e(cut(r.CATATAN,60)||'-')]),{w:[12,13,9,9,10,9,8,30],noun:'inspeksi'})));ws.push(1.2);}
-      blocks.push(FX(parts,ws));
     }
     // kesimpulan
     blocks.push(BX('Kesimpulan & Rekomendasi','','<ol class="rek">'+this._rekom(S,sens).map(x=>'<li>'+e(x)+'</li>').join('')+'</ol>'+(o.cat?'<div class="pt"><b>Catatan petugas:</b> '+e(o.cat).replace(/\n/g,'<br>')+'</div>':'')));
