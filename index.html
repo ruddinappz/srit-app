@@ -663,7 +663,7 @@ a{text-decoration:none}
    ========================================================================= */
 window.SRIT = window.SRIT || {};
 /* V1.9.93 — versi & tanggal rilis paket ini (tampilan). WAJIB sama dengan APP_INFO_ di Config.gs dan nama cache di srit-app/sw.js; build.py memeriksanya. */
-SRIT.VERSION = { v: '2.3.11', tgl: '2026-12-17' };
+SRIT.VERSION = { v: '2.4.0', tgl: '2026-12-17' };
 const $=(s,r=document)=>r.querySelector(s);
 const $$=(s,r=document)=>[...r.querySelectorAll(s)];
 
@@ -14268,10 +14268,11 @@ const F={
     blocks.push(BX('Kesimpulan & Rekomendasi','','<ol class="rek">'+this._rekom(S,sens).map(x=>'<li>'+e(x)+'</li>').join('')+'</ol>'+(o.cat?'<div class="pt"><b>Catatan petugas:</b> '+e(o.cat).replace(/\n/g,'<br>')+'</div>':'')));
     const ttd=`<table class="ttd"><tr><td>Mengetahui,<br>Orang tua / Wali<br><br><br><br>( ${e(o.ortu||'……………………………')} )</td><td><br>Wali Asuh<br><br><br><br>( ${e(o.wa||'……………………………')} )</td><td>${e(o.kota)}, ${fl(o.tgl)}<br>${e(o.jab||SRIT.Kepsek.jabatan())}<br><br><br><br>( ${e(o.ks||'……………………………')} )${o.ks&&o.ks===SRIT.Kepsek.nama()&&SRIT.Kepsek.nip()?'<br>NIP. '+e(SRIT.Kepsek.nip()):''}</td></tr></table>`;
     const ft=`<div class="ft">Dokumen dihasilkan oleh SRITi pada ${fl(today)} oleh ${e((SRIT.Auth.user||{}).NAME||'-')}. Data bersumber dari absensi, penilaian, dan catatan pembinaan pada sistem. Dokumen bersifat rahasia (data pembinaan anak); keabsahan mengikuti pengesahan tanda tangan.</div>`;
-    const p2=`<div class="pg"><div class="in">${run}${blocks.join('')}${ttd}${ft}</div><div class="pn">Halaman 2 dari ${tot} · ${e(docNo)}</div></div>`;
-
+    /* V2.4.0: bp & tot harus dideklarasikan SEBELUM dipakai p2 (sebelumnya TDZ → ReferenceError, cetak batal diam-diam) */
     const bp=inc('bpss')?BPX.print(a,TB,BX):'';
     const tot=bp?3:2;
+    const p2=`<div class="pg"><div class="in">${run}${blocks.join('')}${ttd}${ft}</div><div class="pn">Halaman 2 dari ${tot} · ${e(docNo)}</div></div>`;
+
     const p3=bp?`<div class="pg"><div class="in">${run}<div class="ttl"><div class="t1">LAMPIRAN: PERKEMBANGAN ASESMEN BPSS</div></div>${bp}</div><div class="pn">Halaman 3 dari 3 · ${e(docNo)}</div></div>`:'';
     if(inc('bpss')&&!bp)SRIT.Notify('Belum ada data BPSS untuk siswa ini','warn');
     const css=`@page{size:A4;margin:20mm}*{box-sizing:border-box}html,body{margin:0;padding:0}body{font-family:"Segoe UI",Arial,Helvetica,sans-serif;color:#111;-webkit-print-color-adjust:exact;print-color-adjust:exact}
