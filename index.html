@@ -663,7 +663,7 @@ a{text-decoration:none}
    ========================================================================= */
 window.SRIT = window.SRIT || {};
 /* V1.9.93 — versi & tanggal rilis paket ini (tampilan). WAJIB sama dengan APP_INFO_ di Config.gs dan nama cache di srit-app/sw.js; build.py memeriksanya. */
-SRIT.VERSION = { v: '2.3.0', tgl: '2026-12-05' };
+SRIT.VERSION = { v: '2.3.5', tgl: '2026-12-17' };
 const $=(s,r=document)=>r.querySelector(s);
 const $$=(s,r=document)=>[...r.querySelectorAll(s)];
 
@@ -2071,22 +2071,35 @@ SRIT.Approval=(function(){
 
 // ---------- FILTER JENJANG / JENIS KELAMIN / TANGGAL + REKAP JUMLAH (dipakai daftar Izin, Pelanggaran, Pembinaan, Kasus, dll.) ----------
 // mo = {date:'TANGGAL', dateEnd:'KEMBALI' (opsional: rentang, dihitung bila beririsan), anak:'ANAK' | kamar:'KAMAR' (penentu jenjang/JK)}
+SRIT.Wilayah={
+  // V2.3.2: wilayah wali asrama = jenjang, asrama, gedung akun; kolom kosong = semua
+  akun(){const u=SRIT.Auth.user||{},me=SRIT.Store.read('USERS').find(x=>x.ID===u.ID)||u,roles=SRIT.Auth.roleIds();
+    if(roles.indexOf('WALI_ASRAMA')<0||roles.some(r=>['SUPER_ADMIN','ADMIN','KEPALA_SEKOLAH','WAKASEK_KEASRAMAAN'].indexOf(r)>=0))return null;
+    const p=v=>String(v||'').split(/[,;|]/).map(x=>x.trim().toUpperCase()).filter(Boolean),w={jj:p(me.JENJANG),as:p(me.ASRAMA),gd:p(me.GEDUNG)};
+    return w.jj.length||w.as.length||w.gd.length?w:null;},
+  boleh(a){const w=SRIT.Wilayah.akun();return !w||SRIT.Wilayah.cocok(a,w)||SRIT.Asuh.waliAnak(a)===(SRIT.Auth.user||{}).ID;},
+  anak(){return SRIT.Store.read('ANAK').filter(SRIT.Wilayah.boleh);},
+  cocok(x,w){w=w===undefined?this.akun():w;if(!w)return true;const c=(l,v)=>!l.length||v===undefined||l.indexOf(String(v||'').trim().toUpperCase())>=0;
+    return c(w.jj,x.JENJANG)&&c(w.as,x.ASRAMA)&&c(w.gd,x.GEDUNG);}
+};
 SRIT.Monitor={
   JJ(){const b=['SRD','SRMP','SRMA'];SRIT.Store.read('ANAK').forEach(a=>{const j=String(a.JENJANG||'').toUpperCase();if(j&&b.indexOf(j)<0)b.push(j);});return b;},
   D(r,mo){return String((mo.dateOf?mo.dateOf(r):r[mo.date])||'').slice(0,10);},
-  seg(r,mo){const x=mo.anak?(SRIT.Repo.getById('ANAK',r[mo.anak])||{}):mo.kamar?(SRIT.Repo.getById('KAMAR',r[mo.kamar])||{}):{};return {jj:String(x.JENJANG||'').toUpperCase(),jk:x.JK==='L'||x.JK==='P'?x.JK:''};},
+  seg(r,mo){const x=mo.anak?(SRIT.Repo.getById('ANAK',r[mo.anak])||{}):mo.kamar?(SRIT.Repo.getById('KAMAR',r[mo.kamar])||{}):{};return {x,as:String(x.ASRAMA||''),jj:String(x.JENJANG||'').toUpperCase(),jk:x.JK==='L'||x.JK==='P'?x.JK:''};},
   rng(p){const t=SRIT.Util.todayISO(),g=n=>SRIT.Asuh._geser(t,n),y=+t.slice(0,4),mm=+t.slice(5,7),iso=d=>d.toISOString().slice(0,10);
     if(p==='hari')return {from:t,to:t};if(p==='7')return {from:g(-6),to:t};if(p==='30')return {from:g(-29),to:t};
     if(p==='bulan')return {from:iso(new Date(Date.UTC(y,mm-1,1))),to:iso(new Date(Date.UTC(y,mm,0)))};
     if(p==='lalu')return {from:iso(new Date(Date.UTC(y,mm-2,1))),to:iso(new Date(Date.UTC(y,mm-1,0)))};
     return {from:'',to:''};},
   // predikat baris; skip='seg' = abaikan filter jenjang/JK (untuk menghitung sebaran per jenjang)
-  pred(mo,m,skip){return r=>{
-      if((mo.anak||mo.kamar)&&skip!=='seg'&&(m.jj||m.jk)){const g=this.seg(r,mo);if(m.jj&&g.jj!==m.jj)return false;if(m.jk&&g.jk!==m.jk)return false;}
+  pred(mo,m,skip){const w=SRIT.Wilayah.akun();return r=>{
+      if(w&&(mo.anak||mo.kamar)&&!SRIT.Wilayah.cocok(this.seg(r,mo).x,w))return false;
+      if((mo.anak||mo.kamar)&&skip!=='seg'&&(m.jj||m.as||m.jk)){const g=this.seg(r,mo);if(m.as&&g.as!==m.as)return false;if(m.jj&&g.jj!==m.jj)return false;if(m.jk&&g.jk!==m.jk)return false;}
       const d=this.D(r,mo),e=mo.dateEnd?(String(r[mo.dateEnd]||'').slice(0,10)||d):d;
       if(m.from&&e<m.from)return false;if(m.to&&d>m.to)return false;return true;};},
   ctl(mo,m){const E=SRIT.Util.esc,seg=(mo.anak||mo.kamar);
     return (seg?`<div><label class="form-label-sm">Jenjang</label><select class="form-select form-select-sm sf-mon" data-mk="jj"><option value="">Semua</option>${this.JJ().map(j=>`<option value="${E(j)}" ${m.jj===j?'selected':''}>${E(j)}</option>`).join('')}</select></div>
+      <div><label class="form-label-sm">Asrama</label><select class="form-select form-select-sm sf-mon" data-mk="as"><option value="">Semua</option>${SRIT.Store.read('ASRAMA').map(a=>`<option value="${E(a.ID)}" ${m.as===a.ID?'selected':''}>${E(a.NAME)}</option>`).join('')}</select></div>
       <div><label class="form-label-sm">Jenis kelamin</label><select class="form-select form-select-sm sf-mon" data-mk="jk"><option value="">Semua</option><option value="L" ${m.jk==='L'?'selected':''}>Putra</option><option value="P" ${m.jk==='P'?'selected':''}>Putri</option></select></div>`:'')
      +`<div><label class="form-label-sm">Periode</label><select class="form-select form-select-sm" id="sfMonPer">${[['','Semua tanggal'],['hari','Hari ini'],['7','7 hari terakhir'],['30','30 hari terakhir'],['bulan','Bulan ini'],['lalu','Bulan lalu'],['x','Pilih tanggal']].map(o=>`<option value="${o[0]}" ${(m.per||'')===o[0]?'selected':''}>${o[1]}</option>`).join('')}</select></div>
       <div><label class="form-label-sm">Dari</label><input type="date" class="form-control form-control-sm sf-mon" data-mk="from" value="${E(m.from||'')}"></div>
@@ -2098,10 +2111,11 @@ SRIT.Monitor={
   chips(mo,m,root){const fd=SRIT.Util.fmtDateShort,out=[];
     const reset=ks=>()=>{ks.forEach(k=>{m[k]='';});if(ks.indexOf('from')>=0)m.per='';this.sync(root||document,m);};
     if(m.jj)out.push({label:'Jenjang: '+m.jj,clear:reset(['jj'])});
+    if(m.as)out.push({label:'Asrama: '+((SRIT.Repo.getById('ASRAMA',m.as)||{}).NAME||m.as),clear:reset(['as'])});
     if(m.jk)out.push({label:'Jenis kelamin: '+(m.jk==='L'?'Putra':'Putri'),clear:reset(['jk'])});
     if(m.from||m.to)out.push({label:'Tanggal: '+(m.from&&m.to?(m.from===m.to?fd(m.from):fd(m.from)+' - '+fd(m.to)):m.from?'sejak '+fd(m.from):'sampai '+fd(m.to)),clear:reset(['from','to'])});
     return out;},
-  clearAll(m){m.jj='';m.jk='';m.from='';m.to='';m.per='';},
+  clearAll(m){m.as='';m.jj='';m.jk='';m.from='';m.to='';m.per='';},
   // kotak rekap: total, jumlah anak berbeda, sebaran jenjang x JK (klik untuk memilih jenjang), rincian per tanggal
   rekap(box,noSeg,full,mo,m,onPick){
     if(!box)return;const E=SRIT.Util.esc,fd=SRIT.Util.fmtDateShort,JJ=this.JJ(),cnt={};JJ.forEach(j=>{cnt[j]={L:0,P:0,T:0};});let lain=0;
@@ -2307,7 +2321,7 @@ const _scopeBadge=r=>{const jj=r.JENJANG&&r.JENJANG!=='SEMUA'?r.JENJANG:'Semua';
 const _absBtn=(key,perm)=>r=>{const on=(r.ABSENSI||'YA')!=='TIDAK';return SRIT.Auth.can(perm+':UPDATE')?`<button class="btn btn-sm py-0 ${on?'btn-success':'btn-outline-secondary'}" title="${on?'Klik: jadikan tanpa absensi':'Klik: jadikan pakai absensi'}" onclick="SRIT.Features['${key}'].toggleAbsensi('${r.ID}')">${on?'<i class="bi bi-check2-square"></i> Ya':'<i class="bi bi-slash-circle"></i> Tidak'}</button>`:`<span class="badge-soft ${on?'st-HADIR':'st-BELUM'}">${on?'Ya':'Tidak'}</span>`;};
 
 /* ===== Helper opsi dropdown (didefinisikan sebelum fitur yang memakainya) ===== */
-const anakOpts=()=>SRIT.Store.read('ANAK').filter(a=>a.STATUS==='AKTIF').map(a=>({v:a.ID,t:a.NAMA+' ('+a.NIS+')'}));
+const anakOpts=()=>SRIT.Wilayah.anak().filter(a=>a.STATUS==='AKTIF').map(a=>({v:a.ID,t:a.NAMA+' ('+a.NIS+')'}));
 const kamarOpts=()=>SRIT.Store.read('KAMAR').map(k=>({v:k.ID,t:k.NAME}));
 const waliAsramaOpts=()=>SRIT.Store.read('WALI_ASRAMA').filter(w=>w.STATUS!=='NONAKTIF').map(w=>({v:w.ID,t:w.NAME+' ('+((SRIT.Repo.getById('ASRAMA',w.ASRAMA)||{}).NAME||'-')+')'}));
 const waliAsramaName=id=>(SRIT.Repo.getById('WALI_ASRAMA',id)||{}).NAME||id||'-';
@@ -2900,8 +2914,8 @@ SRIT.Features.anak={
           </div>
         </div>
         <div><label class="form-label-sm">Jenjang</label><select class="form-select form-select-sm" id="anJenjang"><option value="">Semua</option>${['SRD','SRMP','SRMA'].map(j=>`<option ${this.state.jenjang===j?'selected':''}>${j}</option>`).join('')}</select></div>
-        <div><label class="form-label-sm">Jenis Kelamin</label><select class="form-select form-select-sm" id="anJk"><option value="">Semua</option><option value="L" ${this.state.jk==='L'?'selected':''}>Putra</option><option value="P" ${this.state.jk==='P'?'selected':''}>Putri</option></select></div>
         <div><label class="form-label-sm">Asrama</label><select class="form-select form-select-sm" id="anAsrama"><option value="">Semua</option>${asr.map(a=>`<option value="${a.ID}" ${this.state.asrama===a.ID?'selected':''}>${a.NAME}</option>`).join('')}</select></div>
+        <div><label class="form-label-sm">Jenis Kelamin</label><select class="form-select form-select-sm" id="anJk"><option value="">Semua</option><option value="L" ${this.state.jk==='L'?'selected':''}>Putra</option><option value="P" ${this.state.jk==='P'?'selected':''}>Putri</option></select></div>
         <div><label class="form-label-sm">Status</label><select class="form-select form-select-sm" id="anStatus"><option value="">Semua</option><option value="AKTIF" ${this.state.status==='AKTIF'?'selected':''}>Aktif</option><option value="NONAKTIF" ${this.state.status==='NONAKTIF'?'selected':''}>Tidak Aktif</option></select></div>
         <div><label class="form-label-sm">Kelengkapan Data</label><select class="form-select form-select-sm" id="anLengkap"><option value="">Semua</option><option value="lengkap" ${this.state.lengkap==='lengkap'?'selected':''}>Lengkap</option><option value="belum" ${this.state.lengkap==='belum'?'selected':''}>Belum lengkap</option></select></div>
         <div><label class="form-label-sm">Per Halaman</label><select class="form-select form-select-sm" id="anSize"><option>25</option><option>50</option><option>100</option></select></div>
@@ -3009,7 +3023,7 @@ SRIT.Features.anak={
     });
   },
   exportCSV(){
-    const all=SRIT.Api.list('ANAK',{page:1,size:100000,search:this.state.search,searchFields:['NAMA','NIS'],filters:{JENJANG:this.state.jenjang,JK:this.state.jk,ASRAMA:this.state.asrama,STATUS:this.state.status},where:this.state.lengkap?(a=>{const n=this._filled(a);return this.state.lengkap==='lengkap'?n===this.OPT_FIELDS.length:n<this.OPT_FIELDS.length;}):null}).rows;
+    const all=SRIT.Api.list('ANAK',{page:1,size:100000,search:this.state.search,searchFields:['NAMA','NIS'],filters:{JENJANG:this.state.jenjang,JK:this.state.jk,ASRAMA:this.state.asrama,STATUS:this.state.status},where:a=>{if(!SRIT.Wilayah.boleh(a))return false;if(!this.state.lengkap)return true;const n=this._filled(a);return this.state.lengkap==='lengkap'?n===this.OPT_FIELDS.length:n<this.OPT_FIELDS.length;}}).rows;
     if(!all.length){SRIT.Notify('Tidak ada data','warn');return;}
     let csv='NIK,Nomor KK,NISN,NIS,Nama Lengkap,Tempat Lahir,Tanggal Lahir,Jenis Kelamin,Jenjang,Sekolah Asal,Alamat,Desa,Kecamatan,Orang Tua,No HP,Kelas,Tahun Ajaran,Asrama,Kamar,Wali Asuh,Status,Tanggal Masuk,Tanggal Keluar\n';
     const tx=v=>v?'="'+String(v)+'"':'';   // angka panjang/berawalan 0 tetap utuh saat dibuka di Excel
@@ -3022,7 +3036,7 @@ SRIT.Features.anak={
       searchFields:['NAMA','NIS','KELAS','JENJANG'],
       refSearch:[{table:'ASRAMA',field:'ASRAMA'},{table:'GEDUNG',field:'GEDUNG'},{table:'KAMAR',field:'KAMAR'},{table:'WALI_ASUH',field:'WALI_ASUH'}],
       filters:{JENJANG:this.state.jenjang,JK:this.state.jk,ASRAMA:this.state.asrama,STATUS:this.state.status},
-      where:this.state.lengkap?(a=>{const n=this._filled(a);return this.state.lengkap==='lengkap'?n===this.OPT_FIELDS.length:n<this.OPT_FIELDS.length;}):null});
+      where:a=>{if(!SRIT.Wilayah.boleh(a))return false;if(!this.state.lengkap)return true;const n=this._filled(a);return this.state.lengkap==='lengkap'?n===this.OPT_FIELDS.length:n<this.OPT_FIELDS.length;}});
     const t=$('#anTable');
     const ket=a=>{
       const asr=(SRIT.Repo.getById('ASRAMA',a.ASRAMA)||{}).NAME||'-';
@@ -3169,7 +3183,7 @@ SRIT.Features.absensi={
   render(host){SRIT.UI.setPage('Absensi','Absensi');
     {const j=this._jj();if(j.length===1&&!this.state._jjInit){this.state.jenjang=j[0];this.state._jjInit=true;}}
     const asrama=SRIT.Store.read('ASRAMA');
-    const kelasList=[...new Set(SRIT.Store.read('ANAK').map(a=>a.KELAS).filter(Boolean))].sort();
+    const kelasList=[...new Set(SRIT.Wilayah.anak().map(a=>a.KELAS).filter(Boolean))].sort();
     host.innerHTML=`
       <div class="card-srit p-3 mb-3">
         <div class="filter-bar">
@@ -3253,7 +3267,7 @@ SRIT.Features.absensi={
   },
   _kelasOpts(){
     const s=this.state;
-    return [...new Set(SRIT.Store.read('ANAK').filter(a=>(!s.jenjang||a.JENJANG===s.jenjang)&&(!s.asrama||a.ASRAMA===s.asrama)).map(a=>a.KELAS).filter(Boolean))].sort((x,y)=>String(x).localeCompare(String(y),'id',{numeric:true}));
+    return [...new Set(SRIT.Wilayah.anak().filter(a=>(!s.jenjang||a.JENJANG===s.jenjang)&&(!s.asrama||a.ASRAMA===s.asrama)).map(a=>a.KELAS).filter(Boolean))].sort((x,y)=>String(x).localeCompare(String(y),'id',{numeric:true}));
   },
   _ddFilter(dd,q){q=String(q||'').trim().toLowerCase();dd.querySelectorAll('.ab-dd-opt').forEach(o=>{o.style.display=(!q||o.textContent.toLowerCase().indexOf(q)>=0)?'':'none';});},
   _renderDD(){
@@ -4077,7 +4091,7 @@ SRIT.Features.absensi={
       <div class="text-muted-2 mt-1" style="font-size:11px">Ambil ${ENROLL_MIN}\u2013${ENROLL_MAX} sampel: hadap depan, sedikit menoleh kiri/kanan, pencahayaan cukup, tanpa masker/topi. Hanya satu wajah di layar.</div>`;
     const fill=()=>{
       const q=($('#abFeQ').value||'').trim().toLowerCase();
-      const rows=SRIT.Store.read('ANAK').filter(a=>a.STATUS==='AKTIF'&&(!q||String(a.NAMA||'').toLowerCase().indexOf(q)>=0||String(a.NIS||'').toLowerCase().indexOf(q)>=0)).slice(0,60);
+      const rows=SRIT.Wilayah.anak().filter(a=>a.STATUS==='AKTIF'&&(!q||String(a.NAMA||'').toLowerCase().indexOf(q)>=0||String(a.NIS||'').toLowerCase().indexOf(q)>=0)).slice(0,60);
       $('#abFeSel').innerHTML=rows.map(a=>`<option value="${esc(a.ID)}">${esc(a.NAMA)} (${esc(a.NIS||'-')})</option>`).join('');
       if(rows.length===1)$('#abFeSel').value=rows[0].ID;
     };
@@ -4135,7 +4149,7 @@ SRIT.Features.absensi={
   _localGal(){const m=this._localRaw();return Object.keys(m).map(id=>({id:id,nama:m[id].nama||'',s:(m[id].s||[]).map(v=>Float32Array.from(v))}));},
   _localSave(id,samples){
     try{
-      const m=this._localRaw(),a=SRIT.Store.read('ANAK').find(x=>String(x.ID)===String(id));
+      const m=this._localRaw(),a=SRIT.Wilayah.anak().find(x=>String(x.ID)===String(id));
       m[id]={nama:a?a.NAMA:'',s:samples.slice(-5)};
       localStorage.setItem('srit_face_local',JSON.stringify(m));return true;
     }catch(e){return false;}
@@ -4774,7 +4788,7 @@ SRIT.OPSUI=(function(){
     return `<span class="ops-meter"><span class="ops-meter-bar t-${tone}" style="width:${p}%"></span></span><b>${E(v)}</b>`;};
   // field tanggal: nilai bawaan selalu "hari ini" saat formulir dibuka (bukan saat aplikasi dimuat)
   const dateField=()=>({k:'TANGGAL',label:'Tanggal',type:'date',required:true,get default(){return SRIT.Util.todayISO();}});
-  const anakOpts=()=>SRIT.Store.read('ANAK').filter(a=>a.STATUS==='AKTIF').map(a=>({v:a.ID,t:a.NAMA+' ('+a.NIS+')'}));
+  const anakOpts=()=>SRIT.Wilayah.anak().filter(a=>a.STATUS==='AKTIF').map(a=>({v:a.ID,t:a.NAMA+' ('+a.NIS+')'}));
   const sel=(vals)=>vals.map(v=>({v:v,t:v}));
   const K=(l,v,i,t)=>({l:l,v:v,i:i,t:t||'pri'});
   const base=rows=>[K('Total catatan',fmt(rows.length),'bi-collection'),K('Hari ini',fmt(rows.filter(r=>D(r)===today()).length),'bi-calendar-check','ok')];
@@ -6375,6 +6389,53 @@ regFeature('tatatertib',{title:'Tata Tertib',table:'TATA_TERTIB',perm:'tataterti
       const b2=m.el.querySelector('#plAses');if(b2)b2.onclick=()=>{m.close();this.asesmen(id);};
     }
   });
+  // ---------- TAB REKAP SEBARAN (V2.3.1) ----------
+  const listRender=F.render,TK=['RINGAN','SEDANG','BERAT'];
+  F.render=function(host){
+    this._host=host;this._tab=this._tab||'daftar';
+    host.innerHTML=`<ul class="nav nav-pills mb-3 gap-1">${[['daftar','bi-clipboard2-check-fill','Daftar Pelanggaran'],['rekap','bi-bar-chart-line','Rekap Sebaran']].map(t=>`<li class="nav-item"><button type="button" class="nav-link py-1 px-3 ${this._tab===t[0]?'active':''}" data-pltab="${t[0]}"><i class="bi ${t[1]}"></i> ${t[2]}</button></li>`).join('')}</ul><div></div>`;
+    const body=host.lastElementChild;
+    host.querySelectorAll('[data-pltab]').forEach(b=>b.onclick=()=>{this._tab=b.dataset.pltab;this.render(host);});
+    if(this._tab==='rekap'){SRIT.UI.setPage(this.cfg.title,this.cfg.title);this.rekapSebaran(body);}
+    else{listRender.call(this,body);this._host=host;}
+  };
+  F.rekapSebaran=function(box){
+    const f=this._rk=this._rk||{from:'',to:'',jj:'',as:'',jk:''},w=SRIT.Wilayah.akun(),JJ=SRIT.Monitor.JJ().filter(j=>(!w||!w.jj.length||w.jj.indexOf(j)>=0)&&(!f.jj||f.jj===j));
+    const rows=SRIT.Store.read('PELANGGARAN').filter(r=>{const d=String(r.TANGGAL||'').slice(0,10);return (!f.from||d>=f.from)&&(!f.to||d<=f.to);})
+      .filter(r=>{const a=SRIT.Repo.getById('ANAK',r.ANAK)||{};return SRIT.Wilayah.cocok(a,w)&&(!f.jj||String(a.JENJANG||'').toUpperCase()===f.jj)&&(!f.as||a.ASRAMA===f.as)&&(!f.jk||a.JK===f.jk);}).map(r=>{const a=SRIT.Repo.getById('ANAK',r.ANAK)||{};return {anak:r.ANAK,nama:a.NAMA||r.NAMA_ANAK||'-',kelas:a.KELAS||'',jj:String(a.JENJANG||'').toUpperCase(),jk:a.JK,tk:r.TINGKAT||'RINGAN',at:aturanTxt(r)};});
+    const lain=rows.filter(r=>JJ.indexOf(r.jj)<0||(r.jk!=='L'&&r.jk!=='P')).length,csv=[];
+    const tabel=(judul,head,isi)=>{csv.push([judul],head,...isi,[]);
+      return `<div class="card-srit p-3 mb-3"><div class="fw-bold mb-2">${E(judul)}</div><div style="overflow:auto"><table class="table table-sm table-bordered table-srit mb-0" style="font-size:13px"><thead><tr>${head.map(h=>`<th>${E(h)}</th>`).join('')}</tr></thead><tbody>${isi.length?isi.map(b=>`<tr>${b.map(c=>`<td>${E(c)}</td>`).join('')}</tr>`).join(''):`<tr><td colspan="${head.length}" class="text-muted-2 text-center">Belum ada data</td></tr>`}</tbody></table></div></div>`;};
+    // baris = jenis/tingkat; kolom = Putra & Putri tiap jenjang, lalu total
+    const silang=(judul,label,keys,ambil,urut)=>{
+      const hit=(l,j,jk)=>l.filter(r=>(!j||r.jj===j)&&(!jk||r.jk===jk)).length;
+      const baris=(nm,l)=>[nm,...JJ.flatMap(j=>[hit(l,j,'L'),hit(l,j,'P')]),hit(l,'','L'),hit(l,'','P'),l.length];
+      let isi=keys.map(k=>baris(k,rows.filter(r=>ambil(r)===k)));
+      if(urut)isi.sort((a,b)=>b[b.length-1]-a[a.length-1]);
+      if(rows.length)isi.push(baris('TOTAL',rows));
+      return tabel(judul,[label,...JJ.flatMap(j=>[j+' Putra',j+' Putri']),'Total Putra','Total Putri','Total'],isi);
+    };
+    const peringkat=j=>{
+      const m={};rows.filter(r=>r.jj===j).forEach(r=>{const x=m[r.anak]=m[r.anak]||{nama:r.nama,kelas:r.kelas,jk:r.jk,RINGAN:0,SEDANG:0,BERAT:0,n:0};x[r.tk]=(x[r.tk]||0)+1;x.n++;});
+      const l=Object.values(m).sort((a,b)=>b.n-a.n||b.BERAT-a.BERAT||b.SEDANG-a.SEDANG||a.nama.localeCompare(b.nama));
+      return tabel('Urutan Pelanggaran Terbanyak — Jenjang '+j,['No','Nama Anak','Kelas','JK','Ringan','Sedang','Berat','Total'],l.map((x,i)=>[i+1,x.nama,x.kelas,x.jk==='L'?'Putra':x.jk==='P'?'Putri':'-',x.RINGAN,x.SEDANG,x.BERAT,x.n]));
+    };
+    const html=silang('Sebaran Jenis Pelanggaran per Jenis Kelamin per Jenjang','Jenis Pelanggaran',[...new Set(rows.map(r=>r.at))],r=>r.at,true)
+      +silang('Sebaran Tingkat Pelanggaran per Jenis Kelamin per Jenjang','Tingkat',TK,r=>r.tk,false)+JJ.map(peringkat).join('');
+    const boleh=SRIT.Auth.can('pelanggaran:EXPORT')||SRIT.Auth.isSuper();
+    box.innerHTML=`<div class="card-srit p-3 mb-3 d-flex flex-wrap gap-2 align-items-end">
+      ${[['jj','Jenjang',SRIT.Monitor.JJ().filter(j=>!w||!w.jj.length||w.jj.indexOf(j)>=0).map(j=>[j,j])],['as','Asrama',SRIT.Store.read('ASRAMA').filter(a=>!w||!w.as.length||w.as.indexOf(String(a.ID).toUpperCase())>=0).map(a=>[a.ID,a.NAME])],['jk','Jenis kelamin',[['L','Putra'],['P','Putri']]]].map(s=>`<div><label class="form-label-sm">${s[1]}</label><select class="form-select form-select-sm" data-rk="${s[0]}"><option value="">Semua</option>${s[2].map(o=>`<option value="${E(o[0])}" ${f[s[0]]===o[0]?'selected':''}>${E(o[1])}</option>`).join('')}</select></div>`).join('')}
+      ${[['from','Dari'],['to','Sampai']].map(x=>`<div><label class="form-label-sm">${x[1]}</label><input type="date" class="form-control form-control-sm" data-rk="${x[0]}" value="${E(f[x[0]])}"></div>`).join('')}
+      ${boleh?'<button type="button" class="btn btn-sm btn-outline-success" data-csv><i class="bi bi-download"></i> Unduh CSV</button>':''}
+      <div class="text-muted-2" style="font-size:12px">${rows.length} pelanggaran${lain?' · '+lain+' tanpa data jenjang/jenis kelamin lengkap':''}</div></div>${html}`;
+    box.querySelectorAll('[data-rk]').forEach(i=>i.onchange=()=>{f[i.dataset.rk]=i.value;this.rekapSebaran(box);});
+    const b=box.querySelector('[data-csv]');
+    if(b)b.onclick=()=>{
+      const q=v=>{let t=String(v);if(/^[=+\-@]/.test(t))t="'"+t;return '"'+t.replace(/"/g,'""')+'"';};
+      const u=URL.createObjectURL(new Blob(['\ufeff'+csv.map(r=>r.map(q).join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'})),a=document.createElement('a');
+      a.href=u;a.download='rekap_sebaran_pelanggaran_'+SRIT.Util.todayISO()+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(u),2000);
+    };
+  };
 })();
 </script>
 
@@ -6432,9 +6493,9 @@ SRIT.Features['pembinaan']={
   _isWali(){const id=this._me();return !!id&&SRIT.Store.read('WALI_ASUH').some(w=>w.ID===id);},
   /** Pengguna yang berstatus wali asuh dibatasi ke anak/kelompok asuhnya, kecuali Super Admin atau pemegang izin Kelola. */
   _scoped(){return this._isWali()&&!SRIT.Auth.isSuper()&&!SRIT.Auth.can('pembinaan:MANAGE');},
-  _myAnak(){const id=this._me();return SRIT.Store.read('ANAK').filter(a=>SRIT.Asuh.aktif(a)&&SRIT.Asuh.waliAnak(a)===id);},
+  _myAnak(){const id=this._me();return SRIT.Wilayah.anak().filter(a=>SRIT.Asuh.aktif(a)&&SRIT.Asuh.waliAnak(a)===id);},
   _myKel(){const id=this._me();return SRIT.Store.read('KELOMPOK_ASUH').filter(k=>k.WALI_ASUH===id);},
-  _anakList(){return this._scoped()?this._myAnak():SRIT.Store.read('ANAK').filter(a=>SRIT.Asuh.aktif(a));},
+  _anakList(){return this._scoped()?this._myAnak():SRIT.Wilayah.anak().filter(a=>SRIT.Asuh.aktif(a));},
   _kelList(){return this._scoped()?this._myKel():SRIT.Store.read('KELOMPOK_ASUH');},
   _inScope(anakId){return !this._scoped()||this._myAnak().some(a=>a.ID===anakId);},
   // ---- data ----
@@ -6687,7 +6748,7 @@ SRIT.Features['pembinaan']={
     const fotoPel=pelId||(cur&&cur.pel)||'';   // foto dokumentasi hanya untuk pembinaan yang menindaklanjuti pelanggaran (V2.0.0)
     const lama=cur&&cur.src==='CATATAN_PERKEMBANGAN',anak=this._anakList().sort((x,y)=>String(x.NAMA||'').localeCompare(String(y.NAMA||''),'id'));
     if(!cur&&!pel&&!anak.length){SRIT.Notify(this._scoped()?'Belum ada anak asuh yang didistribusikan kepada Anda':'Belum ada data anak aktif','warn');return;}
-    const opts=(cur?SRIT.Store.read('ANAK').filter(a=>a.ID===cur.anak):(pel?SRIT.Store.read('ANAK').filter(a=>a.ID===pel.ANAK):anak)).map(a=>`<option value="${E(a.ID)}" ${(cur?cur.anak:presetAnak)===a.ID?'selected':''}>${E(a.NAMA)}${a.NIS?' ('+E(a.NIS)+')':''}${a.KELAS?' · '+E(a.KELAS):''}</option>`).join('');
+    const opts=(cur?SRIT.Wilayah.anak().filter(a=>a.ID===cur.anak):(pel?SRIT.Wilayah.anak().filter(a=>a.ID===pel.ANAK):anak)).map(a=>`<option value="${E(a.ID)}" ${(cur?cur.anak:presetAnak)===a.ID?'selected':''}>${E(a.NAMA)}${a.NIS?' ('+E(a.NIS)+')':''}${a.KELAS?' · '+E(a.KELAS):''}</option>`).join('');
     const m=SRIT.Modal.open({title:pel?'Buat Pembinaan dari Pelanggaran':(cur?'Ubah':'Tulis')+' Konseling Individu',size:'modal-lg',
       body:`<div class="row g-2">
         ${pel?`<div class="col-12"><div class="p-2" style="font-size:12px;border-left:4px solid var(--srit-warning,#f0ad4e);background:rgba(240,173,78,.10);border-radius:6px"><b><i class="bi bi-link-45deg"></i> Menindaklanjuti pelanggaran</b> &middot; ${E(U.fmtDateShort(pel.TANGGAL))} &middot; ${E((tt.KODE?tt.KODE+' — ':'')+(tt.JUDUL||'-'))} &middot; tingkat ${E(pel.TINGKAT||'-')}<div class="text-muted-2">Satu pelanggaran hanya memiliki satu pembinaan; perkembangan berikutnya dicatat di sini (ubah / tindak lanjut), bukan dengan pembinaan baru.</div></div></div>`:''}
@@ -6765,7 +6826,7 @@ SRIT.Features['pembinaan']={
       </div>`,
       footer:'<button class="btn btn-light btn-sm" data-bs-dismiss="modal">Batal</button><button class="btn btn-primary btn-sm" id="jfSave"><i class="bi bi-check2"></i> Simpan</button>'});
     const root=m.el,q=s=>root.querySelector(s),saved=cur?new Set(parse(cur.PESERTA)):null;this._hintBind(root);
-    const members=()=>SRIT.Store.read('ANAK').filter(a=>SRIT.Asuh.aktif(a)&&a.KELOMPOK===q('#jfKel').value).sort((x,y)=>String(x.NAMA||'').localeCompare(String(y.NAMA||''),'id'));
+    const members=()=>SRIT.Wilayah.anak().filter(a=>SRIT.Asuh.aktif(a)&&a.KELOMPOK===q('#jfKel').value).sort((x,y)=>String(x.NAMA||'').localeCompare(String(y.NAMA||''),'id'));
     const info=()=>{const n=root.querySelectorAll('#jfPes input').length,h=root.querySelectorAll('#jfPes input:checked').length;q('#jfPesInfo').textContent=n?'Hadir '+h+' dari '+n+' anggota.':'';};
     const draw=()=>{
       const ms=members();
@@ -6800,7 +6861,7 @@ SRIT.Features['pembinaan']={
       </div>`,
       footer:'<button class="btn btn-light btn-sm" data-bs-dismiss="modal">Batal</button><button class="btn btn-primary btn-sm" id="jfSave"><i class="bi bi-check2"></i> Simpan</button>'});
     const root=m.el,q=s=>root.querySelector(s);this._hintBind(root);
-    const peserta=()=>SRIT.Store.read('ANAK').filter(a=>SRIT.Asuh.aktif(a)&&(!q('#jfJj').value||a.JENJANG===q('#jfJj').value)&&(!q('#jfAsr').value||a.ASRAMA===q('#jfAsr').value));
+    const peserta=()=>SRIT.Wilayah.anak().filter(a=>SRIT.Asuh.aktif(a)&&(!q('#jfJj').value||a.JENJANG===q('#jfJj').value)&&(!q('#jfAsr').value||a.ASRAMA===q('#jfAsr').value));
     const cnt=()=>{const has=q('#jfJj').value||q('#jfAsr').value;q('#jfCnt').textContent=has?'Anak aktif dalam cakupan: '+peserta().length+'.':'';};
     q('#jfJj').onchange=cnt;q('#jfAsr').onchange=cnt;cnt();
     q('#jfSave').onclick=()=>{
@@ -7307,7 +7368,7 @@ SRIT.Features.insiden={
     const r=id?SRIT.Repo.getById('INSIDEN',id):{};
     if(id&&!r){SRIT.Notify('Data tidak ditemukan','err');return;}
     const kat=K.KATEGORI.slice();if(r.KATEGORI&&kat.indexOf(r.KATEGORI)<0)kat.unshift(r.KATEGORI);
-    const anakList=SRIT.Store.read('ANAK').filter(a=>a.STATUS==='AKTIF');
+    const anakList=SRIT.Wilayah.anak().filter(a=>a.STATUS==='AKTIF');
     const temu=id?(r.WAKTU_TEMU||''):K.nowLocal();   // data lama tanpa jam temu: jangan mengarang jam (agar tidak muncul batas lapor palsu)
     const tk0=r.TINGKAT||(id?K.tingkatOf(r):'RINGAN'),th0=id?K.tahapOf(r):1;
     const canK=SRIT.Approval.canKasus(),lockTk=!!id&&r.KLASIFIKASI_STATUS==='DITETAPKAN'&&!canK;
@@ -7577,8 +7638,8 @@ SRIT.Features.penghuni={
             <button type="button" id="phSearchClear" class="sf-clear-x" style="display:${this.state.search?'flex':'none'}" title="Hapus pencarian"><i class="bi bi-x-circle-fill"></i></button>
           </div>
         </div>
-        <div><label class="form-label-sm">Asrama</label><select class="form-select form-select-sm" id="phAsrama"><option value="">Semua</option>${asr.map(a=>`<option value="${a.ID}" ${this.state.asrama===a.ID?'selected':''}>${a.NAME}</option>`).join('')}</select></div>
         <div><label class="form-label-sm">Jenjang</label><select class="form-select form-select-sm" id="phJenjang"><option value="">Semua</option>${['SRD','SRMP','SRMA'].map(j=>`<option ${this.state.jenjang===j?'selected':''}>${j}</option>`).join('')}</select></div>
+        <div><label class="form-label-sm">Asrama</label><select class="form-select form-select-sm" id="phAsrama"><option value="">Semua</option>${asr.map(a=>`<option value="${a.ID}" ${this.state.asrama===a.ID?'selected':''}>${a.NAME}</option>`).join('')}</select></div>
         <div><label class="form-label-sm">Status Tempat Tidur</label><select class="form-select form-select-sm" id="phBed"><option value="">Semua</option><option value="PUNYA" ${this.state.bed==='PUNYA'?'selected':''}>Sudah ada tempat tidur</option><option value="BELUM" ${this.state.bed==='BELUM'?'selected':''}>Belum ada tempat tidur</option></select></div>
         <div><label class="form-label-sm">Status</label><select class="form-select form-select-sm" id="phStatus"><option value="">Semua</option>${['AKTIF','IZIN','PULANG','SAKIT','PINDAH','NONAKTIF','LULUS'].map(s=>`<option ${this.state.status===s?'selected':''}>${s}</option>`).join('')}</select></div>
       </div><div id="phActiveChips"></div></div>
@@ -7618,7 +7679,7 @@ SRIT.Features.penghuni={
     };
   },
   load(){
-    const anak=SRIT.Store.read('ANAK');
+    const anak=SRIT.Wilayah.anak();
     const cap=SRIT.Store.read('TEMPAT_TIDUR').length;
     const terisi=SRIT.Store.read('TEMPAT_TIDUR').filter(b=>b.STATUS==='TERISI').length;
     const kpi=(v,l,c)=>`<div class="col-6 col-lg-3"><div class="kpi"><div class="kpi-lbl">${l}</div><div class="kpi-val">${v}</div><div class="trend text-muted-2">${c||''}</div></div></div>`;
@@ -8569,7 +8630,7 @@ SRIT.Features.server={
     const el=m.el;
     const drawList=()=>{
       const jj=$('#khfJenjang',el).value,asr=$('#khfAsrama',el).value,q=$('#khfSearch',el).value.toLowerCase();
-      let list=SRIT.Store.read('ANAK').filter(a=>a.STATUS==='AKTIF');
+      let list=SRIT.Wilayah.anak().filter(a=>a.STATUS==='AKTIF');
       if(table==='PROFIL_KESEHATAN'&&!($('#khfSemua',el)||{}).checked){const dc=anakDicatat();list=list.filter(a=>dc.has(a.ID)||a.ID===(preset||{}).ANAK||a.ID===rec.ANAK);}
       if(jj)list=list.filter(a=>a.JENJANG===jj);if(asr)list=list.filter(a=>a.ASRAMA===asr);
       if(q)list=list.filter(a=>(a.NAMA+' '+a.NIS+' '+(a.KELAS||'')).toLowerCase().includes(q));
@@ -8960,7 +9021,7 @@ SRIT.Features['jurnal-piket']=(function(){
   const dstr=iso=>SRIT.Util.fmtDateShort(iso);
   const sel=(o,cur)=>Object.keys(o).map(k=>`<option value="${k}" ${String(cur||'')===k?'selected':''}>${typeof o[k]==='string'?o[k]:o[k].t}</option>`).join('');
   const kamarName=id=>(SRIT.Repo.getById('KAMAR',id)||{}).NAME||'';
-  const hunian=kid=>SRIT.Store.read('ANAK').filter(a=>a.KAMAR===kid&&a.STATUS==='AKTIF').length;
+  const hunian=kid=>SRIT.Wilayah.anak().filter(a=>a.KAMAR===kid&&a.STATUS==='AKTIF').length;
   const kamarScope=(asr,ged)=>{
     const gs=SRIT.Store.read('GEDUNG').filter(g=>g.ASRAMA===asr&&(!ged||g.ID===ged)).map(g=>g.ID);
     return SRIT.Store.read('KAMAR').filter(k=>gs.indexOf(k.GEDUNG)>=0).sort((a,b)=>String(a.NAME).localeCompare(String(b.NAME),'id',{numeric:true}));
@@ -9070,7 +9131,7 @@ SRIT.Features['jurnal-piket']=(function(){
         if(J==='ASUH'){
           const k=SRIT.Repo.getById('KELOMPOK_ASUH',f.KELOMPOK);if(!k){SRIT.Notify('Pilih kelompok asuh. Bila belum ada, buat dulu di Struktur & Data Induk.','err');return;}
           kelId=k.ID;asr=k.ASRAMA||'';ged=k.GEDUNG||'';if(!blok)blok=k.NAME||'';
-          const g={};SRIT.Store.read('ANAK').filter(a=>a.STATUS==='AKTIF'&&a.KELOMPOK===k.ID).forEach(a=>{const id=a.KAMAR||'';g[id]=(g[id]||0)+1;});
+          const g={};SRIT.Wilayah.anak().filter(a=>a.STATUS==='AKTIF'&&a.KELOMPOK===k.ID).forEach(a=>{const id=a.KAMAR||'';g[id]=(g[id]||0)+1;});
           cek=Object.keys(g).map(id=>({kamarId:id,kamar:id?(kamarName(id)||id):'(tanpa kamar)',seharusnya:g[id],awal:'',akhir:'',ket:''}))
             .sort((x,y)=>String(x.kamar).localeCompare(String(y.kamar),'id',{numeric:true}));
         }else{
@@ -9116,7 +9177,7 @@ SRIT.Features['jurnal-piket']=(function(){
     },
     _anakOpts(){
       const c=this.cur;this._anakMap={};
-      const list=SRIT.Store.read('ANAK').filter(a=>a.STATUS==='AKTIF'&&(jenisOf(c)==='ASUH'&&c.KELOMPOK?a.KELOMPOK===c.KELOMPOK:(c.GEDUNG?a.GEDUNG===c.GEDUNG:a.ASRAMA===c.ASRAMA))).slice(0,600);
+      const list=SRIT.Wilayah.anak().filter(a=>a.STATUS==='AKTIF'&&(jenisOf(c)==='ASUH'&&c.KELOMPOK?a.KELOMPOK===c.KELOMPOK:(c.GEDUNG?a.GEDUNG===c.GEDUNG:a.ASRAMA===c.ASRAMA))).slice(0,600);
       return list.map(a=>{const l=a.NAMA+' ('+(kamarName(a.KAMAR)||'-')+')';this._anakMap[l]=a.ID;return `<option value="${esc(l)}"></option>`;}).join('');
     },
     _prev(){
@@ -9661,8 +9722,8 @@ SRIT.Features.analytics={
         <div><label class="form-label-sm">Dari Tanggal</label><input type="date" class="form-control form-control-sm" id="anFrom" value="${st.from||''}" max="${SRIT.Util.todayISO()}"></div>
         <div><label class="form-label-sm">Sampai Tanggal</label><input type="date" class="form-control form-control-sm" id="anTo" value="${st.to||''}" max="${SRIT.Util.todayISO()}"></div>
         <div><label class="form-label-sm">Jenjang</label><select class="form-select form-select-sm" id="anJenjang"><option value="">Semua</option>${['SRD','SRMP','SRMA'].map(j=>`<option ${st.jenjang===j?'selected':''}>${j}</option>`).join('')}</select></div>
-        <div><label class="form-label-sm">Jenis Kelamin</label><select class="form-select form-select-sm" id="anJk"><option value="">Semua</option><option value="L" ${st.jk==='L'?'selected':''}>Putra</option><option value="P" ${st.jk==='P'?'selected':''}>Putri</option></select></div>
         <div style="min-width:170px"><label class="form-label-sm">Asrama</label><select class="form-select form-select-sm" id="anAsrama"><option value="">Semua</option>${(asramaList||[]).map(a=>`<option value="${a.id}" ${st.asrama===a.id?'selected':''}>${SRIT.Util.esc(a.nama)}</option>`).join('')}</select></div>
+        <div><label class="form-label-sm">Jenis Kelamin</label><select class="form-select form-select-sm" id="anJk"><option value="">Semua</option><option value="L" ${st.jk==='L'?'selected':''}>Putra</option><option value="P" ${st.jk==='P'?'selected':''}>Putri</option></select></div>
         ${extraHtml||''}
         <div><label class="form-label-sm d-block">&nbsp;</label><button class="btn btn-primary btn-sm" id="anApply"><i class="bi bi-funnel"></i> Terapkan</button></div>
         <div><label class="form-label-sm d-block">&nbsp;</label><button class="btn btn-outline-secondary btn-sm" id="anReset"><i class="bi bi-arrow-counterclockwise"></i> Reset</button></div>
@@ -9918,7 +9979,7 @@ SRIT.Features.analytics={
     this.destroy();
     const S=this.state.profil,esc=SRIT.Util.esc,BLANK='(Belum diisi)',JKN={L:'Putra',P:'Putri'};
     const nf=n=>Number(n||0).toLocaleString('id-ID');
-    const semua=SRIT.Store.read('ANAK'),asramaL=SRIT.Store.read('ASRAMA'),gedungL=SRIT.Store.read('GEDUNG'),waliL=SRIT.Store.read('WALI_ASUH');
+    const semua=SRIT.Wilayah.anak(),asramaL=SRIT.Store.read('ASRAMA'),gedungL=SRIT.Store.read('GEDUNG'),waliL=SRIT.Store.read('WALI_ASUH');
     const nm=(list,id)=>((list.find(x=>x.ID===id)||{}).NAME)||'';
     const rows=semua.filter(a=>(!S.status||(a.STATUS||'AKTIF')===S.status)&&(!S.jenjang||a.JENJANG===S.jenjang)&&(!S.jk||a.JK===S.jk)&&(!S.asrama||a.ASRAMA===S.asrama)&&(!S.ta||String(a.TAHUN_AJARAN||'')===S.ta));
     const N=rows.length,L=rows.filter(a=>a.JK==='L').length,P=rows.filter(a=>a.JK==='P').length;
@@ -11428,7 +11489,7 @@ SRIT.Features.laporan={
     return [...new Set(SRIT.Store.read('JADWAL').filter(ok).concat(SRIT.Store.read('KEGIATAN').filter(r=>ok(r)&&['DIBATALKAN','USULAN','DITOLAK'].indexOf(r.STATUS||'TERJADWAL')<0)).map(r=>r.NAMA).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'id',{numeric:true}));
   },
   _flOpts(k){
-    const f=this._fl,A=SRIT.Store.read('ANAK').filter(a=>a.STATUS==='AKTIF'),srt=(a,b)=>String(a[1]).localeCompare(String(b[1]),'id',{numeric:true});
+    const f=this._fl,A=SRIT.Wilayah.anak().filter(a=>a.STATUS==='AKTIF'),srt=(a,b)=>String(a[1]).localeCompare(String(b[1]),'id',{numeric:true});
     if(k==='jenjang')return ['SRD','SRMP','SRMA'].filter(j=>A.some(a=>a.JENJANG===j)).map(j=>[j,j]);
     if(k==='kelas')return [...new Set(A.filter(a=>a.JENJANG===f.jenjang).map(a=>a.KELAS).filter(Boolean))].map(v=>[v,v]).sort(srt);
     if(k==='jk')return [['L','Putra'],['P','Putri']];
@@ -11485,7 +11546,7 @@ SRIT.Features.laporan={
     const rk=this._rk&&this._rk.d;if(!rk)return null;
     const ord={SRD:1,SRMP:2,SRMA:3},cmp=(a,b)=>String(a||'').localeCompare(String(b||''),'id',{numeric:true});
     const f=this._fl||{};
-    const anak=SRIT.Store.read('ANAK').filter(a=>a.STATUS==='AKTIF'&&(!f.jenjang||a.JENJANG===f.jenjang)&&(!f.kelas||a.KELAS===f.kelas)&&(!f.jk||a.JK===f.jk)&&(!f.asrama||a.ASRAMA===f.asrama)&&(!f.gedung||a.GEDUNG===f.gedung)&&(!f.kamar||a.KAMAR===f.kamar)).sort((x,y)=>(ord[x.JENJANG]||9)-(ord[y.JENJANG]||9)||cmp(x.KELAS,y.KELAS)||cmp(x.NAMA,y.NAMA));
+    const anak=SRIT.Wilayah.anak().filter(a=>a.STATUS==='AKTIF'&&(!f.jenjang||a.JENJANG===f.jenjang)&&(!f.kelas||a.KELAS===f.kelas)&&(!f.jk||a.JK===f.jk)&&(!f.asrama||a.ASRAMA===f.asrama)&&(!f.gedung||a.GEDUNG===f.gedung)&&(!f.kamar||a.KAMAR===f.kamar)).sort((x,y)=>(ord[x.JENJANG]||9)-(ord[y.JENJANG]||9)||cmp(x.KELAS,y.KELAS)||cmp(x.NAMA,y.NAMA));
     const rows=anak.map(a=>{const s=rk.data[String(a.ID)]||'.'.repeat(rk.days.length);const t={H:0,S:0,I:0,A:0};for(const ch of s)if(t[ch]!=null)t[ch]++;return {a,s,t};});
     const ym=rk.ym,label=this._BLN[+ym.slice(5,7)-1]+' '+ym.slice(0,4);
     return {rk,rows,label};
@@ -11504,7 +11565,7 @@ SRIT.Features.laporan={
     const f=this._fl||{},ord={SRD:1,SRMP:2,SRMA:3},cmp=(a,b)=>String(a||'').localeCompare(String(b||''),'id',{numeric:true});
     const hd=sk.hariData||[],last=hd.length?hd[hd.length-1]:'',idx={};hd.forEach((d,i)=>{idx[d]=i;});
     const ins={};SRIT.Store.read('INSIDEN').forEach(r=>{if(r.KATEGORI==='KESEHATAN'&&r.ANAK&&this._inRange(r.TANGGAL))ins[String(r.ANAK)]=(ins[String(r.ANAK)]||0)+1;});
-    const anak=SRIT.Store.read('ANAK').filter(a=>a.STATUS==='AKTIF'&&(!f.jenjang||a.JENJANG===f.jenjang)&&(!f.kelas||a.KELAS===f.kelas)&&(!f.jk||a.JK===f.jk)&&(!f.asrama||a.ASRAMA===f.asrama)&&(!f.gedung||a.GEDUNG===f.gedung)&&(!f.kamar||a.KAMAR===f.kamar));
+    const anak=SRIT.Wilayah.anak().filter(a=>a.STATUS==='AKTIF'&&(!f.jenjang||a.JENJANG===f.jenjang)&&(!f.kelas||a.KELAS===f.kelas)&&(!f.jk||a.JK===f.jk)&&(!f.asrama||a.ASRAMA===f.asrama)&&(!f.gedung||a.GEDUNG===f.gedung)&&(!f.kamar||a.KAMAR===f.kamar));
     const per=[],eps=[];
     anak.forEach(a=>{
       const days=sk.rows[String(a.ID)];if(!days||!days.length)return;
@@ -12347,7 +12408,7 @@ SRIT.Features.laporan={
       const sesiAll=SRIT.Api.getSessionsForDate(iso,true),sesi=sesiAll.filter(s=>s.absensi),sesiTnp=sesiAll.filter(s=>!s.absensi);
       const rowsK=sesi.map((s,i)=>{
         const rel=att.filter(r=>r.KEGIATAN_ID===s.id);
-        let pes=SRIT.Store.read('ANAK').filter(a=>a.STATUS==='AKTIF');
+        let pes=SRIT.Wilayah.anak().filter(a=>a.STATUS==='AKTIF');
         if(s.jenjang&&s.jenjang!=='SEMUA')pes=pes.filter(a=>a.JENJANG===s.jenjang);
         if(s.jk&&s.jk!=='SEMUA')pes=pes.filter(a=>a.JK===s.jk);
         const h=rel.filter(r=>r.STATUS==='HADIR').length;const izn=rel.filter(r=>r.STATUS==='IZIN').length,skt=rel.filter(r=>r.STATUS==='SAKIT').length,alp=rel.filter(r=>r.STATUS==='ALPA').length;
@@ -12454,7 +12515,7 @@ SRIT.Features.laporan={
   },
   _printPerkembangan(){
     // dialog pilih anak
-    const anak=SRIT.Store.read('ANAK').filter(a=>a.STATUS==='AKTIF');
+    const anak=SRIT.Wilayah.anak().filter(a=>a.STATUS==='AKTIF');
     const m=SRIT.Modal.open({title:'Cetak Laporan Perkembangan Individu',
       body:`<label class="form-label-sm">Pilih Peserta Didik</label>
         <select class="form-select form-select-sm" id="lpAnak">${anak.map(a=>`<option value="${a.ID}">${SRIT.Util.esc(a.NAMA)} · ${a.NIS} · ${a.JENJANG} ${a.KELAS||''}</option>`).join('')}</select>
@@ -13071,7 +13132,7 @@ SRIT.Features['asesmen-bpss']={
     const ring=()=>{const d=_bpCollect(q('#bpForm')),u=_bpUrgensi(d),r=_bpRisiko(d);
       q('#bpRing').innerHTML=`<div class="p-2 rounded border" style="font-size:13px">Risiko keselamatan: ${_bpBadgeRisiko(r)} &nbsp; Urgensi tertinggi: ${_bpBadgeUrg(u)}${r==='Berbahaya'?`<div class="mt-1" style="color:var(--srit-danger)"><b>Risiko tinggi:</b> pertimbangkan klasifikasi Kasus Berat dan eskalasi ke Satgas Pusat Kemensos (Kepmensos 128/HUK/2026) melalui menu Manajemen Kasus.</div>`:''}${u==='Tinggi'&&r!=='Berbahaya'?`<div class="mt-1 text-muted-2">Ada kebutuhan berurgensi tinggi: usulkan case conference dan rencana penanganan.</div>`:''}</div>`;};
     q('#bpForm').addEventListener('input',ring);q('#bpForm').addEventListener('change',ring);ring();
-    if(!locked){const drawL=()=>{const s=(q('#bpSearch').value||'').toLowerCase();const L=SRIT.Auth.anakSaya(SRIT.Store.read('ANAK')).filter(x=>x.STATUS==='AKTIF'&&(!s||(x.NAMA+' '+x.NIS+' '+(x.KELAS||'')).toLowerCase().includes(s))).sort((x,y)=>String(x.NAMA).localeCompare(String(y.NAMA))).slice(0,200);
+    if(!locked){const drawL=()=>{const s=(q('#bpSearch').value||'').toLowerCase();const L=SRIT.Auth.anakSaya(SRIT.Wilayah.anak()).filter(x=>x.STATUS==='AKTIF'&&(!s||(x.NAMA+' '+x.NIS+' '+(x.KELAS||'')).toLowerCase().includes(s))).sort((x,y)=>String(x.NAMA).localeCompare(String(y.NAMA))).slice(0,200);
         q('#bpList').innerHTML=L.map(x=>`<option value="${_bpE(x.ID)}" ${anak===x.ID?'selected':''}>${_bpE(x.NAMA)} · ${_bpE(x.NIS)} · ${_bpE(x.JENJANG)} ${_bpE(x.KELAS||'')}</option>`).join('')||'<option disabled>Tidak ada anak</option>';};
       q('#bpSearch').oninput=drawL;q('#bpList').onchange=e=>{anak=e.target.value;a=SRIT.Repo.getById('ANAK',anak);rec.KASUS_ID='';kasusOpts();if(!T.hist.peristiwa.length&&!T.eco.items.length&&T.geno.length<=1){T=_bpMergeT(a,null);bpTools();}};drawL();}
     // navigasi bagian
@@ -14859,7 +14920,7 @@ SRIT.Features.penilaian={
   },
   _scoped(){return this._mode()==='asuh';},
   _inScope(a){const m=this._mode();if(m==='semua')return true;const me=this._me();if(SRIT.Asuh.waliAnak(a)===me)return true;
-    return m==='asrama'&&!!a.ASRAMA&&this._asramaIds().indexOf(String(a.ASRAMA))>=0;},
+    return m==='asrama'&&!!SRIT.Wilayah.akun()&&SRIT.Wilayah.cocok(a);},
   _anak(){return SRIT.Store.read('ANAK').filter(a=>SRIT.Asuh.aktif(a)&&this._inScope(a));},
   angketOf(aid,p){return SRIT.Store.read('ANGKET_NONAK').find(r=>r.ANAK===aid&&r.PERIODE===p);},   // penilaian WALI ASUH
   angketSiswaOf(aid,p){return SRIT.Store.read('ANGKET_SISWA').find(r=>r.ANAK===aid&&r.PERIODE===p);},   // angket SISWA
@@ -15543,7 +15604,7 @@ SRIT.Features.peta={
   render(host){SRIT.UI.setPage('Peta Digital Asrama','Peta Asrama');this._host=host;this.draw();},
   draw(){
     const host=this._host;
-    const kamar=SRIT.Store.read('KAMAR');const anak=SRIT.Store.read('ANAK');const beds=SRIT.Store.read('TEMPAT_TIDUR');
+    const kamar=SRIT.Store.read('KAMAR');const anak=SRIT.Wilayah.anak();const beds=SRIT.Store.read('TEMPAT_TIDUR');
     const gedung=SRIT.Store.read('GEDUNG');
     host.innerHTML=`
       <div class="card-srit p-2 px-3 mb-3 d-flex justify-content-between align-items-center flex-wrap gap-2">
@@ -15696,7 +15757,7 @@ SRIT.computeAlerts=()=>{
     if(rawat)al.push({title:rawat+' anak sedang dalam perawatan kesehatan',desc:'Pantau kondisi dan perbarui status di Manajemen Kesehatan',level:'MEDIUM',color:'var(--srit-warning)',icon:'bi-bandaid'});
   }
   // kamar penuh
-  const anak=SRIT.Store.read('ANAK');
+  const anak=SRIT.Wilayah.anak();
   SRIT.Store.read('KAMAR').forEach(k=>{const occ=anak.filter(a=>a.KAMAR===k.ID&&a.STATUS==='AKTIF').length;if(occ>=(k.KAPASITAS||8))al.push({title:'Kamar penuh: '+k.NAME,desc:'Okupansi '+occ+'/'+(k.KAPASITAS||8),level:'LOW',color:'var(--srit-info)',icon:'bi-door-closed'});});
   // insiden proses
   const proc=SRIT.Store.read('INSIDEN').filter(i=>i.STATUS!=='SELESAI'&&i.STATUS!=='PENYELESAIAN').length;
