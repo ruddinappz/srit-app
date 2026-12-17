@@ -663,7 +663,7 @@ a{text-decoration:none}
    ========================================================================= */
 window.SRIT = window.SRIT || {};
 /* V1.9.93 — versi & tanggal rilis paket ini (tampilan). WAJIB sama dengan APP_INFO_ di Config.gs dan nama cache di srit-app/sw.js; build.py memeriksanya. */
-SRIT.VERSION = { v: '2.3.10', tgl: '2026-12-17' };
+SRIT.VERSION = { v: '2.3.11', tgl: '2026-12-17' };
 const $=(s,r=document)=>r.querySelector(s);
 const $$=(s,r=document)=>[...r.querySelectorAll(s)];
 
@@ -13805,7 +13805,28 @@ const BPX=(function(){
     if(c1)reg.push(new Chart(c1,{type:'line',data:{labels:A.map(x=>dShort(x.t)),datasets:[['Psikologis','psi','#8b5cf6'],['Sosial','sos','#0ea5e9'],['Spiritual','spi','#16a34a']].map(z=>line(z[0],A.map(x=>index(z[1],x.d)),z[2]))},options:{responsive:true,maintainAspectRatio:false,scales:{y:{min:0,max:100}},plugins:{legend:{position:'bottom'}}}}));
     if(c2){const P=points(a,A);reg.push(new Chart(c2,{type:'line',data:{labels:P.map(p=>dShort(p.t)),datasets:[line('Berat (kg)',P.map(p=>p.bb),TEAL,{yAxisID:'y'}),line('Tinggi (cm)',P.map(p=>p.tb),'#f59e0b',{yAxisID:'y1'})]},options:{responsive:true,maintainAspectRatio:false,scales:{y:{position:'left',title:{display:true,text:'kg'}},y1:{position:'right',grid:{drawOnChartArea:false},title:{display:true,text:'cm'}}},plugins:{legend:{position:'bottom'}}}}));}
   }
-  return {can,build,charts};
+  /* V2.3.11: lampiran cetak BPSS (halaman tersendiri pada Laporan Resmi). '' bila tak berizin / belum ada data. */
+  function print(a,TB,BX){
+    if(!can())return '';
+    const A=rows(a.ID),P=points(a,A);if(!A.length&&!P.length)return '';
+    const e=s=>esc(s==null||s===''?'-':s),dv=v=>v==null?'-':v,G=[['fis','Fisik'],['psi','Psikologis'],['sos','Sosial'],['spi','Spiritual']];
+    const BG={2:'#dcfce7',1:'#fef3c7',0:'#fee2e2'};
+    let h='';
+    if(A.length){
+      h+=BX('Ringkasan Asesmen BPSS (indeks 0–100)',A.length+' asesmen',TB(['Tanggal','Asesor','Status'].concat(G.map(g=>g[1]),['Risiko','Urgensi']),A.slice().reverse().map(x=>[dShort(x.t),e(x.r.ASESOR),x.r.STATUS==='FINAL'?'Final':'Draf'].concat(G.map(g=>dv(index(g[0],x.d))),[e(x.r.RISIKO),e(x.r.URGENSI)])),{w:[11,20,8,9,11,9,10,11,11],noun:'asesmen'}));
+      const C=A.slice(-3);
+      const body=G.map(g=>'<tr><th colspan="'+(C.length+1)+'">'+g[1]+'</th></tr>'+IT[g[0]].filter(it=>!/_m$/.test(it[0])).map(it=>'<tr><td><div class="cl">'+it[1]+'</div></td>'+C.map(x=>{const sc=score(it,x.d);return '<td'+(sc==null?'':' style="background:'+BG[sc]+'"')+'><div class="cl">'+e(show(it[0],x.d))+'</div></td>';}).join('')+'</tr>').join('')).join('');
+      h+=BX('Rincian Perkembangan per Aspek',C.length+' asesmen terakhir · hijau baik, kuning cukup, merah perlu perhatian','<table class="t cmp"><colgroup><col style="width:34%">'+('<col style="width:'+(66/C.length)+'%">').repeat(C.length)+'</colgroup><tr><th>Indikator</th>'+C.map(x=>'<th>'+dShort(x.t)+'</th>').join('')+'</tr>'+body+'</table>');
+    }
+    if(P.length)h+=BX('Pertumbuhan Fisik','',TB(['Tanggal','Usia','Berat (kg)','Tinggi (cm)','IMT','Δ Berat','Δ Tinggi','Sumber'],P.slice().reverse().map(p=>[dShort(p.t),e(p.usia),fmt(p.bb),fmt(p.tb),fmt(p.imt),sgn(p.dbb),sgn(p.dtb),e(p.src)]),{noun:'pengukuran'}));
+    if(A.length){
+      const x=A[A.length-1],d=x.d;
+      const need=[['iva1','Biologis'],['iva2','Psikologis'],['iva3','Sosial, keluarga & pendidikan'],['iva4','Spiritual & budaya']].map(z=>{const m=(Array.isArray(d[z[0]+'_m'])?d[z[0]+'_m']:[]).concat(d[z[0]+'_m_t']?[d[z[0]+'_m_t']]:[]);return [z[1],e(m.join('; ')),e(d[z[0]+'_u'])];});
+      h+=BX('Kebutuhan & Risiko (asesmen '+dShort(x.t)+')','Risiko '+e(x.r.RISIKO)+' · Urgensi '+e(x.r.URGENSI),TB(['Dimensi','Masalah ditandai','Urgensi'],need,{nt:1,w:[25,62,13]})+(x.r.KESIMPULAN?'<div class="pt"><b>Kesimpulan:</b> '+esc(x.r.KESIMPULAN)+'</div>':''));
+    }
+    return h+'<div class="fn">Data rahasia Asesmen BPSS, seluruh riwayat (tidak dibatasi periode laporan). Indeks adalah alat bantu pemantauan, bukan diagnosis.</div>';
+  }
+  return {can,build,charts,print};
 })();
 
 /* ---------- fitur ---------- */
@@ -14021,6 +14042,7 @@ const F={
   _report(){
     const c=this.cur;if(!c)return;const {D,P,sens}=c,a=D.anak,set=(()=>{try{return SRIT.Store.readObj('SETTINGS')||{};}catch(e){return {};}})();
     const secs=[['kehadiran','Kehadiran (rekap bulanan, peta harian & rincian tidak hadir)'],['karakter','Penilaian karakter'],['catatan','Catatan perkembangan'],['pelanggaran','Pelanggaran & pembinaan'],['kejadian','Kejadian, kasus & catatan jurnal piket'],['izin','Izin, kepulangan & kunjungan'],['komunikasi','Komunikasi dengan wali'],['inspeksi','Inspeksi kamar'],['grafik','Grafik']].filter(x=>sens||['kehadiran','grafik'].includes(x[0]));
+    if(BPX.can())secs.push(['bpss','Asesmen BPSS (rahasia, halaman lampiran)']);
     const DEF={ortu:['kehadiran','karakter','catatan','pelanggaran','izin','grafik'],lembaga:secs.map(x=>x[0])};
     const m=SRIT.Modal.open({title:'Laporan Resmi — '+esc(a.NAMA),size:'modal-lg',
       body:`<div class="text-muted-2 mb-2" style="font-size:12px">Periode: <b>${esc(P.label)}</b> (ubah di halaman sebelum membuat laporan)</div>
@@ -14060,7 +14082,7 @@ const F={
     if(!o.length)o.push('Pertahankan capaian yang baik dan lanjutkan pembinaan rutin.');
     return o;
   },
-  /* ---------- cetak laporan: ringkas, maksimal 2 lembar A4 ----------
+  /* ---------- cetak laporan: ringkas, maksimal 2 lembar A4 (+1 lampiran BPSS) ----------
      Halaman 1 = kop + identitas + indikator + analisis otomatis + grafik + rekap & peta kehadiran.
      Halaman 2 = karakter, ketidakhadiran, catatan, pelanggaran/pembinaan, izin/kunjungan, kesimpulan, tanda tangan.
      Setelah jendela cetak terbuka, _fitPages() mengecilkan huruf (min. 8px) dan, bila perlu, hanya menyembunyikan baris TERLAMA
@@ -14186,7 +14208,7 @@ const F={
     }
     const title=`<div class="ttl"><div class="t1">LAPORAN PERKEMBANGAN DAN PERTANGGUNGJAWABAN PEMBINAAN SISWA</div><div class="t2">${lem?'(Untuk Lembaga / Pembina)':'(Untuk Orang Tua / Wali)'} · Nomor: ${e(docNo)} · Periode: ${e(P.label)}</div></div>`;
     const fn1='<div class="fn">Kategori dihitung otomatis: <b>Perlu Perhatian Khusus</b> bila kehadiran &lt;80%, ada pelanggaran atau kasus berat, atau penilaian &lt;2,5; <b>Perlu Pendampingan</b> bila kehadiran &lt;90%, ≥3 pelanggaran, ada kasus tingkat sedang, ada alpa, atau penilaian &lt;3. Satu sesi = satu catatan kehadiran pada satu kegiatan; % hadir = hadir ÷ seluruh sesi tercatat. Ini alat bantu, bukan penilaian akhir.</div>';
-    const p1=`<div class="pg"><div class="in">${SRIT.Kop.html()}${title}${idt}${kp}${rowA}${rowB}${rkH}${fn1}</div><div class="pn">Halaman 1 dari 2 · ${e(docNo)}</div></div>`;
+    const p1=`<div class="pg"><div class="in">${SRIT.Kop.html()}${title}${idt}${kp}${rowA}${rowB}${rkH}${fn1}</div><div class="pn">Halaman 1 dari ${inc('bpss')&&BPX.print(a,()=>'',()=>'x')?3:2} · ${e(docNo)}</div></div>`;
 
     /* ---- HALAMAN 2 ---- */
     const run=`<div class="run"><span><b>${e(a.NAMA)}</b> · NIS ${e(a.NIS||'-')} · ${e(a.JENJANG||'-')} / ${e(a.KELAS||'-')}</span><span>${e(P.label)}</span></div>`;
@@ -14246,8 +14268,12 @@ const F={
     blocks.push(BX('Kesimpulan & Rekomendasi','','<ol class="rek">'+this._rekom(S,sens).map(x=>'<li>'+e(x)+'</li>').join('')+'</ol>'+(o.cat?'<div class="pt"><b>Catatan petugas:</b> '+e(o.cat).replace(/\n/g,'<br>')+'</div>':'')));
     const ttd=`<table class="ttd"><tr><td>Mengetahui,<br>Orang tua / Wali<br><br><br><br>( ${e(o.ortu||'……………………………')} )</td><td><br>Wali Asuh<br><br><br><br>( ${e(o.wa||'……………………………')} )</td><td>${e(o.kota)}, ${fl(o.tgl)}<br>${e(o.jab||SRIT.Kepsek.jabatan())}<br><br><br><br>( ${e(o.ks||'……………………………')} )${o.ks&&o.ks===SRIT.Kepsek.nama()&&SRIT.Kepsek.nip()?'<br>NIP. '+e(SRIT.Kepsek.nip()):''}</td></tr></table>`;
     const ft=`<div class="ft">Dokumen dihasilkan oleh SRITi pada ${fl(today)} oleh ${e((SRIT.Auth.user||{}).NAME||'-')}. Data bersumber dari absensi, penilaian, dan catatan pembinaan pada sistem. Dokumen bersifat rahasia (data pembinaan anak); keabsahan mengikuti pengesahan tanda tangan.</div>`;
-    const p2=`<div class="pg"><div class="in">${run}${blocks.join('')}${ttd}${ft}</div><div class="pn">Halaman 2 dari 2 · ${e(docNo)}</div></div>`;
+    const p2=`<div class="pg"><div class="in">${run}${blocks.join('')}${ttd}${ft}</div><div class="pn">Halaman 2 dari ${tot} · ${e(docNo)}</div></div>`;
 
+    const bp=inc('bpss')?BPX.print(a,TB,BX):'';
+    const tot=bp?3:2;
+    const p3=bp?`<div class="pg"><div class="in">${run}<div class="ttl"><div class="t1">LAMPIRAN: PERKEMBANGAN ASESMEN BPSS</div></div>${bp}</div><div class="pn">Halaman 3 dari 3 · ${e(docNo)}</div></div>`:'';
+    if(inc('bpss')&&!bp)SRIT.Notify('Belum ada data BPSS untuk siswa ini','warn');
     const css=`@page{size:A4;margin:20mm}*{box-sizing:border-box}html,body{margin:0;padding:0}body{font-family:"Segoe UI",Arial,Helvetica,sans-serif;color:#111;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 .pg{position:relative;width:170mm;height:257mm;overflow:hidden;font-size:9.5px;line-height:1.3;box-sizing:content-box;page-break-after:always;break-after:page}.pg:last-child{page-break-after:auto;break-after:auto}.in{display:flow-root}
 @media screen{body{background:#d9dde3;padding:14px 0}.pg{background:#fff;margin:0 auto 14px;padding:20mm;box-shadow:0 2px 14px rgba(0,0,0,.25)}}@media print{.pg{margin:0;padding:0}}
@@ -14267,7 +14293,7 @@ table{width:100%;border-collapse:collapse;table-layout:fixed}.t th,.t td{border:
 .chs{line-height:1.5}.ch{display:inline-block;margin:0 3px 2px 0;padding:0 5px;border-radius:8px;border:.6px solid;font-size:.92em;white-space:nowrap}.cI{background:#e0f2fe;border-color:#0ea5e9}.cS{background:#fef3c7;border-color:#f59e0b}.cA{background:#fee2e2;border-color:#ef4444}
 .rek{margin:2px 0 0 15px;padding:0}.rek li{margin:0 0 1px}.pt{margin-top:3px;border:.6px dashed #9ca3af;padding:2px 5px;border-radius:3px}
 .ttd{margin-top:3px}.ttd td{border:none;text-align:center;height:76px;vertical-align:bottom;width:33.3%}.fn{font-size:.82em;color:#555;margin-top:3px}.ft{margin-top:5px;font-size:.78em;color:#555;border-top:.6px solid #999;padding-top:2px}`;
-    const html=`<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="color-scheme" content="light only"><style>:root{color-scheme:light only}html,body{background:#fff!important;color:#000;-webkit-print-color-adjust:exact;print-color-adjust:exact}img{filter:none!important}</style><title>${e(docNo)}</title><style>${css}</style></head><body>${p1}${p2}</body></html>`;
+    const html=`<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="color-scheme" content="light only"><style>:root{color-scheme:light only}html,body{background:#fff!important;color:#000;-webkit-print-color-adjust:exact;print-color-adjust:exact}img{filter:none!important}</style><title>${e(docNo)}</title><style>${css}</style></head><body>${p1}${p2}${p3}</body></html>`;
     const w=window.open('','_blank');if(!w){SRIT.Notify('Pop-up diblokir browser','warn');return;}
     w.document.write(html);w.document.close();w.focus();
     try{SRIT.Audit.log('PRINT','profiling',a.ID,null,{laporan:o.jenis,periode:P.label,nomor:docNo});}catch(e3){}
