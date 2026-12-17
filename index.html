@@ -663,7 +663,7 @@ a{text-decoration:none}
    ========================================================================= */
 window.SRIT = window.SRIT || {};
 /* V1.9.93 — versi & tanggal rilis paket ini (tampilan). WAJIB sama dengan APP_INFO_ di Config.gs dan nama cache di srit-app/sw.js; build.py memeriksanya. */
-SRIT.VERSION = { v: '2.3.9', tgl: '2026-12-17' };
+SRIT.VERSION = { v: '2.3.10', tgl: '2026-12-17' };
 const $=(s,r=document)=>r.querySelector(s);
 const $$=(s,r=document)=>[...r.querySelectorAll(s)];
 
@@ -13688,6 +13688,126 @@ function cal(ym,hari){
   return h+'</div></div>';
 }
 
+/* ---------- PERKEMBANGAN BPSS (V2.3.10) ----------
+   Asesmen BPSS (menu Asesmen BPSS, tabel ASESMEN_BPSS) dipantau dari waktu ke waktu per anak: pertumbuhan fisik, psikologis, sosial, spiritual, kebutuhan & risiko.
+   Data BPSS rahasia: seluruh tab hanya muncul bagi akun berizin "asesmen-bpss:VIEW"; baris yang terbaca tetap dibatasi server (Api_Scope).
+   Riwayat ditampilkan UTUH (tidak dibatasi periode di atas) karena perkembangan baru terlihat bila beberapa asesmen dibandingkan.
+   Indeks 0-100 = rata-rata skor jawaban terpilih (baik=2, cukup=1, perlu perhatian=0). Alat bantu pemantauan, bukan diagnosis. */
+const BPX=(function(){
+  const J=s=>{try{const v=JSON.parse(s);return(v&&typeof v==='object')?v:{};}catch(e){return {};}};
+  const norm=x=>String(x==null?'':x).trim().toLowerCase();
+  const can=()=>{try{return SRIT.Auth.can('asesmen-bpss:VIEW');}catch(e){return false;}};
+  const num=x=>{const n=parseFloat(String(x==null?'':x).replace(',','.'));return n>0?n:null;};
+  const fmt=x=>x==null?'-':String(x).replace('.',',');
+  const sgn=x=>x==null?'-':(x>0?'+':'')+fmt(x);
+  const dShort=iso=>iso?U.fmtDateShort(String(iso).slice(0,10)):'-';
+  const BGC={2:'rgba(22,163,74,.16)',1:'rgba(245,158,11,.2)',0:'rgba(239,68,68,.16)'};
+  const MAP=o=>v=>{const k=norm(v);return Object.prototype.hasOwnProperty.call(o,k)?o[k]:null;};
+  const ARR=f=>v=>Array.isArray(v)&&v.length?f(v.map(norm)):null;
+  const YA2=MAP({'ya':2,'tidak':0}),TD2=MAP({'tidak':2,'ya':0});
+  /* [kunci isian, label, fungsi skor (2 baik / 1 cukup / 0 perlu perhatian; null = hanya ditampilkan)] */
+  const IT={
+    fis:[['a_kekerasan','Tanda kekerasan / penelantaran',MAP({'tidak ada':2,'ada':0})],
+      ['a_belajar','Kesehatan mengganggu belajar',TD2],
+      ['a_obat','Sedang menggunakan obat',MAP({'tidak':2,'ya':1})],
+      ['a_napza','NAPZA / rokok / alkohol',ARR(a=>a.indexOf('tidak pernah')>=0?2:0)],
+      ['a_cacat','Kecacatan',null],['a_penyakit','Penyakit yang diderita',null],['iva1_m','Masalah biologis ditandai (IV.A)',null]],
+    psi:[['b_emosi','Emosi dominan',MAP({'ceria / bahagia':2,'nampak tenang':2,'cenderung emosional':1,'murung':0})],
+      ['b_pola','Pola pikir',MAP({'visioner':2,'masa bodoh':0})],
+      ['b_respon','Respon terhadap masalah',MAP({'terbuka':2,'emosional':1,'tertutup':0})],
+      ['b_pikiran','Pikiran pada situasi yang dihadapi',MAP({'optimis':2,'pesimis':0})],
+      ['b_jiwa','Masalah kejiwaan',ARR(a=>a.indexOf('tidak ada')>=0?2:(a.length===1?1:0))],
+      ['b_jiwa_belajar','Masalah jiwa memengaruhi belajar',TD2],
+      ['b_trauma','Pengalaman trauma / kekerasan',TD2],
+      ['b_aman','Keamanan lingkungan saat ini',MAP({'aman':2,'tidak aman':0})],
+      ['iva2_m','Masalah psikologis ditandai (IV.A)',null]],
+    sos:[['c_s_tugas','Tugas harian di sekolah',MAP({'baik':2,'tidak baik':0})],
+      ['c_s_stres','Mampu menghadapi tekanan / stres',YA2],
+      ['c_s_dukung','Keluarga mendukung pendidikan',YA2],
+      ['c_s_hadir','Sering tidak hadir / terganggu belajar',TD2],
+      ['c_s_hangat','Keterbukaan di sekolah',MAP({'terbuka':2,'tertutup':0})],
+      ['c_asr_peran','Peran di lingkungan asrama',MAP({'sangat baik':2,'cukup':1,'kurang berperan / apatis':0})],
+      ['c_minat','Ketertarikan pada tempat tinggal saat ini',MAP({'tertarik':2,'biasa saja':1})],
+      ['iva3_m','Masalah sosial / keluarga / pendidikan (IV.A)',null]],
+    spi:[['d_aktivitas','Aktivitas keagamaan',MAP({'baik':2,'cukup':1,'kurang':0})],
+      ['d_makna','Ada hal yang memberi makna hidup',YA2],
+      ['d_pandang','Pandangan terhadap masalah yang dihadapi',MAP({'gembira':2,'biasa saja':1,'sedih':0})],
+      ['d_harapan','Harapan masa depan',MAP({'semangat / optimis':2,'biasa saja':1,'tidak memiliki semangat dan harapan':0})],
+      ['d_belajar','Pandangan terhadap belajar',MAP({'semangat / punya motivasi':2,'biasa saja':1,'tidak memiliki semangat / motivasi':0})],
+      ['d_budaya_pengaruh','Pengaruh budaya keluarga pada perilaku',null],
+      ['iva4_m','Masalah spiritual / budaya ditandai (IV.A)',null]]
+  };
+  const score=(it,d)=>it[2]?it[2](d[it[0]]):null;
+  const index=(g,d)=>{const s=IT[g].map(it=>score(it,d)).filter(x=>x!==null);return s.length?Math.round(s.reduce((x,y)=>x+y,0)/(2*s.length)*100):null;};
+  const show=(k,d)=>{let v=d[k];if(Array.isArray(v))v=v.slice();else v=(v==null||v==='')?[]:[v];if(/_m$/.test(k)&&d[k+'_t'])v.push(d[k+'_t']);return v.length?v.join(', '):'–';};
+  const rows=aid=>rd('ASESMEN_BPSS').filter(r=>r.ANAK===aid).sort((x,y)=>String(x.TANGGAL).localeCompare(String(y.TANGGAL))).map(r=>({r,d:Object.assign({},J(r.BPSS),J(r.ANALISIS)),t:String(r.TANGGAL||'').slice(0,10)}));
+  const ageAt=(lahir,t)=>{const m=/^(\d{4})-(\d{2})-(\d{2})/.exec(String(lahir||'')),n=/^(\d{4})-(\d{2})-(\d{2})/.exec(String(t||''));if(!m||!n)return '';let mo=(+n[1]-+m[1])*12+(+n[2]-+m[2])-(+n[3]<+m[3]?1:0);if(mo<0)return '';return Math.floor(mo/12)+' th '+(mo%12)+' bl';};
+  function points(a,A){
+    const P=[];
+    A.forEach(x=>{const bb=num(x.d.a_bb),tb=num(x.d.a_tb);if(bb||tb)P.push({t:x.t,bb,tb,src:'Asesmen BPSS'});});
+    rd('PROFIL_KESEHATAN').filter(r=>r.ANAK===a.ID).forEach(r=>{const bb=num(r.BERAT),tb=num(r.TINGGI),t=String(r.DIPERBARUI_PADA||'').slice(0,10);
+      if(!(bb||tb)||!t||P.some(p=>p.t===t&&p.bb===bb&&p.tb===tb))return;P.push({t,bb,tb,src:'Profil Kesehatan'});});
+    P.sort((x,y)=>x.t.localeCompare(y.t));
+    let lb=null,lt=null;
+    P.forEach(p=>{p.imt=(p.bb&&p.tb)?Math.round(p.bb/Math.pow(p.tb/100,2)*10)/10:null;
+      p.dbb=(p.bb&&lb)?Math.round((p.bb-lb)*10)/10:null;p.dtb=(p.tb&&lt)?Math.round((p.tb-lt)*10)/10:null;if(p.bb)lb=p.bb;if(p.tb)lt=p.tb;
+      p.usia=ageAt(a.TANGGAL_LAHIR,p.t);});
+    return P;
+  }
+  const NOTE='<div class="text-muted-2 mb-2" style="font-size:11.5px"><i class="bi bi-lock"></i> Data rahasia dari Asesmen BPSS &middot; seluruh riwayat (tidak dibatasi periode di atas). Hijau = baik, kuning = cukup, merah = perlu perhatian. Tren membandingkan dua asesmen terakhir yang terisi. Alat bantu pemantauan, bukan diagnosis.</div>';
+  const empty=msg=>`<div class="empty-state"><i class="bi bi-clipboard2-pulse d-block"></i>${msg||'Belum ada Asesmen BPSS untuk siswa ini.'}${SRIT.Auth.can('asesmen-bpss:CREATE')?'<div class="mt-2"><a class="btn btn-sm btn-primary" href="#/asesmen-bpss"><i class="bi bi-plus-lg"></i> Buka menu Asesmen BPSS</a></div>':''}</div>`;
+  const stB=x=>x.r.STATUS==='FINAL'?'':' <span class="text-muted-2">(draf)</span>';
+  function matrix(g,A){
+    const L=A.slice(-8);
+    const head='<tr><th style="min-width:190px">Aspek</th>'+L.map(x=>`<th style="min-width:115px">${dShort(x.t)}${stB(x)}</th>`).join('')+'<th>Tren</th></tr>';
+    const body=IT[g].map(it=>{
+      const cells=L.map(x=>{const s=score(it,x.d);return `<td style="${s!=null?'background:'+BGC[s]+';':''}font-size:12px">${esc(show(it[0],x.d))}</td>`;}).join('');
+      const sc=A.map(x=>score(it,x.d)).filter(s=>s!==null);let tr='<span class="text-muted-2">–</span>';
+      if(sc.length>=2){const dl=sc[sc.length-1]-sc[sc.length-2];tr=dl>0?'<b style="color:#16a34a">▲ membaik</b>':dl<0?'<b style="color:#ef4444">▼ menurun</b>':'<span class="text-muted-2">● tetap</span>';}
+      return `<tr><td style="font-size:12.5px"><b>${esc(it[1])}</b></td>${cells}<td style="font-size:12px;white-space:nowrap">${tr}</td></tr>`;}).join('');
+    return `<div class="table-responsive"><table class="table table-sm align-middle mb-0"><thead>${head}</thead><tbody>${body}</tbody></table></div>`+(A.length>8?`<div class="text-muted-2 mt-1" style="font-size:11px">Menampilkan 8 asesmen terakhir dari ${A.length}.</div>`:'');
+  }
+  const risB=v=>v?badge(v,{Aman:'HADIR',Waspada:'SAKIT',Berbahaya:'ALPA'}[v]):'-';
+  const urgB=v=>v?badge(v,{Tinggi:'ALPA',Sedang:'SAKIT',Rendah:'HADIR'}[v]):'-';
+  const idxTxt=(g,A,i)=>{const v=index(g,A[i].d);if(v==null)return '-';let p=null;for(let j=i-1;j>=0&&p==null;j--)p=index(g,A[j].d);
+    return '<b>'+v+'</b>'+(p!=null&&p!==v?` <span style="font-size:11px;color:${v>p?'#16a34a':'#ef4444'}">${v>p?'▲':'▼'}${Math.abs(v-p)}</span>`:'');};
+  function build(a){
+    const A=rows(a.ID),P=points(a,A),n=A.length;
+    const tabs=[['bhub','Perkembangan BPSS',n],['bfis','Pertumbuhan Fisik',P.length],['bpsi','Psikologis',n],['bsos','Sosial',n],['bspi','Spiritual',n],['bkeb','Kebutuhan & Risiko',n]];
+    const D={};
+    if(!n)tabs.forEach(t=>{D[t[0]]=empty();});
+    // ringkasan
+    if(n){
+      const last=A[n-1],ix=['psi','sos','spi'].map(g=>[g,idxTxt(g,A,n-1)]);
+      const card=(l,v,w)=>`<div class="col-6 col-md-${w||3}"><div class="card-srit p-2 text-center"><div class="text-muted-2" style="font-size:11px">${l}</div><div style="font-size:17px">${v}</div></div></div>`;
+      D.bhub=NOTE+`<div class="row g-2 mb-3">${card('Jumlah asesmen','<b>'+n+'</b>',2)}${card('Asesmen terakhir',dShort(last.t)+stB(last),3)}${card('Risiko keselamatan',risB(last.r.RISIKO),2)}${card('Urgensi tertinggi',urgB(last.r.URGENSI),2)}${card('Indeks psikologis / sosial / spiritual',ix.map(z=>z[1]).join(' &middot; '),3)}</div>
+        <div class="card-srit p-3 mb-3"><h6 class="section-title mb-2">Indeks Perkembangan BPSS (0–100)</h6><div class="chart-box" style="height:260px"><canvas id="pfBpC1"></canvas></div></div>`+
+        tbl(['Tanggal','Asesor','Status','Psikologis','Sosial','Spiritual','Risiko','Urgensi','Kesimpulan'],A.map((x,i)=>[dShort(x.t),esc(x.r.ASESOR||'-'),x.r.STATUS==='FINAL'?badge('Final','HADIR'):badge('Draf','SAKIT'),idxTxt('psi',A,i),idxTxt('sos',A,i),idxTxt('spi',A,i),risB(x.r.RISIKO),urgB(x.r.URGENSI),`<span style="font-size:12px">${esc(String(x.r.KESIMPULAN||'-').slice(0,160))}${String(x.r.KESIMPULAN||'').length>160?'…':''}</span>`]).reverse());
+      D.bpsi=NOTE+matrix('psi',A);D.bsos=NOTE+matrix('sos',A);D.bspi=NOTE+matrix('spi',A);
+      const dim=[['iva1','Biologis'],['iva2','Psikologis'],['iva3','Sosial, keluarga & pendidikan'],['iva4','Spiritual & budaya']],mco=[['mot','Motivasi'],['kap','Kapasitas'],['kes','Kesempatan']];
+      D.bkeb=NOTE+A.slice().reverse().map(x=>{const d=x.d,col={Berbahaya:'#ef4444',Waspada:'#f59e0b'}[x.r.RISIKO]||TEAL;
+        const dm=dim.map(z=>{const m=(Array.isArray(d[z[0]+'_m'])?d[z[0]+'_m']:[]).concat(d[z[0]+'_m_t']?[d[z[0]+'_m_t']]:[]);return (m.length||d[z[0]+'_u'])?`<div style="font-size:12.5px"><b>${z[1]}:</b> ${esc(m.join('; ')||'-')}${d[z[0]+'_u']?' <span class="text-muted-2">(urgensi '+esc(d[z[0]+'_u'])+')</span>':''}</div>`:'';}).join('');
+        const mc=mco.map(z=>(d['ivd_'+z[0]+'_k']||d['ivd_'+z[0]+'_o'])?`<span class="me-3" style="font-size:12.5px"><b>${z[1]}:</b> anak ${esc(d['ivd_'+z[0]+'_k']||'-')}, orang tua/wali ${esc(d['ivd_'+z[0]+'_o']||'-')}</span>`:'').join('');
+        return `<div class="pf-note mb-2" style="border-left:3px solid ${col}"><div class="mb-1"><b>${dShort(x.t)}</b>${stB(x)} <span class="text-muted-2" style="font-size:12px">asesor: ${esc(x.r.ASESOR||'-')}</span> &nbsp;Risiko ${risB(x.r.RISIKO)} &nbsp;Urgensi ${urgB(x.r.URGENSI)}</div>${dm}${mc?'<div class="mt-1">'+mc+'</div>':''}${x.r.KESIMPULAN?`<div class="mt-1" style="font-size:12.5px"><b>Kesimpulan:</b> ${esc(x.r.KESIMPULAN)}</div>`:''}</div>`;}).join('');
+    }
+    // fisik (BB/TB juga diambil dari Profil Kesehatan bila akun berhak)
+    if(P.length||n){
+      D.bfis=NOTE+(P.length?`<div class="card-srit p-3 mb-3"><h6 class="section-title mb-2">Berat & Tinggi Badan</h6><div class="chart-box" style="height:260px"><canvas id="pfBpC2"></canvas></div></div>`+
+        tbl(['Tanggal','Usia','Berat (kg)','Tinggi (cm)','IMT (kg/m²)','Δ Berat','Δ Tinggi','Sumber'],P.slice().reverse().map(p=>[dShort(p.t),esc(p.usia||'-'),fmt(p.bb),fmt(p.tb),fmt(p.imt),sgn(p.dbb),sgn(p.dtb),esc(p.src)]))
+        :'<div class="text-muted-2 mb-2" style="font-size:12.5px">Belum ada data berat / tinggi badan. Isi bagian A. Biologis pada Asesmen BPSS (atau Profil Kesehatan).</div>')+
+        (n?'<h6 class="section-title mt-3 mb-2">Status Kesehatan pada Setiap Asesmen</h6>'+matrix('fis',A):'');
+    }
+    return {tabs,detail:D};
+  }
+  function charts(a,reg){
+    const c1=$('#pfBpC1'),c2=$('#pfBpC2');if(!c1&&!c2)return;
+    const A=rows(a.ID),line=(l,data,c,extra)=>Object.assign({label:l,data,borderColor:c,backgroundColor:c,tension:.25,spanGaps:true,pointRadius:4},extra||{});
+    if(c1)reg.push(new Chart(c1,{type:'line',data:{labels:A.map(x=>dShort(x.t)),datasets:[['Psikologis','psi','#8b5cf6'],['Sosial','sos','#0ea5e9'],['Spiritual','spi','#16a34a']].map(z=>line(z[0],A.map(x=>index(z[1],x.d)),z[2]))},options:{responsive:true,maintainAspectRatio:false,scales:{y:{min:0,max:100}},plugins:{legend:{position:'bottom'}}}}));
+    if(c2){const P=points(a,A);reg.push(new Chart(c2,{type:'line',data:{labels:P.map(p=>dShort(p.t)),datasets:[line('Berat (kg)',P.map(p=>p.bb),TEAL,{yAxisID:'y'}),line('Tinggi (cm)',P.map(p=>p.tb),'#f59e0b',{yAxisID:'y1'})]},options:{responsive:true,maintainAspectRatio:false,scales:{y:{position:'left',title:{display:true,text:'kg'}},y1:{position:'right',grid:{drawOnChartArea:false},title:{display:true,text:'cm'}}},plugins:{legend:{position:'bottom'}}}}));}
+  }
+  return {can,build,charts};
+})();
+
 /* ---------- fitur ---------- */
 const F={
   st:{ta:'',mode:'bulan',sub:'',anakId:'',q:'',jenjang:'',kelas:'',tab:'timeline'},
@@ -13716,7 +13836,7 @@ const F={
     const a=this._anak();$('#pfQ').value=a?a.NAMA:'';
     this.load();
   },
-  destroy(){this.charts.forEach(c=>{try{c.destroy();}catch(e){}});this.charts=[];},
+  destroy(){this.charts.forEach(c=>{try{c.destroy();}catch(e){}});this.charts=[];(this._bpc||[]).forEach(c=>{try{c.destroy();}catch(e){}});this._bpc=[];},
   open(id){this.st.anakId=id;location.hash='#/profiling';},
   _defSub(){const today=U.todayISO(),cur=taStart(today),idx=(+this.st.ta===cur)?(+today.slice(5,7)>=7?+today.slice(5,7)-7:+today.slice(5,7)+5):11;
     this.st.sub=String(this.st.mode==='bulan'?idx:this.st.mode==='tribulan'?Math.floor(idx/3):this.st.mode==='semester'?(idx>=6?1:0):0);},
@@ -13789,6 +13909,8 @@ const F={
     tl.sort((x,y)=>String(y.d).localeCompare(String(x.d)));
     const tabs=[['timeline','Linimasa',tl.length],['absen','Kehadiran',Object.keys(D.hari).filter(d=>inR(P,d)&&(D.hari[d][1]+D.hari[d][2]+D.hari[d][3])>0).length]];
     if(sens)tabs.push(['cat','Catatan Perkembangan',S.cat.length],['kej','Kejadian & Kasus',S.kej.length],['pel','Pelanggaran',S.pel.length],['pbn','Pembinaan',S.pbn.length],['pen','Penilaian',S.pen.length],['izn','Izin & Pulang',S.izn.length],['tamu','Tamu & Kunjungan',S.tamu.length],['ops','Catatan Lain',S.ops.length],['insp','Inspeksi Kamar',S.insp.length]);
+    const bx=BPX.can()?BPX.build(a):null;
+    if(bx)bx.tabs.forEach(t=>tabs.push(t));   // V2.3.10: tab Perkembangan BPSS (hanya akun berizin Asesmen BPSS)
     tabs.push(['induk','Data Induk','']);
     if(!tabs.some(t=>t[0]===this.st.tab))this.st.tab='timeline';
     const iv=indukView(a);
@@ -13806,6 +13928,7 @@ const F={
       insp:tbl(['Tanggal','Kamar','Kebersihan','Kerapian','Tempat Tidur','Fasilitas','Skor','Catatan'],S.insp.slice().sort((x,y)=>String(y.TANGGAL).localeCompare(String(x.TANGGAL))).map(r=>[U.fmtDateShort(r.TANGGAL),esc(nmOf('KAMAR',r.KAMAR)||r.KAMAR||'-'),esc(r.KEBERSIHAN||'-'),esc(r.KERAPIAN||'-'),esc(r.TEMPAT_TIDUR||'-'),esc(r.FASILITAS||'-'),r.SKOR||'-',esc(r.CATATAN||'-')]),'Belum ada inspeksi untuk kamar siswa pada periode ini'),
       induk:iv.induk
     };
+    if(bx)Object.assign(detail,bx.detail);
     if(canP)detail.pel='<div class="mb-2"><button class="btn btn-sm btn-outline-danger" data-addpel><i class="bi bi-plus-lg"></i> Catat pelanggaran</button></div>'+detail.pel;
     $('#pfBody').innerHTML=`<div id="pfPrint">
       <div class="card-srit p-3 mb-3"><div class="d-flex flex-wrap gap-3 align-items-center justify-content-between">
@@ -13861,6 +13984,8 @@ const F={
     mk2('pfC4',{type:'bar',data:{labels:lbl,datasets:[{label:'Ringan',data:mrow.map(m=>m.x.pel.filter(r=>r.TINGKAT==='RINGAN').length),backgroundColor:COL.S,stack:'p'},{label:'Sedang',data:mrow.map(m=>m.x.pel.filter(r=>r.TINGKAT==='SEDANG').length),backgroundColor:COL.I,stack:'p'},{label:'Berat',data:mrow.map(m=>m.x.pel.filter(r=>r.TINGKAT==='BERAT').length),backgroundColor:COL.A,stack:'p'},{type:'line',label:'Pembinaan',data:mrow.map(m=>m.x.pbn.length),borderColor:'#8b5cf6',backgroundColor:'#8b5cf6',tension:.3,pointRadius:3}]},options:{responsive:true,maintainAspectRatio:false,scales:{y:{beginAtZero:true,ticks:{precision:0}}},plugins:{legend:{position:'bottom'}}}});
   },
   _bindDetail(){
+    (this._bpc||[]).forEach(c=>{try{c.destroy();}catch(e){}});this._bpc=[];
+    if(typeof Chart!=='undefined'&&BPX.can()){const a=this._anak();if(a)try{BPX.charts(a,this._bpc);}catch(e){}}
     $$('#pfDetail [data-ne]').forEach(b=>b.onclick=()=>this._noteForm(b.dataset.ne));
     $$('#pfDetail [data-nd]').forEach(b=>b.onclick=()=>{if(!confirm('Hapus catatan perkembangan ini?'))return;SRIT.Repo.remove('CATATAN_PERKEMBANGAN',b.dataset.nd);SRIT.Audit.log('DELETE','profiling',b.dataset.nd);SRIT.Notify('Catatan dihapus','warn');this.draw();});
     const an=$('#pfDetail [data-addnote]');if(an)an.onclick=()=>this._noteForm();
