@@ -663,7 +663,7 @@ a{text-decoration:none}
    ========================================================================= */
 window.SRIT = window.SRIT || {};
 /* V1.9.93 — versi & tanggal rilis paket ini (tampilan). WAJIB sama dengan APP_INFO_ di Config.gs dan nama cache di srit-app/sw.js; build.py memeriksanya. */
-SRIT.VERSION = { v: '2.5.4', tgl: '2026-12-20' };
+SRIT.VERSION = { v: '2.5.5', tgl: '2026-12-20' };
 const $=(s,r=document)=>r.querySelector(s);
 const $$=(s,r=document)=>[...r.querySelectorAll(s)];
 
@@ -16339,37 +16339,69 @@ SRIT.Features.penilaian={
 <script>
 //# sourceURL=View_Gamifikasi.html
 // ---------- GAMIFIKASI & PERINGKAT ----------
-// Poin, level, dan lencana anak dihitung otomatis tiap bulan oleh server (Api_Gamifikasi.gs) dari kehadiran, penilaian,
-// prestasi, pembinaan, dan pelanggaran (mengurangi poin). Peringkat kamar & kelompok asuh memakai rata-rata poin per anak.
-// Nama & poin individu hanya tampil di menu ini; Live TV publik hanya menampilkan agregat kamar/kelompok.
+// V2.5.5: SKOR (0–100) = Nilai Keasramaan + Matrikulasi Asrama (AGM & MAN) + Kehadiran, dihitung server (Api_Gamifikasi.gs) untuk
+// filter BULAN / TRIBULAN / SEMESTER / TAHUN AJARAN. Poin aktivitas, level, dan lencana tetap tampil sebagai tambahan.
+// Nama & skor individu hanya tampil di menu ini; Live TV publik hanya menampilkan agregat kamar/kelompok.
 SRIT.Features.gamifikasi={
-  tab:'juara',period:'',data:null,q:'',jj:'',
+  tab:'juara',data:null,q:'',jj:'',
+  mode:'M',bulan:'',ta:0,tw:1,sm:1,
   LV:{PERUNGGU:['Perunggu','#b8732f'],PERAK:['Perak','#64748b'],EMAS:['Emas','#c98a00'],PLATINUM:['Platinum','#0d9488']},
   BD:{HADIR_PENUH:['Hadir Penuh','bi-calendar-check','#16a34a'],BINTANG_PRESTASI:['Bintang Prestasi','bi-star-fill','#c98a00'],
       TELADAN_KARAKTER:['Teladan Karakter','bi-emoji-smile','#8b5cf6'],BEBAS_PELANGGARAN:['Bebas Pelanggaran','bi-shield-check','#0ea5e9']},
+  MODES:[['M','Bulan'],['T','Tribulan'],['S','Semester'],['Y','Tahun Ajaran']],
+  TW:['Tribulan 1 · Jul–Sep','Tribulan 2 · Okt–Des','Tribulan 3 · Jan–Mar','Tribulan 4 · Apr–Jun'],
   render(host){
     SRIT.UI.setPage('Gamifikasi & Peringkat','Gamifikasi & Peringkat');
     this._host=host;
-    if(!this.period)this.period=SRIT.Util.todayISO().slice(0,7);
+    const t=SRIT.Util.todayISO(),y=+t.slice(0,4),m=+t.slice(5,7);
+    if(!this.bulan)this.bulan=t.slice(0,7);
+    if(!this.ta){this.ta=m>=7?y:y-1;this.sm=m>=7?1:2;this.tw=m>=7?(m>=10?2:1):(m>=4?4:3);}
     this.load();
   },
   esc(s){return SRIT.Util.esc(s);},
-  bulan(p){const [y,m]=String(p).split('-');const n=['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'][(+m||1)-1];return n+' '+y;},
+  f(v,d){return v==null||v===''?'–':String(v).replace('.',',')+(d||'');},
+  spec(){return this.mode==='M'?'M:'+this.bulan:this.mode==='T'?'T:'+this.ta+'-'+this.tw:this.mode==='S'?'S:'+this.ta+'-'+this.sm:'Y:'+this.ta;},
+  taOptions(){
+    const t=SRIT.Util.todayISO(),cur=+t.slice(0,4)-(+t.slice(5,7)<7?1:0),o=[];
+    for(let y=cur+1;y>=cur-3;y--)o.push(`<option value="${y}" ${this.ta===y?'selected':''}>${y}/${y+1}</option>`);
+    if(this.ta>cur+1||this.ta<cur-3)o.unshift(`<option value="${this.ta}" selected>${this.ta}/${this.ta+1}</option>`);
+    return o.join('');
+  },
+  picker(){
+    const sel=(id,opts,w)=>`<select class="form-select form-select-sm" id="${id}" style="max-width:${w}px">${opts}</select>`;
+    const ta=sel('gmTA',this.taOptions(),130);
+    if(this.mode==='M')return `<input type="month" class="form-control form-control-sm" id="gmBulan" value="${this.esc(this.bulan)}" style="max-width:170px">`;
+    if(this.mode==='T')return ta+sel('gmTW',this.TW.map((x,i)=>`<option value="${i+1}" ${this.tw===i+1?'selected':''}>${x}</option>`).join(''),200);
+    if(this.mode==='S')return ta+sel('gmSM',`<option value="1" ${this.sm===1?'selected':''}>Ganjil · Jul–Des</option><option value="2" ${this.sm===2?'selected':''}>Genap · Jan–Jun</option>`,190);
+    return ta;
+  },
   lvBadge(k){const l=this.LV[k]||['-','#64748b'];return `<span class="badge-soft" style="background:${l[1]}22;color:${l[1]};font-weight:700">${l[0]}</span>`;},
   bdIcons(list){return (list||[]).map(b=>{const d=this.BD[b];return d?`<i class="bi ${d[1]}" title="${d[0]}" style="color:${d[2]};font-size:16px;margin-right:4px"></i>`:'';}).join('')||'<span class="text-muted-2">–</span>';},
+  bar(){
+    return `<div class="card-srit p-3 mb-3 d-flex flex-wrap align-items-center gap-2">
+        <div class="fw-semibold me-2"><i class="bi bi-trophy me-1"></i>Gamifikasi & Peringkat</div>
+        <div class="btn-group btn-group-sm" role="group" id="gmMode">${this.MODES.map(x=>`<button type="button" class="btn ${this.mode===x[0]?'btn-primary':'btn-outline-primary'}" data-m="${x[0]}">${x[1]}</button>`).join('')}</div>
+        <div class="d-flex flex-wrap gap-2" id="gmPick">${this.picker()}</div>
+        <button class="btn btn-outline-primary btn-sm" id="gmGo"><i class="bi bi-arrow-clockwise"></i> Muat</button>
+        <span class="text-muted-2 small ms-auto">Skor = Nilai Keasramaan + Matrikulasi Asrama + Kehadiran.</span>
+      </div>`;
+  },
+  bindBar(){
+    const go=()=>this.load();
+    $$('#gmMode button').forEach(b=>b.onclick=()=>{this.mode=b.dataset.m;this.load();});
+    const on=(id,fn)=>{const e=$('#'+id);if(e)e.onchange=()=>{fn(e.value);go();};};
+    on('gmBulan',v=>{if(v)this.bulan=v;});
+    on('gmTA',v=>this.ta=+v);on('gmTW',v=>this.tw=+v);on('gmSM',v=>this.sm=+v);
+    $('#gmGo').onclick=go;
+  },
   async load(){
     const host=this._host;
-    host.innerHTML=`<div class="card-srit p-3 mb-3 d-flex flex-wrap align-items-center gap-2">
-        <div class="fw-semibold me-2"><i class="bi bi-trophy me-1"></i>Gamifikasi & Peringkat</div>
-        <input type="month" class="form-control form-control-sm" id="gmPeriod" value="${this.esc(this.period)}" style="max-width:170px">
-        <button class="btn btn-outline-primary btn-sm" id="gmGo"><i class="bi bi-arrow-clockwise"></i> Muat</button>
-        <span class="text-muted-2 small ms-auto">Poin dihitung otomatis dari kehadiran, penilaian, prestasi, pembinaan, dan pelanggaran.</span>
-      </div><div id="gmBody"><div class="skeleton" style="height:320px"></div></div>`;
-    const go=()=>{const v=$('#gmPeriod').value;if(v){this.period=v;this.load();}};
-    $('#gmGo').onclick=go;$('#gmPeriod').onchange=go;
+    host.innerHTML=this.bar()+'<div id="gmBody"><div class="skeleton" style="height:320px"></div></div>';
+    this.bindBar();
+    const spec=this.spec();
     try{
-      const d=await SRIT.Server.call('apiGamifikasi',this.period);
-      if(SRIT.currentFeature!=='gamifikasi')return;
+      const d=await SRIT.Server.call('apiGamifikasi',spec);
+      if(SRIT.currentFeature!=='gamifikasi'||spec!==this.spec())return;
       this.data=d;this.draw();
     }catch(e){
       const b=$('#gmBody');
@@ -16377,18 +16409,25 @@ SRIT.Features.gamifikasi={
     }
   },
   kpi(v,l,c){return `<div class="col-6 col-lg-3"><div class="kpi"><div class="kpi-lbl">${l}</div><div class="kpi-val" style="color:${c||'inherit'}">${v}</div></div></div>`;},
+  semNote(d){
+    const s=(d.semesters||[]).join(' & ');
+    return d.mode==='BULAN'||d.mode==='TRIBULAN'
+      ?`Nilai Keasramaan &amp; Matrikulasi memakai nilai <b>semester ${this.esc(s)}</b>; Kehadiran dihitung dari <b>${this.esc(d.label)}</b> saja.`
+      :`Nilai Keasramaan &amp; Matrikulasi = rata-rata semester terisi (${this.esc(s)}); Kehadiran dari seluruh rentang${d.bulanBerjalan<d.bulan?' (baru '+d.bulanBerjalan+' dari '+d.bulan+' bulan berjalan)':''}.`;
+  },
   draw(){
     const d=this.data,b=$('#gmBody');if(!b)return;
     const nBd=Object.values(d.bd||{}).reduce((a,x)=>a+x,0);
     const hi=(d.lv.EMAS||0)+(d.lv.PLATINUM||0);
-    b.innerHTML=`<div class="row g-2 mb-3">
-        ${this.kpi(d.n,'Anak aktif · '+this.bulan(d.period),'#2a78d6')}
-        ${this.kpi(String(d.avg).replace('.',','),'Rata-rata poin per anak','#0d9488')}
-        ${this.kpi(hi,'Level Emas & Platinum','#c98a00')}
-        ${this.kpi(nBd,'Lencana diraih bulan ini','#8b5cf6')}
+    b.innerHTML=`<div class="d-flex flex-wrap align-items-center gap-2 mb-2"><span class="badge-soft" style="background:#2a78d622;color:#2a78d6;font-weight:700">${this.esc(d.label)}</span><span class="text-muted-2 small">${this.semNote(d)}</span></div>
+      <div class="row g-2 mb-3">
+        ${this.kpi(d.n,'Anak aktif','#2a78d6')}
+        ${this.kpi(d.nSkor?this.f(d.avgSkor):'–','Rata-rata skor ('+d.nSkor+' anak punya skor)','#0d9488')}
+        ${this.kpi(hi,'Level Emas & Platinum (poin)','#c98a00')}
+        ${this.kpi(nBd,'Lencana diraih','#8b5cf6')}
       </div>
       <ul class="nav nav-pills mb-3" id="gmTabs">
-        ${[['juara','bi-award','Juara'],['anak','bi-people','Peringkat Anak'],['kamar','bi-door-closed','Peringkat Kamar'],['kelompok','bi-diagram-2','Peringkat Kelompok Asuh'],['aturan','bi-info-circle','Aturan Poin']].map(t=>`<li class="nav-item"><a class="nav-link ${this.tab===t[0]?'active':''} pointer" data-tab="${t[0]}"><i class="bi ${t[1]} me-1"></i>${t[2]}</a></li>`).join('')}
+        ${[['juara','bi-award','Juara'],['anak','bi-people','Peringkat Anak'],['kamar','bi-door-closed','Peringkat Kamar'],['kelompok','bi-diagram-2','Peringkat Kelompok Asuh'],['aturan','bi-info-circle','Aturan Skor']].map(t=>`<li class="nav-item"><a class="nav-link ${this.tab===t[0]?'active':''} pointer" data-tab="${t[0]}"><i class="bi ${t[1]} me-1"></i>${t[2]}</a></li>`).join('')}
       </ul><div id="gmTab"></div>`;
     $$('#gmTabs a').forEach(a=>a.onclick=()=>{this.tab=a.dataset.tab;$$('#gmTabs a').forEach(x=>x.classList.toggle('active',x===a));this.drawTab();});
     this.drawTab();
@@ -16405,13 +16444,14 @@ SRIT.Features.gamifikasi={
       </div></div>`).join('')}</div>`;
   },
   juaraCard(g,judul,sub){
-    const med=['#c98a00','#64748b','#b8732f'],E=s=>this.esc(s),f=v=>String(v).replace('.',',');
+    const med=['#c98a00','#64748b','#b8732f'],E=s=>this.esc(s),f=v=>this.f(v);
     const body=g.top.length?g.top.map((x,i)=>`<div class="d-flex align-items-center gap-2 py-2" style="border-top:${i?'1px solid var(--srit-border,#e2e8f0)':'0'}">
         <i class="bi bi-trophy-fill" style="font-size:20px;color:${med[i]}"></i>
-        <div class="flex-grow-1" style="min-width:0"><div class="fw-semibold text-truncate">${E(x.nama)}</div>
-          <div class="text-muted-2" style="font-size:11px">${E([x.kelas&&('Kelas '+x.kelas),x.asrama&&this._asr[x.asrama]].filter(Boolean).join(' · '))} · Nilai Asrama ${f(x.na)} · ${x.total} poin</div></div>
+        <div class="flex-grow-1" style="min-width:0"><div class="fw-semibold text-truncate">${E(x.nama)}${x.lengkap?'':' <span class="badge-soft" style="font-size:10px;background:#f59e0b22;color:#b45309" title="Salah satu komponen belum ada datanya; bobot dibagi ulang">belum lengkap</span>'}</div>
+          <div class="text-muted-2" style="font-size:11px">${E([x.kelas&&('Kelas '+x.kelas),x.asrama&&this._asr[x.asrama]].filter(Boolean).join(' · '))}</div>
+          <div class="text-muted-2" style="font-size:11px">Keasramaan ${f(x.na)} · Matrikulasi ${f(x.mk)} · Hadir ${f(x.hd,'%')}</div></div>
         <div class="text-end"><div class="fw-bold" style="font-size:20px;color:${med[i]}">${f(x.skor)}</div><div class="text-muted-2" style="font-size:10px">JUARA ${i+1}</div></div></div>`).join('')
-      :'<div class="text-muted-2 small py-3">Belum ada anak yang memenuhi syarat (butuh Nilai Asrama semester ini).</div>';
+      :'<div class="text-muted-2 small py-3">Belum ada anak yang memenuhi syarat (butuh Nilai Keasramaan pada semester terkait).</div>';
     return `<div class="col-12 col-lg-6"><div class="card-srit p-3 h-100"><div class="fw-bold">${E(judul)}</div>
       <div class="text-muted-2 small mb-1">${E(sub)}</div>${body}</div></div>`;
   },
@@ -16419,8 +16459,10 @@ SRIT.Features.gamifikasi={
     const d=this.data,J=d.juara,R=d.rules.juara,jkN=k=>k==='L'?'Putra':(k==='P'?'Putri':'');
     this._asr={};(J.asrama||[]).forEach(a=>this._asr[a.id]=a.nama);
     const info=g=>g.n+' anak · '+g.dinilai+' bernilai'+(g.gugur?' · '+g.gugur+' gugur (pelanggaran berat)':'');
-        el.innerHTML=`<div class="card-srit p-3 mb-3"><div class="small"><b>Skor juara</b> = Nilai Asrama (raport keasramaan ${this.esc(J.semester)}: wali asuh 60% + angket siswa 40%) × ${R.BOBOT_NILAI}% + poin gamifikasi bulan ${this.esc(this.bulan(d.period))} (dinormalkan, ${R.POIN_ACUAN} poin = 100) × ${R.BOBOT_LAIN}%.
-        Yang ikut: anak yang sudah punya Nilai Asrama${R.GUGUR_BERAT?' dan tidak ada pelanggaran berat bulan itu':''}. Sudah bernilai: <b>${J.dinilai}</b> dari ${d.n} anak.</div></div>
+    el.innerHTML=`<div class="card-srit p-3 mb-3"><div class="small"><b>Skor juara</b> (${this.esc(J.label)}) = <b>Nilai Keasramaan</b> × ${R.BOBOT_NILAI}% + <b>Matrikulasi Asrama</b> (Keagamaan &amp; Kemandirian) × ${R.BOBOT_MATRIKULASI}% + <b>Kehadiran</b> × ${R.BOBOT_HADIR}%.
+        Komponen yang belum ada datanya dilewati dan bobotnya dibagi ulang${R.WAJIB_LENGKAP?' — <b>namun anak harus punya ketiganya</b>':''}.
+        Yang ikut: anak yang sudah punya Nilai Keasramaan${R.GUGUR_BERAT?' dan tidak ada pelanggaran berat pada periode itu':''}.
+        Data: Nilai Keasramaan <b>${J.dinilai}</b> · Matrikulasi <b>${J.adaMk}</b> · Kehadiran <b>${J.adaHd}</b> · lengkap ketiganya <b>${J.lengkap}</b> dari ${d.n} anak.</div></div>
       <h6 class="section-title mb-2"><i class="bi bi-mortarboard me-1"></i>Juara per Jenjang &amp; Jenis Kelamin</h6>
       <div class="row g-2 mb-4">${J.jenjang.length?J.jenjang.map(g=>this.juaraCard(g,g.jj+' · '+(jkN(g.jk)||g.jk),info(g))).join(''):'<div class="col-12"><div class="empty-state">Belum ada data</div></div>'}</div>
       <h6 class="section-title mb-2"><i class="bi bi-building me-1"></i>Juara per Asrama</h6>
@@ -16429,52 +16471,70 @@ SRIT.Features.gamifikasi={
   tabAnak(el){
     const d=this.data,kam={};d.kamar.forEach(k=>kam[k.id]=k.nama);
     const jjs=[...new Set(d.anak.map(a=>a.jj).filter(Boolean))].sort();
-    el.innerHTML=this.podium(d.anak.map(a=>({nama:a.nama,sub:[a.jj,a.kelas&&('Kelas '+a.kelas),kam[a.kamar]].filter(Boolean).join(' · '),val:a.total})),'poin')+
+    el.innerHTML=this.podium(d.anak.filter(a=>a.skor!=null).map(a=>({nama:a.nama,sub:[a.jj,a.kelas&&('Kelas '+a.kelas),kam[a.kamar]].filter(Boolean).join(' · '),val:a.skor})),'skor')+
       `<div class="card-srit p-3">
         <div class="d-flex flex-wrap gap-2 mb-2">
           <input class="form-control form-control-sm" id="gmQ" placeholder="Cari nama anak…" value="${this.esc(this.q)}" style="max-width:240px">
           <select class="form-select form-select-sm" id="gmJJ" style="max-width:150px"><option value="">Semua jenjang</option>${jjs.map(j=>`<option ${this.jj===j?'selected':''}>${this.esc(j)}</option>`).join('')}</select>
         </div>
-        <div class="table-responsive" style="max-height:62vh;overflow:auto"><table class="table table-sm table-srit mb-0"><thead><tr><th>#</th><th>Nama</th><th>Kamar</th><th class="text-end">Poin</th><th>Level</th><th>Lencana</th><th>Rincian poin</th></tr></thead><tbody id="gmRows"></tbody></table></div>
+        <div class="table-responsive" style="max-height:62vh;overflow:auto"><table class="table table-sm table-srit mb-0"><thead><tr><th>#</th><th>Nama</th><th>Kamar</th><th class="text-end">Skor</th><th class="text-end">Nilai Keasramaan</th><th class="text-end">Matrikulasi Asrama</th><th class="text-end">Kehadiran</th><th class="text-end">Poin</th><th>Level</th><th>Lencana</th></tr></thead><tbody id="gmRows"></tbody></table></div>
+        <div class="text-muted-2 small mt-2">Skor 0–100. “–” = belum ada datanya. Poin &amp; level adalah tambahan (kehadiran harian, penilaian karakter, prestasi, pembinaan, pelanggaran) dan tidak masuk skor.</div>
       </div>`;
     const rows=()=>{
       const q=this.q.trim().toLowerCase();
       const L=d.anak.filter(a=>(!this.jj||a.jj===this.jj)&&(!q||String(a.nama).toLowerCase().indexOf(q)>=0));
       $('#gmRows').innerHTML=L.length?L.map(a=>{const p=a.poin;
-        return `<tr><td>${a.rank}</td><td><div class="fw-semibold">${this.esc(a.nama)}</div><div class="text-muted-2" style="font-size:11px">${this.esc(a.jj)} ${a.kelas?'· Kelas '+this.esc(a.kelas):''}</div></td>
-          <td>${this.esc(kam[a.kamar]||'-')}</td><td class="text-end fw-bold">${a.total}</td><td>${this.lvBadge(a.level)}</td><td>${this.bdIcons(a.lencana)}</td>
-          <td class="text-muted-2" style="font-size:11.5px">Hadir ${p.hadir} · Nilai ${p.nilai} · Prestasi ${p.prestasi} · Pembinaan ${p.pembinaan} · Bonus ${p.bonus} · <span style="color:#dc2626">Pelanggaran ${p.pelanggaran}</span></td></tr>`;}).join('')
-        :'<tr><td colspan="7" class="text-center text-muted-2 py-4">Tidak ada anak yang cocok</td></tr>';
+        const mkTip=a.mk==null?'':`Keagamaan & Akhlak ${this.f(a.agm)} · Kemandirian & Keasramaan ${this.f(a.man)}`;
+        const poinTip=`Hadir ${p.hadir} · Nilai ${p.nilai} · Prestasi ${p.prestasi} · Pembinaan ${p.pembinaan} · Bonus ${p.bonus} · Pelanggaran ${p.pelanggaran}`;
+        return `<tr><td>${a.rank}</td><td><div class="fw-semibold">${this.esc(a.nama)}${a.gugur?' <i class="bi bi-exclamation-triangle-fill text-danger" title="Pelanggaran berat pada periode ini: tidak ikut juara"></i>':''}</div><div class="text-muted-2" style="font-size:11px">${this.esc(a.jj)} ${a.kelas?'· Kelas '+this.esc(a.kelas):''}</div></td>
+          <td>${this.esc(kam[a.kamar]||'-')}</td><td class="text-end fw-bold">${this.f(a.skor)}</td><td class="text-end">${this.f(a.na)}</td><td class="text-end" title="${this.esc(mkTip)}">${this.f(a.mk)}</td><td class="text-end">${this.f(a.hd,'%')}</td>
+          <td class="text-end" title="${this.esc(poinTip)}">${a.total}</td><td>${this.lvBadge(a.level)}</td><td>${this.bdIcons(a.lencana)}</td></tr>`;}).join('')
+        :'<tr><td colspan="10" class="text-center text-muted-2 py-4">Tidak ada anak yang cocok</td></tr>';
     };
     $('#gmQ').oninput=e=>{this.q=e.target.value;rows();};
     $('#gmJJ').onchange=e=>{this.jj=e.target.value;rows();};
     rows();
   },
   groupTable(list,withInsp){
-    if(!list.length)return '<div class="empty-state"><i class="bi bi-inbox d-block"></i>Belum ada data untuk bulan ini</div>';
+    if(!list.length)return '<div class="empty-state"><i class="bi bi-inbox d-block"></i>Belum ada data untuk periode ini</div>';
     const mx=Math.max(1,...list.map(x=>x.skor));
-    return `<div class="table-responsive"><table class="table table-sm table-srit mb-0"><thead><tr><th>#</th><th>${withInsp?'Kamar':'Kelompok'}</th><th class="text-end">Anak</th><th class="text-end">Rata-rata poin</th>${withInsp?'<th class="text-end">Skor inspeksi</th><th class="text-end">Bonus</th>':''}<th style="min-width:180px">Skor peringkat</th><th>Lencana</th></tr></thead><tbody>
+    return `<div class="table-responsive"><table class="table table-sm table-srit mb-0"><thead><tr><th>#</th><th>${withInsp?'Kamar':'Kelompok'}</th><th class="text-end">Anak (berskor)</th><th class="text-end">Rata-rata skor</th>${withInsp?'<th class="text-end">Skor inspeksi</th><th class="text-end">Bonus</th>':''}<th style="min-width:180px">Skor peringkat</th><th>Lencana</th></tr></thead><tbody>
       ${list.map(x=>`<tr><td>${x.rank}</td><td><div class="fw-semibold">${this.esc(x.nama)}</div><div class="text-muted-2" style="font-size:11px">${this.esc(x.jj)} ${x.jk?'· '+(x.jk==='L'?'Putra':'Putri'):''}</div></td>
-        <td class="text-end">${x.n}</td><td class="text-end">${String(x.avg).replace('.',',')}</td>
-        ${withInsp?`<td class="text-end">${x.insp==null?'–':String(x.insp).replace('.',',')}</td><td class="text-end">${x.bonus?'+'+x.bonus:'–'}</td>`:''}
-        <td><div class="d-flex align-items-center gap-2"><div class="ltv-progress flex-grow-1" style="background:var(--srit-hover)"><span style="width:${x.skor/mx*100}%;background:linear-gradient(90deg,#2a78d6,#0d9488)"></span></div><b>${String(x.skor).replace('.',',')}</b></div></td>
+        <td class="text-end">${x.ns}/${x.n}</td><td class="text-end">${this.f(x.avg)}</td>
+        ${withInsp?`<td class="text-end">${this.f(x.insp)}</td><td class="text-end">${x.bonus?'+'+this.f(x.bonus):'–'}</td>`:''}
+        <td><div class="d-flex align-items-center gap-2"><div class="ltv-progress flex-grow-1" style="background:var(--srit-hover)"><span style="width:${x.skor/mx*100}%;background:linear-gradient(90deg,#2a78d6,#0d9488)"></span></div><b>${this.f(x.skor)}</b></div></td>
         <td>${Object.keys(this.BD).map(k=>x.bd[k]?`<span title="${this.BD[k][0]}" style="margin-right:6px"><i class="bi ${this.BD[k][1]}" style="color:${this.BD[k][2]}"></i> ${x.bd[k]}</span>`:'').join('')||'<span class="text-muted-2">–</span>'}</td></tr>`).join('')}
       </tbody></table></div>`;
   },
   tabKamar(el){
     const k=this.data.kamar;
-    el.innerHTML=this.podium(k.map(x=>({nama:x.nama,sub:x.n+' anak'+(x.insp==null?'':' · inspeksi '+String(x.insp).replace('.',',')),val:x.skor})),'skor')+
-      `<div class="card-srit p-3"><div class="text-muted-2 small mb-2">Skor kamar = rata-rata poin per anak + bonus inspeksi kamar (maks. ${this.data.rules.poin.INSPEKSI_MAKS}). Kamar besar dan kecil dibandingkan secara adil.</div>${this.groupTable(k,true)}</div>`;
+    el.innerHTML=this.podium(k.map(x=>({nama:x.nama,sub:x.ns+' anak berskor'+(x.insp==null?'':' · inspeksi '+this.f(x.insp)),val:x.skor})),'skor')+
+      `<div class="card-srit p-3"><div class="text-muted-2 small mb-2">Skor kamar = rata-rata skor anak yang sudah punya skor + bonus inspeksi kamar (maks. ${this.data.rules.poin.INSPEKSI_MAKS}, dari skor inspeksi 0–100). Kamar besar dan kecil dibandingkan secara adil; kamar tanpa anak berskor tidak ditampilkan.</div>${this.groupTable(k,true)}</div>`;
   },
   tabKelompok(el){
     const k=this.data.kelompok;
-    el.innerHTML=this.podium(k.map(x=>({nama:x.nama,sub:x.n+' anak',val:x.skor})),'rata-rata poin')+
-      `<div class="card-srit p-3"><div class="text-muted-2 small mb-2">Skor kelompok = rata-rata poin per anak anggota.</div>${this.groupTable(k,false)}</div>`;
+    el.innerHTML=this.podium(k.map(x=>({nama:x.nama,sub:x.ns+' anak berskor',val:x.skor})),'rata-rata skor')+
+      `<div class="card-srit p-3"><div class="text-muted-2 small mb-2">Skor kelompok = rata-rata skor anak anggota yang sudah punya skor.</div>${this.groupTable(k,false)}</div>`;
   },
   tabAturan(el){
-    const R=this.data.rules.poin,P=R.PELANGGARAN;
+    const R=this.data.rules.poin,P=R.PELANGGARAN,J=this.data.rules.juara;
     const row=(a,b,c,neg)=>`<tr><td>${a}</td><td class="text-end fw-bold" style="color:${neg?'#dc2626':'#16a34a'}">${b}</td><td class="text-muted-2">${c}</td></tr>`;
-    el.innerHTML=`<div class="row g-3"><div class="col-lg-7"><div class="card-srit p-3"><h6 class="section-title mb-2">Cara poin didapat (per bulan)</h6>
+    el.innerHTML=`<div class="row g-3"><div class="col-12"><div class="card-srit p-3"><h6 class="section-title mb-2">Skor gamifikasi (0–100)</h6>
+      <table class="table table-sm table-srit mb-2"><thead><tr><th>Komponen</th><th class="text-end">Bobot</th><th>Sumber &amp; cara hitung</th></tr></thead><tbody>
+        <tr><td><b>Nilai Keasramaan</b></td><td class="text-end fw-bold">${J.BOBOT_NILAI}%</td><td class="text-muted-2">Nilai akhir raport keasramaan per semester: penilaian wali asuh 60% + angket siswa 40% (Penilaian &amp; Rapor → Angket Siswa &amp; Penilaian Wali).</td></tr>
+        <tr><td><b>Matrikulasi Asrama</b></td><td class="text-end fw-bold">${J.BOBOT_MATRIKULASI}%</td><td class="text-muted-2">Rata-rata 8 indikator Keagamaan &amp; Akhlak Mulia (AGM-1…4) dan Kemandirian &amp; Keasramaan (MAN-1…4), skala 1–4 → nilai ÷ 4 × 100 (Penilaian &amp; Rapor → Matrikulasi Asrama). Baru dihitung bila minimal ${J.MIN_INDIKATOR_MK} dari 8 indikator terisi.</td></tr>
+        <tr><td><b>Kehadiran</b></td><td class="text-end fw-bold">${J.BOBOT_HADIR}%</td><td class="text-muted-2">% kegiatan berstatus Hadir dari seluruh kegiatan tercatat pada rentang yang dipilih (izin, sakit, alpa dihitung tidak hadir).</td></tr>
+      </tbody></table>
+      <div class="small text-muted-2">Komponen yang belum ada datanya dilewati, bobotnya dibagi ulang${J.WAJIB_LENGKAP?'; anak wajib punya ketiganya untuk juara':''}. Juara: harus punya Nilai Keasramaan${J.GUGUR_BERAT?' dan bebas pelanggaran berat pada rentang itu':''}. Bobot ada di konstanta <code>JUARA_</code> (Api_Gamifikasi.gs).</div></div></div>
+      <div class="col-12"><div class="card-srit p-3"><h6 class="section-title mb-2">Filter periode (tahun ajaran Juli–Juni)</h6>
+      <table class="table table-sm table-srit mb-2"><thead><tr><th>Filter</th><th>Rentang</th><th>Nilai Keasramaan &amp; Matrikulasi diambil dari</th></tr></thead><tbody>
+        <tr><td><b>Bulan</b></td><td>1 bulan kalender</td><td class="text-muted-2">Semester yang memuat bulan itu</td></tr>
+        <tr><td><b>Tribulan</b></td><td>1: Jul–Sep · 2: Okt–Des · 3: Jan–Mar · 4: Apr–Jun</td><td class="text-muted-2">Semester yang memuat tribulan itu (T1–T2 Ganjil, T3–T4 Genap)</td></tr>
+        <tr><td><b>Semester</b></td><td>Ganjil Jul–Des · Genap Jan–Jun</td><td class="text-muted-2">Semester itu</td></tr>
+        <tr><td><b>Tahun Ajaran</b></td><td>Jul–Jun</td><td class="text-muted-2">Rata-rata semester Ganjil &amp; Genap yang sudah terisi</td></tr>
+      </tbody></table>
+      <div class="small text-muted-2">Nilai raport dan matrikulasi disimpan per semester, jadi pada filter bulan/tribulan yang membedakan peringkat terutama <b>kehadiran</b>.</div></div></div>
+      <div class="col-lg-7"><div class="card-srit p-3"><h6 class="section-title mb-2">Poin aktivitas (tambahan; dihitung per bulan lalu dijumlahkan)</h6>
       <table class="table table-sm table-srit mb-0"><thead><tr><th>Sumber</th><th class="text-end">Poin</th><th>Keterangan</th></tr></thead><tbody>
       ${row('Hadir penuh (per hari)','+'+R.HARI_PENUH,'Semua kegiatan pada hari itu dihadiri')}
       ${row('Hadir sebagian (per hari)','+'+R.HARI_SEBAGIAN,'Hadir sebagian kegiatan')}
@@ -16484,10 +16544,10 @@ SRIT.Features.gamifikasi={
       ${row('Pelanggaran ringan','−'+Math.abs(P.RINGAN),'Mengurangi poin',1)}
       ${row('Pelanggaran sedang','−'+Math.abs(P.SEDANG),'Mengurangi poin',1)}
       ${row('Pelanggaran berat','−'+Math.abs(P.BERAT),'Mengurangi poin',1)}
-      </tbody></table><div class="text-muted-2 small mt-2">Total poin tidak pernah di bawah 0.</div></div></div>
+      </tbody></table><div class="text-muted-2 small mt-2">Poin tiap bulan tidak pernah di bawah 0.</div></div></div>
       <div class="col-lg-5"><div class="card-srit p-3 mb-3"><h6 class="section-title mb-2">Lencana (bonus poin)</h6>
-        <div class="small">${[['HADIR_PENUH','≥ '+R.PERSEN_HADIR_PENUH+'% hari hadir penuh (min. '+R.MIN_HARI+' hari tercatat)','+'+R.BONUS_HADIR],['BINTANG_PRESTASI','Minimal 1 catatan prestasi','—'],['TELADAN_KARAKTER','Rata-rata penilaian ≥ '+String(R.NILAI_TELADAN).replace('.',','),'+'+R.BONUS_TELADAN],['BEBAS_PELANGGARAN','Tanpa pelanggaran sebulan penuh (min. '+R.MIN_HARI+' hari tercatat)','+'+R.BONUS_BERSIH]].map(x=>`<div class="d-flex gap-2 align-items-start mb-2"><i class="bi ${this.BD[x[0]][1]}" style="color:${this.BD[x[0]][2]};font-size:18px"></i><div><b>${this.BD[x[0]][0]}</b> <span class="text-muted-2">${x[2]}</span><br><span class="text-muted-2">${x[1]}</span></div></div>`).join('')}</div></div>
-        <div class="card-srit p-3"><h6 class="section-title mb-2">Level</h6><div class="d-flex flex-wrap gap-2">${R.LEVEL.map(l=>`<span>${this.lvBadge(l[1])} <span class="text-muted-2 small">≥ ${l[0]}</span></span>`).join('')}</div></div></div></div>`;
+        <div class="small">${[['HADIR_PENUH','≥ '+R.PERSEN_HADIR_PENUH+'% hari hadir penuh (min. '+R.MIN_HARI+' hari tercatat per bulan)','+'+R.BONUS_HADIR],['BINTANG_PRESTASI','Minimal 1 catatan prestasi','—'],['TELADAN_KARAKTER','Rata-rata penilaian ≥ '+String(R.NILAI_TELADAN).replace('.',','),'+'+R.BONUS_TELADAN],['BEBAS_PELANGGARAN','Tanpa pelanggaran sebulan penuh (min. '+R.MIN_HARI+' hari tercatat)','+'+R.BONUS_BERSIH]].map(x=>`<div class="d-flex gap-2 align-items-start mb-2"><i class="bi ${this.BD[x[0]][1]}" style="color:${this.BD[x[0]][2]};font-size:18px"></i><div><b>${this.BD[x[0]][0]}</b> <span class="text-muted-2">${x[2]}</span><br><span class="text-muted-2">${x[1]}</span></div></div>`).join('')}</div></div>
+        <div class="card-srit p-3"><h6 class="section-title mb-2">Level (poin per bulan)</h6><div class="d-flex flex-wrap gap-2">${R.LEVEL.map(l=>`<span>${this.lvBadge(l[1])} <span class="text-muted-2 small">≥ ${l[0]}</span></span>`).join('')}</div><div class="text-muted-2 small mt-2">Ambang dikali jumlah bulan yang sudah berjalan pada rentang terpilih.</div></div></div></div>`;
   }
 };
 </script>
@@ -18447,9 +18507,9 @@ SRIT.LiveTV={
       +this.kpi('Rata-rata poin',this.f1(n?tot/n:0),'per anak bulan ini','#5eead4',null,'c3')
       +this.kpi('Level Emas & Platinum',this.fn(hi),`${this.f1(this.pc(hi,n))}% dari anak dinilai`,'#fbbf24',null,'c3')
       +this.kpi('Lencana diraih',this.fn(nBd),'bulan ini',C.izin,null,'c3')
-      +this.pnl('Juara kamar',bln+' · skor = rata-rata poin per anak + bonus inspeksi',pod,'c5')
+      +this.pnl('Juara kamar',bln+' · skor = rata-rata skor anak (keasramaan, matrikulasi, kehadiran) + bonus inspeksi',pod,'c5')
       +this.pnl('Peringkat kamar','Semua kamar, urut skor',rank(km,kMax,k=>C[k.jk]||'#5eead4'),'c7',true)
-      +this.pnl('Peringkat kelompok asuh','Rata-rata poin per anak',rank(kl,gMax,()=>'#5eead4'),'c4',true)
+      +this.pnl('Peringkat kelompok asuh','Rata-rata skor per anak',rank(kl,gMax,()=>'#5eead4'),'c4',true)
       +this.pnl('Sebaran level','Perunggu · Perak · Emas · Platinum',don,'c4')
       +this.pnl('Lencana bulan ini','Jumlah anak per lencana',bdH,'c4');
   },
@@ -18630,7 +18690,7 @@ Object.assign(SRIT.LiveTV,{
       +this.mRow([this.mT('Dinilai',this.fn(n),'anak','#e8eefc'),this.mT('Rata poin',this.f1(n?tot/n:0),'per anak','#5eead4'),this.mT('Emas+',this.fn(hi),`${this.f1(this.pc(hi,n))}%`,'#fbbf24'),this.mT('Lencana',this.fn(nBd),'bulan ini',C.izin)],4)
       +this.mC('Sebaran level',bln,lvH,'g0')
       +this.mC('Peringkat kamar','urut skor',rank(km,kMax,k=>C[k.jk]||'#5eead4'),'tr g2')
-      +this.mC('Kelompok asuh','rata-rata poin',rank(kl,gMax,()=>'#5eead4'),'tr');
+      +this.mC('Kelompok asuh','rata-rata skor',rank(kl,gMax,()=>'#5eead4'),'tr');
   },
   /* ---------- pas satu layar ---------- */
   trimLists(){
