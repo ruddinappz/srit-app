@@ -663,7 +663,7 @@ a{text-decoration:none}
    ========================================================================= */
 window.SRIT = window.SRIT || {};
 /* V1.9.93 — versi & tanggal rilis paket ini (tampilan). WAJIB sama dengan APP_INFO_ di Config.gs dan nama cache di srit-app/sw.js; build.py memeriksanya. */
-SRIT.VERSION = { v: '2.5.2', tgl: '2026-12-20' };
+SRIT.VERSION = { v: '2.5.4', tgl: '2026-12-20' };
 const $=(s,r=document)=>r.querySelector(s);
 const $$=(s,r=document)=>[...r.querySelectorAll(s)];
 
@@ -4542,16 +4542,18 @@ regFeature('jadwal-piket',{title:'Jadwal Piket',table:'JADWAL_PIKET',perm:'jadwa
 <script>__srit.n('View_JadwalIbadah')</script>
 <script>
 //# sourceURL=View_JadwalIbadah.html
-/* V2.4.6 — Jadwal Petugas Ibadah (muadzin, iqamah, imam, khatib, kultum, tilawah, dll). Tampil di Live TV lokasi Masjid (#/live/masjid). */
+/* V2.4.6 — Jadwal Petugas Ibadah (muadzin, iqamah, imam, khatib, kultum, tilawah, dll). Tampil di Live TV lokasi Masjid (#/live/masjid).
+   V2.5.3 — Tanggal & Hari OPSIONAL: tanggal diisi = hanya tanggal itu; tanggal kosong + hari dipilih = berulang tiap pekan; keduanya kosong = setiap hari. */
 (function(){
   const WAKTU={SUBUH:'Subuh',DZUHUR:'Dzuhur',ASHAR:'Ashar',MAGHRIB:'Maghrib',ISYA:'Isya',JUMAT:'Sholat Jumat',LAINNYA:'Lainnya'};
   const TUGAS={MUADZIN:'Muadzin',IQAMAH:'Iqamah',IMAM:'Imam',KHATIB:'Khatib',KULTUM:'Kultum',TILAWAH:'Tilawah',LAINNYA:'Lainnya'};
   const opt=o=>Object.keys(o).map(k=>({v:k,t:o[k]}));
   const petugas=r=>{const a=r.ANAK?SRIT.Repo.getById('ANAK',r.ANAK):null;return (a&&a.NAMA)||r.NAMA||'-';};
-  regFeature('jadwal-ibadah',{title:'Jadwal Petugas Ibadah',table:'JADWAL_IBADAH',perm:'jadwal-ibadah',idPrefix:'IB',searchFields:['NAMA','TUGAS','WAKTU'],
-    cols:[{h:'Tanggal',f:r=>SRIT.Util.fmtDateShort(r.TANGGAL)},{h:'Waktu',f:r=>SRIT.Util.esc(WAKTU[r.WAKTU]||r.WAKTU||'-')},{h:'Tugas',f:r=>SRIT.Util.esc(TUGAS[r.TUGAS]||r.TUGAS||'-')},{h:'Petugas',f:r=>SRIT.Util.esc(petugas(r))},{h:'Catatan',k:'CATATAN'}],
+  regFeature('jadwal-ibadah',{title:'Jadwal Petugas Ibadah',table:'JADWAL_IBADAH',perm:'jadwal-ibadah',idPrefix:'IB',searchFields:['NAMA','TUGAS','WAKTU','HARI'],
+    cols:[{h:'Tanggal / Hari',f:r=>r.TANGGAL?SRIT.Util.fmtDateShort(r.TANGGAL):SRIT.Util.esc(r.HARI?'Setiap '+String(r.HARI).split(',').map(s=>s.trim()).filter(Boolean).join(', '):'Setiap hari')},{h:'Waktu',f:r=>SRIT.Util.esc(WAKTU[r.WAKTU]||r.WAKTU||'-')},{h:'Tugas',f:r=>SRIT.Util.esc(TUGAS[r.TUGAS]||r.TUGAS||'-')},{h:'Petugas',f:r=>SRIT.Util.esc(petugas(r))},{h:'Catatan',k:'CATATAN'}],
     fields:[
-      {k:'TANGGAL',label:'Tanggal',type:'date',default:SRIT.Util.todayISO(),required:true},
+      {k:'TANGGAL',label:'Tanggal (opsional; kosongkan bila berulang mingguan)',type:'date',default:'',required:false},
+      {k:'HARI',label:'Hari (opsional; dipakai bila tanggal kosong, kosong semua = setiap hari)',type:'days',col:12,default:''},
       {k:'WAKTU',label:'Waktu ibadah',type:'select',options:opt(WAKTU)},
       {k:'TUGAS',label:'Tugas',type:'select',options:opt(TUGAS)},
       {k:'ANAK',label:'Petugas (pilih dari data siswa)',type:'select',col:12,options:()=>[{v:'',t:'— bukan siswa / isi nama di bawah —'}].concat(anakOpts())},
@@ -17200,6 +17202,93 @@ SRIT.Router={
 .lv-lokmenu button{display:block;width:100%;text-align:left;color:var(--tx);background:transparent;border:0;border-radius:10px;padding:10px 12px;min-height:60px;cursor:pointer;font-family:inherit}
 .lv-lokmenu button:hover{background:var(--pn)}.lv-lokmenu button b{display:block;font-size:19px}.lv-lokmenu button small{display:block;font-size:14px;color:var(--mu);margin-top:2px}
 .lv-mob .lv-lokw{display:none}
+/* =========================================================================
+   V2.5.4 — Live TV per lokasi, tema "Lembar Analis": kertas grafik, bingkai grafik bersudut, gauge, heatmap, jalur waktu, garis target.
+   Hanya berlaku di layar lokasi (#liveTvRoot.lk-one). Live TV umum tidak berubah.
+   ========================================================================= */
+#liveTvRoot[data-lok=dapur]{--lka:#fb923c;--lka-rgb:251,146,60}
+#liveTvRoot[data-lok=masjid]{--lka:#38bdf8;--lka-rgb:56,189,248}
+#liveTvRoot[data-lok=keamanan]{--lka:#fbbf24;--lka-rgb:251,191,36}
+#liveTvRoot.lk-one .lv-stage{background:radial-gradient(1200px 480px at 88% -12%,rgba(var(--lka-rgb),.20) 0%,rgba(7,14,28,0) 70%),radial-gradient(rgba(143,163,199,.16) 1px,transparent 1.3px) 0 0/28px 28px,var(--bg)}
+#liveTvRoot.lk-one .lv-head{border-bottom:2px solid var(--lka)}
+#liveTvRoot.lk-one .lv-tab.on::after{background:var(--lka)}
+#liveTvRoot.lk-one .lv-foot>b{background:var(--lka)}
+#liveTvRoot.lk-one .lv-pg{padding:20px 28px 18px;gap:18px}
+#liveTvRoot.lk-one .lv-p{border-radius:2px;background:rgba(9,17,35,.86);padding:16px 22px 16px}
+#liveTvRoot.lk-one .lv-p::before,#liveTvRoot.lk-one .lv-p::after{content:"";position:absolute;width:18px;height:18px;border:0 solid var(--lka);pointer-events:none}
+#liveTvRoot.lk-one .lv-p::before{left:-1px;top:-1px;border-left-width:3px;border-top-width:3px}
+#liveTvRoot.lk-one .lv-p::after{right:-1px;bottom:-1px;border-right-width:3px;border-bottom-width:3px}
+#liveTvRoot.lk-one .lv-p{position:relative}
+.lk-ph2{display:flex;align-items:flex-start;gap:16px}
+.lk-ph2 .tt{flex:1;min-width:0}
+.lk-ph2 h4{margin:0;font-size:23px;font-weight:700;letter-spacing:.1px}
+.lk-ph2 .lv-sub{font-size:15px;margin-top:3px}
+.lk-ph2 .nn{flex:none;font-size:15px;color:var(--mu);border:1px solid var(--ln);padding:3px 12px;border-radius:2px;white-space:nowrap;background:rgba(255,255,255,.03)}
+.lk-ph2 .nn b{color:var(--tx);font-weight:700}
+/* kartu angka */
+.lk-k{background:rgba(9,17,35,.86);border:1px solid var(--ln);border-radius:2px;padding:16px 24px 16px;position:relative;min-width:0;display:flex;flex-direction:column;justify-content:center;overflow:hidden}
+.lk-k .l{font-size:18px;color:var(--mu);font-weight:500}
+.lk-k .v{font-size:68px;font-weight:700;line-height:1;margin-top:8px;color:var(--kc,var(--tx));letter-spacing:-.5px;white-space:nowrap}
+.lk-k .v small{font-size:26px;font-weight:600;color:var(--mu);margin-left:6px;letter-spacing:0}
+.lk-k .s{font-size:16px;color:var(--mu);margin-top:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lk-k .bl{position:relative;height:6px;margin-top:12px;background:rgba(255,255,255,.08)}
+.lk-k .bl i{position:absolute;left:0;top:0;bottom:0;background:var(--kc,var(--lka))}
+.lk-k .bl u{position:absolute;top:-5px;bottom:-5px;width:2px;background:#e8eefc;text-decoration:none}
+.lk-k.nobl .bl{visibility:hidden}
+/* gauge */
+.lk-gw{display:flex;flex-direction:column;flex:1;min-height:0;gap:6px}
+.lk-gw svg{flex:1;min-height:0;width:100%}
+/* heatmap */
+.lk-heat{display:grid;gap:5px;flex:1;min-height:0}
+.lk-heat .h{font-size:16px;color:var(--mu);padding:2px 6px 6px;text-align:center;font-weight:600}
+.lk-heat .r{font-size:20px;font-weight:600;display:flex;align-items:center;padding:0 4px;min-width:0}
+.lk-heat .r span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lk-heat .c{min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;border-radius:2px;font-size:25px;font-weight:700;line-height:1.05;border:1px solid rgba(255,255,255,.05)}
+.lk-heat .c small{font-size:14px;font-weight:500;color:rgba(232,238,252,.78);margin-top:2px}
+.lk-heat .c.na{background:rgba(255,255,255,.03);color:var(--mu2);font-weight:400}
+.lk-heat .c.tot{border-color:rgba(255,255,255,.18)}
+.lk-scale{display:flex;align-items:center;gap:12px;font-size:14px;color:var(--mu);margin-top:12px}
+.lk-scale i{flex:1;max-width:340px;height:8px;background:linear-gradient(90deg,rgba(var(--hr),.07),rgba(var(--hr),.73))}
+/* bar horizontal bertarget */
+.lk-hb{display:flex;flex-direction:column;gap:14px}
+.lk-hb .r{display:grid;grid-template-columns:168px 1fr 150px;align-items:center;gap:14px;font-size:20px}
+.lk-hb .r>span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
+.lk-hb .tk{position:relative;height:28px;background:rgba(255,255,255,.05)}
+.lk-hb .tk i{position:absolute;left:0;top:0;bottom:0}
+.lk-hb .tk em{position:absolute;left:0;top:0;bottom:0;background:rgba(255,255,255,.1)}
+.lk-hb .tk u{position:absolute;top:-5px;bottom:-5px;width:2px;background:#e8eefc;text-decoration:none}
+.lk-hb .vv{text-align:right;font-weight:700;font-size:24px;white-space:nowrap}
+.lk-hb .vv small{font-size:15px;color:var(--mu);font-weight:500;margin-left:4px}
+.lk-sep{height:1px;background:var(--ln);margin:12px 0 14px}
+/* jalur waktu */
+.lk-rail{position:relative;display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));padding-top:2px}
+.lk-rail .ln{position:absolute;top:58px;left:calc(50% / var(--n));right:calc(50% / var(--n));height:4px;background:rgba(255,255,255,.10)}
+.lk-rail .ln i{display:block;height:100%;background:var(--lka)}
+.lk-node{text-align:center;position:relative;padding:0 10px;min-width:0}
+.lk-node .t{font-size:32px;font-weight:700;line-height:40px;height:40px;color:var(--mu)}
+.lk-node .d{width:28px;height:28px;border-radius:50%;margin:6px auto 12px;border:3px solid #35507f;background:var(--bg);position:relative;z-index:1}
+.lk-node .nm{font-size:28px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lk-node .sm2{font-size:15px;color:var(--mu);margin-top:2px}
+.lk-node .pc{font-size:46px;font-weight:700;line-height:1.05;margin-top:10px}
+.lk-node .pc small{font-size:22px;color:var(--mu);margin-left:2px}
+.lk-node .sm{font-size:15px;color:var(--mu);margin-top:2px}
+.lk-node.st-done .d{background:var(--lka);border-color:var(--lka)}
+.lk-node.st-done .t{color:var(--tx)}
+.lk-node.st-now .d{background:var(--lka);border-color:#fff;box-shadow:0 0 0 0 rgba(var(--lka-rgb),.7);animation:lkpulse 2s ease-out infinite}
+.lk-node.st-now .t,.lk-node.st-now .nm{color:var(--lka)}
+.lk-node.st-next .d{border-color:var(--lka)}
+.lk-node.st-next .t{color:var(--tx)}
+.lk-node.st-later{opacity:.55}
+@keyframes lkpulse{70%{box-shadow:0 0 0 16px rgba(var(--lka-rgb),0)}100%{box-shadow:0 0 0 0 rgba(var(--lka-rgb),0)}}
+@media (prefers-reduced-motion:reduce){.lk-node.st-now .d{animation:none}}
+/* daftar baris */
+.lk-li{display:flex;align-items:center;gap:12px;padding:11px 0;border-bottom:1px solid rgba(255,255,255,.07);font-size:20px}
+.lk-li .a{flex:1;min-width:0}.lk-li .a b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lk-li .a small{display:block;color:var(--mu);font-size:15px;margin-top:1px}
+.lk-li .z{flex:none;text-align:right;font-size:16px;color:var(--mu)}
+.lk-tg{display:flex;flex-direction:column;gap:2px;padding:10px 0;border-bottom:1px solid rgba(255,255,255,.07)}
+.lk-tg.on{background:rgba(var(--lka-rgb),.10);margin:0 -10px;padding:10px 10px}
+.lk-tg b{font-size:21px}.lk-tg span{font-size:17px;color:var(--mu)}
 </style>
 <script>
 //# sourceURL=View_LiveTV.html
@@ -17530,13 +17619,13 @@ SRIT.LiveTV={
   lok:'',
   RE_SHOLAT:/sholat|shalat|salat|subuh|shubuh|dhuhur|dzuhur|zuhur|ashar|asar|maghrib|isya|isha|tahajud|dhuha|tarawih|jum'?at/i,
   LOK:{
-    dapur:{judul:'Dapur & Ruang Makan',fn:['lkDapur1'],
+    dapur:{judul:'Dapur & Ruang Makan',rows:'auto auto 1fr',fn:['lkDapur1'],
       pages:[['Dapur & Ruang Makan','Dapur','#34d399']],
       icon:['<circle cx="9" cy="8" r="3.4"/><path d="M2.5 20c.6-3.6 3.2-5.6 6.5-5.6s5.9 2 6.5 5.6"/><circle cx="17.2" cy="9" r="2.6"/>','<path d="M6 3v8a3 3 0 0 0 3 3v7M9 3v6M12 3v8a3 3 0 0 1-3 3M17 3c-2 2-2.5 5-2.5 8h2.5v10"/>']},
-    keamanan:{judul:'Keamanan',fn:['lkKeamanan1'],
+    keamanan:{judul:'Keamanan',rows:'auto 1fr 1fr',fn:['lkKeamanan1'],
       pages:[['Keamanan','Keamanan','#fbbf24']],
       icon:['<path d="M12 3l8 3v6c0 4.8-3.3 7.9-8 9-4.7-1.1-8-4.2-8-9V6z"/><path d="M9 12l2.2 2.2L15.5 10"/>','<path d="M4 12h11M11 7l5 5-5 5"/><path d="M20 4v16"/>']},
-    masjid:{judul:'Masjid',fn:['lkMasjid1'],
+    masjid:{judul:'Masjid',rows:'auto auto 1fr',fn:['lkMasjid1'],
       pages:[['Masjid','Masjid','#38bdf8']],
       icon:['<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>','<circle cx="12" cy="12" r="9"/><path d="M7.8 12.4l3 3 5.6-6.4"/>','<circle cx="12" cy="8" r="3.6"/><path d="M4.8 20.5c.8-4 3.7-6 7.2-6s6.4 2 7.2 6"/>']}
   },
@@ -17749,70 +17838,177 @@ SRIT.LiveTV={
       return `<div class="r"><span class="s" style="color:${C[k]}">${k==='L'?'Putra':'Putri'}</span><div class="tr"><i style="width:${p}%;background:${C[k]}"></i></div><span class="v"><b>${this.fn(r.a)}</b><small> / ${this.fn(r.b)}</small> · ${this.f1(p)}%</span></div>`;}).join('')}</div>`).join('')}</div>`;
   },
   lkSegRows(o){return Object.keys(o.seg||{}).map(k=>{const [j,s]=k.split('|'),z=o.seg[k];return {jj:j,jk:s,a:z.hadir,b:z.n};});},
-  /* ---------- DAPUR: satu halaman ---------- */
+  /* =========================================================================
+     V2.5.4 — tema "Lembar Analis": komponen (gauge, heatmap, jalur waktu, kolom bertarget, batang bertarget)
+     + tiga halaman lokasi (Dapur, Masjid, Keamanan). Data & sumber sama dengan versi sebelumnya; hanya tampilan & analisisnya.
+     ========================================================================= */
+  lkPc(p,hi,mid){hi=hi==null?90:hi;mid=mid==null?75:mid;return p>=hi?this.COL.hadir:p>=mid?this.COL.sakit:this.COL.alpa;},
+  /** panel bergaya bingkai grafik: judul + keterangan + penanda ukuran sampel (n) di kanan */
+  lkP(title,sub,n,body,cls,scroll){return `<section class="lv-p ${cls||''}"><div class="lk-ph2"><div class="tt"><h4>${title}</h4>${sub?`<div class="lv-sub">${sub}</div>`:''}</div>${n?`<span class="nn">${n}</span>`:''}</div><div class="lv-pb ${scroll?'lv-scroll':''}">${body}</div></section>`;},
+  /** kartu angka: nilai besar + batang bullet (pct) + garis target (thr) */
+  lkK(l,v,s,color,pct,cls,thr){
+    const has=pct!=null&&!isNaN(pct),w=has?Math.max(0,Math.min(100,pct)):0;
+    return `<div class="lk-k ${cls||'c3'} ${has?'':'nobl'}" style="--kc:${color||'var(--lka)'}"><div class="l">${l}</div><div class="v">${v}</div><div class="s">${s||''}</div><div class="bl"><i style="width:${w}%"></i>${thr!=null?`<u style="left:${thr}%"></u>`:''}</div></div>`;
+  },
+  /** gauge busur 270° dengan skala 0–100 dan penanda target */
+  lkGauge(pct,color,big,small,thr){
+    const cx=150,cy=150,r=92,a0=135,sw=270,f=x=>x.toFixed(1),P=(a,rr)=>{const t=a*Math.PI/180;return [cx+rr*Math.cos(t),cy+rr*Math.sin(t)];},pt=(a,rr)=>P(a,rr).map(f).join(' ');
+    const p=Math.max(0,Math.min(100,pct||0));let tk='';
+    for(let i=0;i<=20;i++){const a=a0+sw*i/20,lg=i%5===0,p1=P(a,r+(lg?13:11)),p2=P(a,r+(lg?25:18));
+      tk+=`<line x1="${f(p1[0])}" y1="${f(p1[1])}" x2="${f(p2[0])}" y2="${f(p2[1])}" stroke="${lg?'#8fa3c7':'#35507f'}" stroke-width="${lg?2.4:1.6}"/>`;
+      if(lg){const q=P(a,r+44);tk+=`<text x="${f(q[0])}" y="${f(q[1]+5)}" text-anchor="middle" style="fill:#8fa3c7;font-size:15px">${i*5}</text>`;}}
+    let th='';
+    if(thr!=null){const a=a0+sw*thr/100,p1=P(a,r-17),p2=P(a,r+17);th=`<line x1="${f(p1[0])}" y1="${f(p1[1])}" x2="${f(p2[0])}" y2="${f(p2[1])}" stroke="#fff" stroke-width="3.5"/>`;}
+    const arc=`M ${pt(a0,r)} A ${r} ${r} 0 1 1 ${pt(a0+sw,r)}`;
+    return `<svg viewBox="0 0 300 268" preserveAspectRatio="xMidYMid meet">${tk}<path d="${arc}" fill="none" stroke="rgba(255,255,255,.08)" stroke-width="20" pathLength="100"/><path d="${arc}" fill="none" stroke="${color}" stroke-width="20" pathLength="100" stroke-dasharray="${p.toFixed(2)} 100"/>${th}<text x="150" y="${small?150:158}" text-anchor="middle" style="fill:#e8eefc;font-size:50px;font-weight:700">${big}</text>${small?`<text x="150" y="178" text-anchor="middle" style="fill:#8fa3c7;font-size:14px">${small}</text>`:''}</svg>`;
+  },
+  /** heatmap: rows [{l}], cols [{l}], fn(r,c) -> {k:0..1, t:html, s:html} atau null */
+  lkHeat(rows,cols,fn,o){
+    o=o||{};const rgb=o.rgb||'94,234,212';
+    const head='<div></div>'+cols.map(c=>`<div class="h">${c.l}</div>`).join('');
+    const body=rows.map(r=>`<div class="r"><span>${r.l}</span></div>`+cols.map(c=>{const z=fn(r,c);
+      if(!z)return '<div class="c na">–</div>';
+      const a=(.07+Math.max(0,Math.min(1,z.k))*.66).toFixed(2);
+      return `<div class="c ${c.tot?'tot':''}" style="background:rgba(${rgb},${a})">${z.t}${z.s?`<small>${z.s}</small>`:''}</div>`;}).join('')).join('');
+    return `<div class="lk-heat" style="grid-template-columns:${o.first||'200px'} repeat(${cols.length},minmax(0,1fr));grid-template-rows:auto repeat(${rows.length},minmax(44px,1fr))">${head}${body}</div>`+(o.scale?`<div class="lk-scale" style="--hr:${rgb}"><span>${o.scale[0]}</span><i></i><span>${o.scale[1]}</span></div>`:'');
+  },
+  /** batang horizontal: lebar jalur = n (sasaran), isi = a, garis putih = target (% dari n). rows [{l,n,a,c}] */
+  lkHB(rows,thr,unit){
+    if(!rows.length)return this.emp();
+    const mx=Math.max(1,...rows.map(r=>r.n));
+    return `<div class="lk-hb">${rows.map(r=>{const p=r.n?this.pc(r.a,r.n):0;
+      return `<div class="r"><span>${r.l}</span><div class="tk"><em style="width:${r.n/mx*100}%"></em><i style="width:${r.a/mx*100}%;background:${r.c}"></i>${thr!=null?`<u style="left:${r.n*thr/100/mx*100}%"></u>`:''}</div><span class="vv">${this.fn(r.a)}<small>/ ${this.fn(r.n)} · ${this.f1(p)}%</small></span></div>`;}).join('')}</div>`;
+  },
+  /** kolom persen per waktu dengan garis target */
+  lkColsP(items,thr){
+    if(!items.length)return this.emp('Belum ada absensi yang tercatat');
+    const W=640,H=340,pl=44,pr=12,pt=26,pb=48,n=items.length,st=(W-pl-pr)/n,bw=Math.min(84,st*.58),Y=v=>pt+(1-v/100)*(H-pt-pb);let s='';
+    [0,25,50,75,100].forEach(v=>{s+=`<line x1="${pl}" x2="${W-pr}" y1="${Y(v)}" y2="${Y(v)}" stroke="#21314f"/><text x="${pl-8}" y="${Y(v)+5}" text-anchor="end" style="fill:#8fa3c7;font-size:14px">${v}</text>`;});
+    items.forEach((it,i)=>{const x=pl+st*i+(st-bw)/2,h=(H-pt-pb)*it.p/100,y=H-pb-h;
+      s+=`<rect x="${x}" y="${y}" width="${bw}" height="${Math.max(h,2)}" fill="${this.lkPc(it.p,thr)}"/><text x="${x+bw/2}" y="${y-9}" text-anchor="middle" style="fill:#e8eefc;font-size:20px;font-weight:700">${this.f1(it.p)}</text><text x="${x+bw/2}" y="${H-18}" text-anchor="middle" style="fill:${it.live?'#e8eefc':'#9fb2d6'};font-size:17px;font-weight:${it.live?700:500}">${it.l}</text>`;});
+    if(thr!=null)s+=`<line x1="${pl}" x2="${W-pr}" y1="${Y(thr)}" y2="${Y(thr)}" stroke="#e8eefc" stroke-width="1.6" stroke-dasharray="8 6"/><text x="${W-pr}" y="${Y(thr)-8}" text-anchor="end" style="fill:#e8eefc;font-size:14px">target ${thr}%</text>`;
+    return `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet">${s}</svg>`;
+  },
+  /** kolom cacah dengan warna per batang. items [{l,v,c}] */
+  lkColsN(items){
+    const W=640,H=340,pl=40,pr=12,pt=28,pb=48,n=items.length,mx=Math.max(1,...items.map(i=>i.v)),st=(W-pl-pr)/n,bw=Math.min(84,st*.58),Y=v=>pt+(1-v/mx)*(H-pt-pb);
+    let s=`<line x1="${pl}" x2="${W-pr}" y1="${H-pb}" y2="${H-pb}" stroke="#35507f"/>`;
+    [.5,1].forEach(q=>{const v=Math.round(mx*q);s+=`<line x1="${pl}" x2="${W-pr}" y1="${Y(v)}" y2="${Y(v)}" stroke="#21314f"/><text x="${pl-8}" y="${Y(v)+5}" text-anchor="end" style="fill:#8fa3c7;font-size:14px">${v}</text>`;});
+    items.forEach((it,i)=>{const x=pl+st*i+(st-bw)/2,h=(H-pt-pb)*it.v/mx,y=H-pb-h;
+      s+=`<rect x="${x}" y="${y}" width="${bw}" height="${Math.max(h,it.v?3:0)}" fill="${it.c}"/><text x="${x+bw/2}" y="${y-9}" text-anchor="middle" style="fill:#e8eefc;font-size:22px;font-weight:700">${it.v}</text><text x="${x+bw/2}" y="${H-18}" text-anchor="middle" style="fill:#9fb2d6;font-size:16px">${it.l}</text>`;});
+    return `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet">${s}</svg>`;
+  },
+  /** jalur waktu: tiap kegiatan = satu simpul (jam, status, % hadir). gr = hasil lkGroups */
+  lkRail(gr,o){
+    o=o||{};const E=SRIT.Util.esc,C=this.COL,n=gr.length;
+    if(!n)return this.emp(o.empty||'Belum ada jadwal');
+    let last=-1;gr.forEach((g,i)=>{if(g.st==='done'||g.st==='now')last=i;});
+    const fill=n===1?(last>=0?100:0):(last<0?0:last/(n-1)*100);
+    const SL={now:'Berlangsung',next:'Berikutnya',done:'Selesai',later:'Nanti'};
+    const nodes=gr.map(g=>{
+      const show=g.abs&&g.n&&(g.st==='done'||g.st==='now'),p=show?this.pc(g.hadir,g.n):null;
+      const seg=['hadir','izin','sakit','alpa','belum'].map(k=>`<i style="width:${g.n?this.pc(g[k],g.n):0}%;background:${C[k]}"></i>`).join('');
+      const body=show?`<div class="pc" style="color:${this.lkPc(p)}">${this.f1(p)}<small>%</small></div><div class="sm">${this.fn(g.hadir)} dari ${this.fn(g.n)} ${o.unit||'hadir'}</div><div class="lk-bar" style="margin:10px auto 0;max-width:170px">${seg}</div>`
+        :`<div class="pc" style="color:#5f7299">–</div><div class="sm">${g.abs?(g.n?'sasaran '+this.fn(g.n):'belum ada peserta'):'tanpa absensi'}</div>`;
+      return `<div class="lk-node st-${g.st}"><div class="t">${E(g.mulai)}</div><div class="d"></div><div class="nm">${E(this.lkShort(g.nama))}</div><div class="sm2">${SL[g.st]||''}</div>${body}</div>`;}).join('');
+    return `<div class="lk-rail" style="--n:${n}"><div class="ln"><i style="width:${fill}%"></i></div>${nodes}</div>`;
+  },
+  lkSegLabel(k){const a=k.split('|');return a[0]+' '+(a[1]==='L'?'Putra':'Putri');},
+  /* ---------- DAPUR (per jenjang: lokasi makan tiap jenjang berbeda) ---------- */
   lkDapur1(v){
     const d=v.d,E=SRIT.Util.esc,C=this.COL,H=this.lkHuni(v),gr=this.lkGroups(d,/makan/i);
-    if(!H.rows.length)return this.pnl('Dapur & Ruang Makan','',this.emp('Data peserta didik belum tersedia'),'c12');
+    if(!H.rows.length)return this.lkP('Dapur & Ruang Makan','','',this.emp('Data peserta didik belum tersedia'),'c12');
+    const jjs=this.JJ.filter(j=>H.rows.some(r=>r.c.jj===j)).concat([...new Set(H.rows.map(r=>r.c.jj).filter(j=>this.JJ.indexOf(j)<0))]);
     const foc=gr.find(o=>o.st==='now')||gr.find(o=>o.st==='next')||gr[gr.length-1];
     const fl=foc?(foc.st==='now'?'Makan sekarang':foc.st==='next'?'Makan berikutnya':'Makan terakhir'):'Makan';
-    const kp=this.kpi('Berada di asrama',this.fn(H.a),'siswa yang perlu dilayani','#34d399',null,'c3')
-      +this.kpi('Putra / Putri',this.fn(H.put)+' / '+this.fn(H.pri),'yang berada di asrama','#38bdf8',null,'c3')
-      +this.kpi('Di luar asrama',H.luar?this.fn(H.o):'–',H.luar?'izin, kepulangan, atau izin keluar':'data izin belum dapat dimuat','#fbbf24',null,'c3')
-      +this.kpi(fl,foc?E(foc.mulai):'–',foc?E(foc.nama)+(foc.abs&&foc.n?' · hadir '+this.fn(foc.hadir)+' / '+this.fn(foc.n):''):'belum ada jadwal makan','#fb923c',null,'c3');
-    const dn=this.donut([{v:H.put,c:C.L,l:'Putra'},{v:H.pri,c:C.P,l:'Putri'}],this.fn(H.a),'di asrama');
-    const hj=this.lkJK(H.rows.map(r=>({jj:r.c.jj,jk:r.c.jk,a:r.a,b:r.n})));
-    const mj=foc&&foc.abs&&foc.n?this.lkJK(this.lkSegRows(foc)):this.emp(foc?'Absensi makan belum diaktifkan atau belum tercatat':'Belum ada jadwal makan hari ini');
-    return kp+this.pnl('Komposisi di asrama','Putra & Putri',dn,'c4')
-      +this.pnl('Penghuni per jenjang & JK','Batang = di asrama dari siswa aktif',hj,'c4',true)
-      +this.pnl(foc?E(foc.nama)+' · hadir':'Absensi makan',foc?E(foc.mulai)+'–'+E(foc.selesai)+' · per jenjang & JK':'',mj,'c4',true);
+    const fa=gr.filter(o=>o.abs&&o.n&&(o.st==='now'||o.st==='done')).pop();
+    const per=j=>{const rs=H.rows.filter(r=>r.c.jj===j),n=rs.reduce((t,r)=>t+r.n,0),o=rs.reduce((t,r)=>t+r.o,0),a=n-o,
+      put=rs.filter(r=>r.c.jk==='L').reduce((t,r)=>t+r.a,0),pri=rs.filter(r=>r.c.jk==='P').reduce((t,r)=>t+r.a,0);return {j,rs,n,o,a,put,pri};};
+    const P=jjs.map(per);
+    const kp=P.map(x=>this.lkK('Porsi '+E(x.j),this.fn(x.a),'Putra '+this.fn(x.put)+' · Putri '+this.fn(x.pri)+(x.o?' · '+this.fn(x.o)+' di luar':''),C[x.j]||'#34d399',this.pc(x.a,x.n),'c3')).join('')
+      +this.lkK(fl,foc?E(foc.mulai):'–',foc?E(foc.nama)+' · total '+this.fn(H.a)+' porsi':'belum ada jadwal makan','#fb923c',null,'c3');
+    const rail=this.lkP('Alur makan hari ini','Setiap simpul = satu waktu makan; garis terisi = waktu yang sudah dilewati · angka gabungan semua jenjang','n = '+gr.length+' waktu makan',this.lkRail(gr,{unit:'sudah makan',empty:'Belum ada jadwal makan hari ini. Pastikan kegiatan bernama "Makan …" ada di Jadwal Rutin.'}),'c12');
+    const cls=P.length>=3?'c4':P.length===2?'c6':'c12';
+    const pan=P.map(x=>{
+      const col=C[x.j]||'#34d399';
+      const por=['L','P'].map(k=>{const r=x.rs.find(q=>q.c.jk===k);return r?{l:k==='L'?'Putra':'Putri',n:r.n,a:r.a,c:C[k]}:null;}).filter(Boolean);
+      let mk=this.emp(fa?'Belum ada data makan jenjang ini':'Belum ada waktu makan yang diabsen');
+      if(fa){const sg=['L','P'].map(k=>{const z=fa.seg[x.j+'|'+k];return z&&z.n?{l:k==='L'?'Putra':'Putri',n:z.n,a:z.hadir,c:C[k]}:null;}).filter(Boolean);
+        if(sg.length)mk=`<div class="lv-sub" style="margin-bottom:10px;font-size:15px">Sudah makan · ${E(fa.nama)} (${E(fa.mulai)}) · garis putih = target 90%</div>`+this.lkHB(sg,90);}
+      const body=`<div class="lv-sub" style="margin-bottom:10px;font-size:15px">Porsi · isi = di asrama, jalur abu-abu = siswa aktif</div>${this.lkHB(por)}<div class="lk-sep"></div>${mk}`;
+      return this.lkP('Ruang makan '+E(x.j),this.fn(x.put)+' putra · '+this.fn(x.pri)+' putri di asrama','<b>'+this.fn(x.a)+'</b> porsi',body,cls,true).replace('<section class="lv-p','<section style="--lka:'+col+'" class="lv-p');
+    }).join('');
+    return kp+rail+pan;
   },
-  /* ---------- MASJID: satu halaman ---------- */
+  /* ---------- MASJID ---------- */
   lkMasjid1(v){
-    const d=v.d,E=SRIT.Util.esc,gr=this.lkGroups(d,this.RE_SHOLAT),live=d.isToday!==false;
+    const d=v.d,E=SRIT.Util.esc,C=this.COL,gr=this.lkGroups(d,this.RE_SHOLAT),live=d.isToday!==false;
     const nx=gr.find(o=>o.st==='now')||gr.find(o=>o.st==='next'),done=gr.filter(o=>o.st==='done').length;
     const cd=nx&&live?`<span data-lkcd="${E(nx.st==='now'?nx.selesai:nx.mulai)}">--:--</span>`:'–';
-    const kp=this.kpi(nx?(nx.st==='now'?'Sedang berlangsung':'Sholat berikutnya'):'Sholat hari ini',nx?E(this.lkShort(nx.nama)):'Selesai',nx?E(nx.nama):'semua jadwal hari ini telah lewat','#38bdf8',null,'c3')
-      +this.kpi('Waktu',nx?E(nx.mulai):'–',nx?'selesai '+E(nx.selesai):'','#5eead4',null,'c3')
-      +this.kpi(nx&&nx.st==='now'?'Sisa waktu':'Hitung mundur',cd,nx?(nx.st==='now'?'hingga kegiatan selesai':'menuju waktu sholat'):'','#fbbf24',null,'c3')
-      +this.kpi('Sudah dilaksanakan',this.fn(done)+'<small> / '+this.fn(gr.length)+'</small>','kegiatan sholat hari ini','#34d399',null,'c3');
-    const tr=gr.map(o=>`<tr class="${o.st==='now'?'lk-row-now':o.st==='next'?'lk-row-next':''}"><td class="tx"><b>${E(this.lkShort(o.nama))}</b></td><td>${E(o.mulai)}</td><td>${o.abs&&o.n?this.fn(o.hadir)+' / '+this.fn(o.n):'–'}</td><td>${this.lkBadge(o)}</td></tr>`).join('');
-    const tb=gr.length?`<table class="lv-t lk-wide"><thead><tr><th>Sholat</th><th>Mulai</th><th>Hadir</th><th>Status</th></tr></thead><tbody>${tr}</tbody></table>`:this.emp('Belum ada kegiatan sholat di Jadwal Rutin hari ini');
+    const ab=gr.filter(o=>o.abs&&o.n&&(o.st==='done'||o.st==='now')),sH=ab.reduce((s,o)=>s+o.hadir,0),sN=ab.reduce((s,o)=>s+o.n,0),avg=sN?this.pc(sH,sN):null;
+    const kp=this.lkK(nx?(nx.st==='now'?'Sedang berlangsung':'Sholat berikutnya'):'Sholat hari ini',nx?E(this.lkShort(nx.nama)):'Selesai',nx?E(nx.mulai)+' – '+E(nx.selesai):'semua jadwal hari ini telah lewat','#38bdf8',null,'c3')
+      +this.lkK(nx&&nx.st==='now'?'Sisa waktu':'Hitung mundur',cd,nx?(nx.st==='now'?'hingga kegiatan selesai':'menuju waktu sholat'):'','#fbbf24',null,'c3')
+      +this.lkK('Sudah dilaksanakan',this.fn(done)+'<small>/ '+this.fn(gr.length)+'</small>','kegiatan sholat hari ini','#34d399',gr.length?this.pc(done,gr.length):null,'c3')
+      +this.lkK('Rata-rata kehadiran',avg==null?'–':this.f1(avg)+'<small>%</small>',avg==null?'belum ada absensi sholat':this.fn(sH)+' dari '+this.fn(sN)+' kehadiran tercatat',avg==null?'#64748b':this.lkPc(avg),avg,'c3',90);
+    const rail=this.lkP('Jalur waktu sholat','Garis terisi = waktu yang sudah dilewati · persentase = hadir dari sasaran','n = '+gr.length+' waktu',this.lkRail(gr,{unit:'hadir',empty:'Belum ada kegiatan sholat di Jadwal Rutin hari ini'}),'c12');
+    const items=ab.map(o=>({l:E(this.lkShort(o.nama)),p:this.pc(o.hadir,o.n),live:o.st==='now'}));
+    const cc=this.lkP('Kehadiran per waktu sholat','Persen hadir dari sasaran; hijau ≥ 90, kuning ≥ 75','n = '+this.fn(sN),this.lkColsP(items,90),'c4');
     const ga=gr.filter(o=>o.abs),dl=ga.filter(o=>o.st==='done'),foc=ga.find(o=>o.st==='now')||dl[dl.length-1]||ga.find(o=>o.st==='next');
-    const aj=foc&&foc.n?this.lkJK(this.lkSegRows(foc)):this.emp('Belum ada absensi sholat hari ini');
+    let hm;
+    if(foc&&foc.n){
+      const jjs=this.JJ.filter(j=>foc.seg[j+'|L']||foc.seg[j+'|P']);
+      const cell=(r,c)=>{const z=foc.seg[r.j+'|'+c.k];if(!z||!z.n)return null;const p=this.pc(z.hadir,z.n);return {k:(p-60)/40,t:this.f1(p)+'%',s:this.fn(z.hadir)+' / '+this.fn(z.n)};};
+      const seg=['hadir','izin','sakit','alpa','belum'].map(k=>`<i style="width:${this.pc(foc[k],foc.n)}%;background:${C[k]}"></i>`).join('');
+      hm=this.lkHeat(jjs.map(j=>({j:j,l:E(j)})),[{k:'L',l:'Putra'},{k:'P',l:'Putri'}],cell,{rgb:'52,211,153',first:'120px',scale:['≤ 60% hadir','100% hadir']})
+        +`<div class="lk-sep"></div><div class="lk-bar" style="height:14px;margin:0">${seg}</div><div class="lv-leg" style="margin-top:8px">${[['hadir','Hadir'],['izin','Izin'],['sakit','Sakit'],['alpa','Alpa'],['belum','Belum']].map(s=>`<span><i style="background:${C[s[0]]}"></i>${s[1]} ${this.fn(foc[s[0]])}</span>`).join('')}</div>`;
+    }else hm=this.emp('Belum ada absensi sholat hari ini');
+    const hp=this.lkP(foc?E(this.lkShort(foc.nama))+' · per segmen':'Absensi sholat',foc?'Warna makin pekat = hadir makin tinggi':'','',hm,'c4');
     let pt;const I=d.ibadah;
     if(I===undefined||!I||I.error)pt=this.emp('Data petugas ibadah belum dapat dimuat');
     else{
       const WK={SUBUH:'Subuh',DZUHUR:'Dzuhur',ASHAR:'Ashar',MAGHRIB:'Maghrib',ISYA:'Isya',JUMAT:'Jumat',LAINNYA:'Lainnya'};
+      const SH={SUBUH:/subuh|shubuh/i,DZUHUR:/dhuhur|dzuhur|zuhur/i,ASHAR:/ashar|asar/i,MAGHRIB:/maghrib/i,ISYA:/isya|isha/i,JUMAT:/jum'?at/i};
+      const key=nx?Object.keys(SH).find(k=>SH[k].test(nx.nama)):'';
       const hari=d.iso||SRIT.Util.todayISO(),td=(I.list||[]).filter(x=>x.tg===hari);
       const who=(w,t)=>td.filter(x=>x.waktu===w&&x.tugas===t).map(x=>x.nama+(x.jj?` (${x.jj})`:'')).join(', ');
       const ws=Object.keys(WK).filter(w=>td.some(x=>x.waktu===w));
-      pt=ws.length?ws.map(w=>`<div class="lk-ph"><b>${WK[w]}</b><span>Muadzin: ${E(who(w,'MUADZIN')||'–')}<br>Imam: ${E(who(w,'IMAM')||'–')}</span></div>`).join(''):this.emp('Belum ada jadwal petugas hari ini');
+      pt=ws.length?ws.map(w=>`<div class="lk-tg ${w===key?'on':''}"><b>${WK[w]}</b><span>Muadzin: ${E(who(w,'MUADZIN')||'–')}</span><span>Imam: ${E(who(w,'IMAM')||'–')}</span></div>`).join(''):this.emp('Belum ada jadwal petugas hari ini');
     }
-    return kp+this.pnl('Jadwal sholat hari ini','Mengikuti Jadwal Rutin',tb,'c4',true)
-      +this.pnl(foc?E(this.lkShort(foc.nama))+' · hadir':'Absensi sholat',foc?'per jenjang & JK':'',aj,'c4',true)
-      +this.pnl('Petugas ibadah','Hari ini',pt,'c4',true);
+    return kp+rail+cc+hp+this.lkP('Petugas ibadah','Hari ini · baris terang = waktu yang sedang / akan datang','',pt,'c4',true);
   },
-  /* ---------- KEAMANAN: satu halaman ---------- */
+  /* ---------- KEAMANAN ---------- */
   lkKeamanan1(v){
     const d=v.d,E=SRIT.Util.esc,C=this.COL,K=d.keamanan;
-    if(K===undefined)return this.pnl('Keamanan','',this.emp('Data keamanan belum diterima dari server. Pastikan Api_LiveTV.gs versi terbaru sudah di-deploy.'),'c12');
-    if(!K||K.error)return this.pnl('Keamanan','',this.emp('Data belum dapat dimuat'+(K&&K.error?': '+E(K.error):'')),'c12');
-    const H=this.lkHuni(v),rows=K.rows||[],L=K.luar||[],A=K.akan||[],telat=L.filter(x=>x.telat);
-    const tot=rows.reduce((t,r)=>({n:t.n+r.n,o:t.o+r.luar}),{n:0,o:0});
-    const kp=this.kpi('Berada di asrama',this.fn(tot.n-tot.o),'dari '+this.fn(tot.n)+' siswa aktif','#34d399',null,'c3')
-      +this.kpi('Di luar asrama',this.fn(tot.o),'izin, kepulangan, izin keluar','#fbbf24',null,'c3')
-      +this.kpi('Terlambat kembali',this.fn(telat.length),'melewati jadwal kembali',telat.length?'#f87171':'#64748b',null,'c3')
-      +this.kpi('Akan keluar / pulang',this.fn(A.length),'sudah disetujui, belum berangkat','#818cf8',null,'c3');
-    const jk=H.rows.length?this.lkJK(H.rows.map(r=>({jj:r.c.jj,jk:r.c.jk,a:r.a,b:r.n}))):this.emp('Data peserta didik belum tersedia');
+    if(K===undefined)return this.lkP('Keamanan','','',this.emp('Data keamanan belum diterima dari server. Pastikan Api_LiveTV.gs versi terbaru sudah di-deploy.'),'c12');
+    if(!K||K.error)return this.lkP('Keamanan','','',this.emp('Data belum dapat dimuat'+(K&&K.error?': '+E(K.error):'')),'c12');
+    const rows=K.rows||[],L=K.luar||[],A=K.akan||[],telat=L.filter(x=>x.telat),iso=d.iso||SRIT.Util.todayISO();
+    const tot=rows.reduce((t,r)=>({n:t.n+r.n,o:t.o+r.luar}),{n:0,o:0}),inn=tot.n-tot.o,pIn=this.pc(inn,tot.n);
+    const kp=this.lkK('Berada di asrama',this.fn(inn),'dari '+this.fn(tot.n)+' siswa aktif','#34d399',pIn,'c3')
+      +this.lkK('Di luar asrama',this.fn(tot.o),this.f1(this.pc(tot.o,tot.n))+'% dari siswa aktif','#fbbf24',this.pc(tot.o,tot.n),'c3')
+      +this.lkK('Terlambat kembali',this.fn(telat.length),telat.length?this.f1(this.pc(telat.length,L.length))+'% dari yang sedang di luar':'tidak ada keterlambatan',telat.length?'#f87171':'#64748b',L.length?this.pc(telat.length,L.length):null,'c3')
+      +this.lkK('Akan keluar / pulang',this.fn(A.length),'disetujui, belum berangkat','#818cf8',null,'c3');
+    if(!rows.length)return kp+this.lkP('Keamanan','','',this.emp('Data peserta didik belum tersedia'),'c12');
+    const jjs=this.JJ.filter(j=>rows.some(r=>r.jj===j)).concat([...new Set(rows.map(r=>r.jj).filter(j=>this.JJ.indexOf(j)<0))]);
+    const jr=jjs.map(j=>{const rs=rows.filter(r=>r.jj===j),n=rs.reduce((t,r)=>t+r.n,0),o=rs.reduce((t,r)=>t+r.luar,0);return {l:E(j),n:n,a:n-o,c:C[j]||'#5eead4'};});
+    const gd=this.lkP('Okupansi asrama','Siswa aktif yang berada di asrama · garis putih = 90%','n = '+this.fn(tot.n),`<div class="lk-gw">${this.lkGauge(pIn,this.lkPc(pIn,90,75)==='#34d399'?'#34d399':'#fbbf24',this.f1(pIn)+'<tspan style="font-size:24px">%</tspan>',this.fn(inn)+' dari '+this.fn(tot.n)+' siswa',90)}</div><div class="lk-sep" style="margin:4px 0 12px"></div>${this.lkHB(jr)}`,'c4 r2');
     const as=[...new Set(rows.map(r=>r.as))].sort((a,b)=>String(a).localeCompare(String(b),'id',{numeric:true}));
-    const sr=as.map(a=>{const rs=rows.filter(r=>r.as===a),n=rs.reduce((t,r)=>t+r.n,0),o=rs.reduce((t,r)=>t+r.luar,0);
-      return {label:E(a),parts:[{v:n-o,c:'#34d399',t:'di asrama'},{v:o,c:'#fbbf24',t:'di luar asrama'}],right:this.fn(n-o)+(o?' <small>−'+this.fn(o)+'</small>':'')};});
-    const ar=as.length?this.stack(sr)+this.legend([['#34d399','Di asrama'],['#fbbf24','Di luar asrama']]):this.emp('Data asrama belum tersedia');
-    const seg=x=>E((x.jj||'-')+(x.jk==='L'?' Putra':x.jk==='P'?' Putri':''));
-    const tl=L.length?`<table class="lv-t"><thead><tr><th>Nama</th><th>Segmen</th><th>Status</th></tr></thead><tbody>${L.map(x=>`<tr><td class="tx"><b>${E(x.nama)}</b></td><td>${seg(x)}</td><td>${x.telat?`<span class="lv-b b-bd">${E(x.telatTxt||'Terlambat')}</span>`:'<span class="lv-b b-wr">Di luar</span>'}</td></tr>`).join('')}</tbody></table>`:this.emp('Semua siswa berada di asrama');
-    return kp+this.pnl('Di asrama per jenjang & JK','Batang = di asrama dari siswa aktif',jk,'c4',true)
-      +this.pnl('Siswa per asrama','Hijau di asrama · kuning di luar',ar,'c4',true)
-      +this.pnl('Sedang di luar asrama',L.length+' siswa',tl,'c4',true);
+    const get=(a,j)=>rows.find(r=>r.as===a&&r.jj===j);
+    const cell=(r,c)=>{
+      let n=0,o=0;
+      if(c.tot){rows.filter(x=>x.as===r.a).forEach(x=>{n+=x.n;o+=x.luar;});}else{const z=get(r.a,c.j);if(!z)return null;n=z.n;o=z.luar;}
+      if(!n)return null;const p=this.pc(o,n);return {k:Math.min(1,p/25),t:this.fn(o),s:'dari '+this.fn(n)+' · '+this.f1(p)+'%'};
+    };
+    const hm=this.lkHeat(as.map(a=>({a:a,l:E(a)})),jjs.map(j=>({j:j,l:E(j)})).concat([{tot:1,l:'Jumlah'}]),cell,{rgb:'251,191,36'});
+    const hp=this.lkP('Siswa di luar asrama · asrama × jenjang','Angka besar = jumlah di luar · warna makin pekat = proporsi di luar makin tinggi (pekat penuh ≥ 25%)','n = '+this.fn(tot.o)+' di luar',hm,'c8',true);
+    const dayDiff=x=>{const b=x.jenis==='KELUAR'?x.tg:x.kb;if(!b)return null;return Math.round((Date.parse(b)-Date.parse(iso))/86400000);};
+    const bk=[{l:'Terlambat',v:0,c:'#f87171'},{l:'Hari ini',v:0,c:'#fbbf24'},{l:'Besok',v:0,c:'#38bdf8'},{l:'2–3 hari',v:0,c:'#818cf8'},{l:'> 3 hari',v:0,c:'#64748b'}];
+    L.forEach(x=>{if(x.telat){bk[0].v++;return;}const dd=dayDiff(x);if(dd==null||dd<=0)bk[1].v++;else if(dd===1)bk[2].v++;else if(dd<=3)bk[3].v++;else bk[4].v++;});
+    const bp=this.lkP('Sebaran waktu kembali','Kapan siswa yang sedang di luar dijadwalkan kembali','n = '+this.fn(L.length)+' siswa',L.length?this.lkColsN(bk):this.emp('Tidak ada siswa di luar asrama'),'c4');
+    const li=L.length?L.map(x=>{
+      const kem=x.jenis==='KELUAR'?(x.jamK?'kembali '+E(x.jamK):''):(x.kb?'kembali '+E(SRIT.Util.fmtDateShort(x.kb))+(x.jamK?' '+E(x.jamK):''):'');
+      return `<div class="lk-li"><div class="a"><b>${E(x.nama)}</b><small>${E(x.as)} · ${E(x.jj||'-')}${x.kelas?' '+E(x.kelas):''} · ${x.jenis==='KELUAR'?'izin keluar':'izin / pulang'}</small></div><div class="z">${x.telat?`<span class="lv-b b-bd">Telat ${E(x.telatTxt||'')}</span>`:`<span class="lv-b b-wr">Di luar</span>`}<br>${kem}</div></div>`;}).join(''):this.emp('Semua siswa berada di asrama');
+    const lp=this.lkP('Sedang di luar asrama','Yang terlambat ditampilkan paling atas','n = '+this.fn(L.length)+' siswa',li,'c4',true);
+    return kp+gd+hp+bp+lp;
   },
   lkTick(v){
     const d=v.d,E=SRIT.Util.esc,o=[];
@@ -17880,7 +18076,7 @@ SRIT.LiveTV={
     const chip=(on,label,act,dot)=>`<span class="lv-chip ${on?'on':''}" onclick="${act}">${dot?`<i style="background:${dot}"></i>`:''}${label}</span>`;
     $('#ltvFJJ').innerHTML='<span>Jenjang</span>'+chip(!this.fJJ,'Semua',"SRIT.LiveTV.setJJ('')")+this.JJ.map(j=>chip(this.fJJ===j,j,`SRIT.LiveTV.setJJ('${j}')`)).join('')+(this.autoJJ?'<span style="color:var(--acc)">· berputar otomatis</span>':'');
     $('#ltvFJK').innerHTML='<span>Jenis kelamin</span>'+chip(!this.fJK,'Semua',"SRIT.LiveTV.setJK('')")+chip(this.fJK==='L','Putra',"SRIT.LiveTV.setJK('L')",this.COL.L)+chip(this.fJK==='P','Putri',"SRIT.LiveTV.setJK('P')",this.COL.P);
-    root.classList.toggle('lk-one',!!this.lok);
+    root.classList.toggle('lk-one',!!this.lok);root.dataset.lok=this.lok||'';
     if(this.lok){$('#ltvFJJ').innerHTML='';$('#ltvFJK').innerHTML='';}   // layar lokasi: tanpa filter jenjang / jenis kelamin
     const ab=$('#ltvAutoBtn');if(ab)ab.classList.toggle('on',this.autoJJ);
     $('#ltvTabs').innerHTML=this.PAGES.map((p,i)=>`<div class="lv-tab ${i===this.slide?'on':''}" style="--tc:${this.SLC[i]}" onclick="SRIT.LiveTV.jump(${i})"><svg viewBox="0 0 24 24">${this.ICON[i]}</svg><span>${p[1]}</span></div>`).join('');
@@ -17888,7 +18084,7 @@ SRIT.LiveTV={
     const sh=i=>this.mobile?this.mSh(i):'';
     // halaman
     const B=this.lok?this.LOK[this.lok].fn.map(n=>this[n]):this.mobile?[this.mp2,this.mp3,this.mp4,this.mp5,this.mp6,this.mp7,this.mp9,this.mp8]:[this.pg2,this.pg3,this.pg4,this.pg5,this.pg6,this.pg7,this.pg9,this.pg8];
-    const rows=this.lok?B.map(()=>'auto 1fr'):['auto 1fr 1fr','auto 1fr 1fr','auto 1fr 1fr','auto 1fr 1fr','auto 1fr 1fr','auto 1fr 1fr','auto 1fr 1fr','auto 1fr 1fr'];
+    const rows=this.lok?B.map(()=>this.LOK[this.lok].rows||'auto 1fr'):['auto 1fr 1fr','auto 1fr 1fr','auto 1fr 1fr','auto 1fr 1fr','auto 1fr 1fr','auto 1fr 1fr','auto 1fr 1fr','auto 1fr 1fr'];
     let html;
     try{html=B.map((fn,i)=>`<div class="lv-pg ${i===this.slide?'on':''}" data-t="${this.PAGES[i][0]}" style="${this.mobile?'':'grid-template-rows:'+rows[i]+';'}--sl:${this.SLC[i]}">${sh(i)}${fn.call(this,v)}</div>`).join('');}
     catch(e){console.error('LiveTV render',e);html=`<div class="lv-pg on"><div class="lv-p c12"><div class="lv-empty">Gagal menampilkan data: ${E(e.message)}</div></div></div>`;}
