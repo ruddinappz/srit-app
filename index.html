@@ -663,7 +663,7 @@ a{text-decoration:none}
    ========================================================================= */
 window.SRIT = window.SRIT || {};
 /* V1.9.93 — versi & tanggal rilis paket ini (tampilan). WAJIB sama dengan APP_INFO_ di Config.gs dan nama cache di srit-app/sw.js; build.py memeriksanya. */
-SRIT.VERSION = { v: '2.5.14', tgl: '2026-12-21' };
+SRIT.VERSION = { v: '2.5.16', tgl: '2026-12-21' };
 const $=(s,r=document)=>r.querySelector(s);
 const $$=(s,r=document)=>[...r.querySelectorAll(s)];
 
@@ -4584,23 +4584,35 @@ Object.assign(SRIT.Features.jadwal,{
   }
   // ===== Ceklis kegiatan: otomatis saat foto diunggah dari kartu, bisa juga dicentang manual
   async function pasangCeklis(box,tampil){
-    const me=akun(),jj=S.jj||'SEMUA',nmPeran=k=>(PERAN.find(p=>p[0]===k)||['',k])[1];
-    const cards=Array.from(box.querySelectorAll('#pdList > .card-srit'));if(!cards.length||(!me.peran&&S.hari!==me.hari))return;
+    const me=akun(),jj=S.jj||'SEMUA',esc=SRIT.Util.esc,nmPeran=k=>(PERAN.find(p=>p[0]===k)||['',k])[1];
+    const cards=Array.from(box.querySelectorAll('#pdList > .pd-card'));if(!cards.length||(!me.peran&&S.hari!==me.hari))return;
     let data;try{data=await SRIT.Server.call('apiCeklisList',me.tgl);}catch(e){SRIT.Notify('Ceklis belum termuat: '+(e.message||''),'warn');return;}
     if(!cards[0].isConnected)return;
-    const info=document.createElement('div');info.className='fw-bold mb-2';
-    const hitung=()=>{info.textContent=box.querySelectorAll('.pd-cek input:checked').length+' dari '+cards.length+' kegiatan selesai';};
+    const prog=box.querySelector('#pdProg');
+    const segar=card=>{const l=card.querySelector('.pd-late');if(l)l.hidden=!(card.dataset.st==='past'&&!card.classList.contains('done'));};
+    const hitung=()=>{
+      cards.forEach(segar);if(!prog)return;
+      const n=cards.length,sel=cards.filter(c=>c.classList.contains('done')).length,pct=n?Math.round(sel*100/n):0;
+      const lewat=cards.filter(c=>c.dataset.st==='past'&&!c.classList.contains('done')).length;
+      const now=cards.find(c=>c.dataset.st==='now'),nxt=cards.find(c=>c.dataset.st==='next'&&!c.classList.contains('done'));
+      const f=now?['Sedang berlangsung:',now]:nxt?['Berikutnya:',nxt]:null;
+      prog.innerHTML=`<div class="d-flex justify-content-between align-items-baseline mb-1" style="font-size:13px"><b>${sel} dari ${n} kegiatan selesai</b><span style="color:#c7d2e6">${pct}%</span></div><div class="pd-bar"><span style="width:${pct}%"></span></div>${f?`<div class="mt-2" style="font-size:13px"><b>${f[0]}</b> ${esc(f[1].dataset.nama)} (${esc(f[1].dataset.jam)})</div>`:''}${lewat?`<div class="pd-warn">${lewat} kegiatan sudah lewat dan belum diceklis</div>`:''}`;
+    };
     cards.forEach((card,i)=>{
-      const r=tampil[i],el=document.createElement('div');
+      const r=tampil[i],body=card.querySelector('.pd-body');
       if(!me.peran){   // akun pemantau: hanya lihat
-        const s=data.filter(x=>x.jadwalId===r.ID&&x.cek).map(x=>'✓ '+nmPeran(x.peran)+' ('+x.oleh+')');
-        el.className='text-muted-2 mt-2';el.textContent=s.join(', ')||'Belum diceklis';card.appendChild(el);return;
+        const el=document.createElement('div'),s=data.filter(x=>x.jadwalId===r.ID&&x.cek).map(x=>'✓ '+nmPeran(x.peran)+' ('+x.oleh+')');
+        el.className='text-muted-2 mt-2';el.textContent=s.join(', ')||'Belum diceklis';body.appendChild(el);return;
       }
       const c=data.find(x=>x.jadwalId===r.ID&&x.peran===me.peran&&x.jenjang===jj);
-      el.className='pd-cek form-check mt-2';
-      el.innerHTML='<label class="form-check-label d-block py-1"><input type="checkbox" class="form-check-input"> <span></span></label>';
-      const inp=el.querySelector('input'),ket=el.querySelector('span');
-      const tulis=x=>{inp.checked=!!(x&&x.cek);ket.textContent=inp.checked?'Selesai'+(x.via==='FOTO'?' (dari foto)':'')+' · '+x.oleh:'Tandai selesai';};
+      const el=document.createElement('label');el.className='pd-cek';
+      el.innerHTML='<input type="checkbox" class="visually-hidden"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none"><rect x="3.5" y="3.5" width="17" height="17" rx="4"/><path class="pd-ckp" d="M12 12"/></svg><span></span>';
+      const inp=el.querySelector('input'),ket=el.querySelector('span'),ckp=el.querySelector('.pd-ckp');
+      const tulis=x=>{
+        const on=!!(x&&x.cek);inp.checked=on;card.classList.toggle('done',on);el.classList.toggle('on',on);
+        ckp.setAttribute('d',on?'M8 12.5l3 3 5-6':'M12 12');
+        ket.textContent=on?'Selesai'+(x.via==='FOTO'?' (dari foto)':'')+' · '+x.oleh:'Tandai selesai';segar(card);
+      };
       tulis(c);
       el.simpan=async(cek,via)=>{
         inp.disabled=true;
@@ -4609,9 +4621,9 @@ Object.assign(SRIT.Features.jadwal,{
         inp.disabled=false;hitung();
       };
       inp.onchange=()=>el.simpan(inp.checked,'MANUAL');
-      card.appendChild(el);
+      body.appendChild(el);
     });
-    if(me.peran){cards[0].before(info);hitung();}
+    hitung();
   }
   // ===== Tautan ke absensi kegiatan (ID sesi absensi = ID jadwal)
   function tglKegiatan(r){
@@ -4626,21 +4638,60 @@ Object.assign(SRIT.Features.jadwal,{
     if(S.jj){A.state.jenjang=S.jj;A.state._jjInit=true;}
     location.hash='#/absensi';
   }
+  // status menurut jam sekarang (WIB): 'past' | 'now' | 'next'
+  function statusJam(r){
+    const d=tglKegiatan(r),t=x=>new Date(d+'T'+String(x||'00:00').slice(0,5)+':00+07:00').getTime(),m=t(r.JAM_MULAI);
+    let e=t(r.JAM_SELESAI);if(e<=m)e+=864e5;
+    const n=Date.now();return n>=e?'past':n>=m?'now':'next';
+  }
+  function gayaKartu(){
+    if(document.getElementById('pdStyle'))return;
+    const st=document.createElement('style');st.id='pdStyle';
+    st.textContent='.pd-hero{background:#0f1b33;color:#fff;border-radius:16px;padding:16px;margin-bottom:12px}'+
+    '.pd-av{flex:none;width:44px;height:44px;border-radius:12px;background:linear-gradient(135deg,#1c6ef2,#00b8a9);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:16px}'+
+    '.pd-chip{font-size:12px;font-weight:600;padding:5px 10px;border-radius:14px;background:rgba(255,255,255,.12)}'+
+    '.pd-bar{height:8px;border-radius:4px;background:rgba(255,255,255,.16);overflow:hidden}.pd-bar>span{display:block;height:100%;background:#5eead4;transition:width .3s}'+
+    '.pd-warn{margin-top:10px;font-size:13px;font-weight:700;color:#1c1400;background:#fbbf24;border-radius:10px;padding:8px 10px}'+
+    '.pd-card{padding:14px}.pd-card.now{border:2px solid var(--srit-primary);padding:13px;box-shadow:0 6px 18px rgba(var(--srit-primary-rgb),.16)}'+
+    '.pd-tag{font-size:11px;font-weight:700;padding:4px 9px;border-radius:8px}.pd-tag.now{background:var(--srit-primary);color:#fff}.pd-tag.late{background:#fef3c7;color:#92400e}.pd-tag.next{background:var(--srit-hover);color:var(--srit-text-2)}'+
+    '.pd-nm{font-size:17px;font-weight:700;line-height:1.25;margin-top:6px}.pd-meta{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:6px;font-size:12px;color:var(--srit-text-2)}'+
+    '.pd-tugas{margin-top:12px;padding-top:12px;border-top:1px solid var(--srit-border)}'+
+    '.pd-compact{display:none;align-items:center;gap:10px;width:100%;min-height:44px;background:transparent;border:0;padding:0;color:inherit;text-align:left}'+
+    '.pd-compact .pd-cj{flex:none;font-size:13px;font-weight:700;color:var(--srit-text-2)}.pd-compact .pd-cn{flex:1;min-width:0;font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'+
+    '.pd-card.done:not(.open){padding-top:4px;padding-bottom:4px}.pd-card.done:not(.open) .pd-body{display:none}.pd-card.done:not(.open) .pd-compact{display:flex}'+
+    '.pd-card.done .pd-st{display:none}.pd-ring{display:none}.pd-card.done .pd-ring{display:inline-flex}'+
+    '.pd-act{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.pd-act .btn{flex:1;min-height:44px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;gap:8px}.pd-act .pd-absen{flex:1 1 100%}'+
+    '.pd-cek{display:flex;align-items:center;gap:10px;width:100%;min-height:48px;margin:10px 0 0;padding:0 14px;box-sizing:border-box;border-radius:12px;border:1.5px solid var(--srit-primary);background:var(--srit-card);color:var(--srit-primary);font-size:14px;font-weight:700;cursor:pointer}'+
+    '.pd-cek.on{border:1px solid #86d4a3;background:#e8f6ee;color:#166534}.pd-cek:focus-within{outline:3px solid var(--srit-primary);outline-offset:2px}';
+    document.head.appendChild(st);
+  }
   function draw(box){
-    const esc=SRIT.Util.esc,can=SRIT.Auth.can('jadwal:UPDATE'),cache={};
+    gayaKartu();
+    const esc=SRIT.Util.esc,can=SRIT.Auth.can('jadwal:UPDATE'),me=akun();
     const hariDari=r=>S.shift==='MALAM'&&+String(r.JAM_MULAI||'').split(':')[0]<6?geser(S.hari,1):S.hari;   // dini hari = hari berikutnya
     const urut=r=>(S.shift==='MALAM'&&String(r.JAM_MULAI)<'06'?'b':'a')+r.JAM_MULAI;
     const rows=SRIT.Store.read('JADWAL').filter(r=>(r.STATUS||'AKTIF')==='AKTIF'&&(!S.jj||r.JENJANG===S.jj||r.JENJANG==='SEMUA')&&(!S.shift||shiftDari(r.JAM_MULAI)===S.shift||(S.shift==='MALAM'&&String(r.JAM_SELESAI)<String(r.JAM_MULAI)))&&String(r.HARI||'').includes(hariDari(r))).sort((a,b)=>urut(a).localeCompare(urut(b)));
     const tampil=[];
+    const okIc='<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#15803d" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none"><circle cx="12" cy="12" r="10"/><path d="M8 12.5l3 3 5-6"/></svg>';
+    const chev='<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none;opacity:.7"><path d="M6 9l6 6 6-6"/></svg>';
     box.querySelector('#pdList').innerHTML=rows.map(r=>{
       const x=rinci(r),tg=x.tugas.filter(t=>t.t&&(!S.peran||t.k===S.peran));if(!tg.length)return '';
       tampil.push(r);
-      return `<div class="card-srit p-3 mb-2"><div class="d-flex justify-content-between gap-2"><div><b>${esc(r.JAM_MULAI||'')}–${esc(r.JAM_SELESAI||'')} · ${esc(r.NAMA)}</b><div class="text-muted-2" style="font-size:12px"><i class="bi bi-geo-alt"></i> ${esc(x.lokasi)}</div><div>${_scopeBadge(r)}</div></div>${can?`<button class="btn btn-outline-primary btn-sm align-self-start pd-edit" data-id="${esc(r.ID)}">Ubah</button>`:''}</div>${tg.map(t=>{const key=t.k+r.JENJANG,nm=t.p||(cache[key]||(cache[key]=petugas(t.k,r.JENJANG))).join(', ');return `<div class="mt-2" style="font-size:13px"><b>${t.label}</b> <span class="badge-soft ${t.sop?'st-IZIN':'st-SAKIT'}" style="font-size:10px">${t.sop?'SOP':'Tambahan'}</span><div>${esc(t.t)}</div><div class="text-muted-2" style="font-size:12px">${esc(nm||'Petugas belum ditentukan')}</div></div>`;}).join('')}</div>`;
+      const st=me.peran?statusJam(r):'',jam=esc((r.JAM_MULAI||'')+'–'+(r.JAM_SELESAI||'')),nama=esc(r.NAMA);
+      const tag=st==='now'?'<span class="pd-tag pd-st now">Sedang berlangsung</span>':st==='next'?'<span class="pd-tag pd-st next">Berikutnya</span>':'';
+      return `<div class="card-srit pd-card mb-2${st==='now'?' now':''}" data-st="${st}" data-nama="${nama}" data-jam="${jam}">
+        <button type="button" class="pd-compact" aria-label="Buka rincian ${nama}">${okIc}<span class="pd-cj">${jam}</span><span class="pd-cn">${nama}</span>${chev}</button>
+        <div class="pd-body"><div class="d-flex justify-content-between align-items-center gap-2"><b style="color:var(--srit-primary)">${jam}</b><span class="d-flex align-items-center gap-1">${tag}<span class="pd-tag pd-late late" hidden>Belum diceklis</span><button type="button" class="btn btn-outline-secondary btn-sm pd-ring">Ringkas</button>${can?`<button class="btn btn-outline-primary btn-sm pd-edit" data-id="${esc(r.ID)}">Ubah</button>`:''}</span></div>
+        <div class="pd-nm">${nama}</div>
+        <div class="pd-meta"><span><i class="bi bi-geo-alt"></i> ${esc(x.lokasi)}</span>${_scopeBadge(r)}</div>
+        <div class="pd-tugas">${tg.map(t=>`<div class="mb-1" style="font-size:13px"><b>${t.label}</b> <span class="badge-soft ${t.sop?'st-IZIN':'st-SAKIT'}" style="font-size:10px">${t.sop?'SOP':'Tambahan'}</span><div style="font-size:14px;line-height:1.45">${esc(t.t)}</div></div>`).join('')}</div></div></div>`;
     }).join('')||'<div class="text-center text-muted-2 py-4">Tidak ada kegiatan pada pilihan ini</div>';
-    box.querySelectorAll('#pdList > .card-srit').forEach((card,i)=>{
-      const r=tampil[i],nama=namaFoto(r,S.jj),bar=document.createElement('div');bar.className='d-flex flex-wrap gap-2 mt-2';
-      if(SRIT.Auth.can('dokumentasi:CREATE'))bar.innerHTML=`<label class="btn btn-primary btn-sm mb-0"><i class="bi bi-camera-fill"></i> Unggah foto<input type="file" accept="image/*" multiple hidden></label>`;
-      if(SRIT.Auth.can('dokumentasi:VIEW'))bar.insertAdjacentHTML('beforeend',`<button class="btn btn-outline-secondary btn-sm pd-lihat" data-nama="${esc(nama)}"><i class="bi bi-images"></i> Lihat foto</button>`);
+    box.querySelectorAll('#pdList > .pd-card').forEach((card,i)=>{
+      const r=tampil[i],nama=namaFoto(r,S.jj),bar=document.createElement('div'),body=card.querySelector('.pd-body');bar.className='pd-act';
+      card.querySelector('.pd-compact').onclick=()=>card.classList.add('open');
+      card.querySelector('.pd-ring').onclick=()=>card.classList.remove('open');
+      if(SRIT.Auth.can('dokumentasi:CREATE'))bar.innerHTML=`<label class="btn btn-primary mb-0"><i class="bi bi-camera-fill"></i> Unggah foto<input type="file" accept="image/*" multiple hidden></label>`;
+      if(SRIT.Auth.can('dokumentasi:VIEW'))bar.insertAdjacentHTML('beforeend',`<button class="btn btn-outline-secondary pd-lihat" data-nama="${esc(nama)}"><i class="bi bi-images"></i> Lihat foto</button>`);
       const inp=bar.querySelector('input');if(inp)inp.onchange=async()=>{
         inp.dataset.ok=0;await unggah(inp,r,nama);
         const ck=card.querySelector('.pd-cek');if(+inp.dataset.ok&&ck){ck.querySelector('input').checked=true;await ck.simpan(true,'FOTO');}
@@ -4648,10 +4699,10 @@ Object.assign(SRIT.Features.jadwal,{
       };
       const lh=bar.querySelector('.pd-lihat');if(lh)lh.onclick=()=>{SRIT.dokCari=nama;location.hash='#/dokumentasi';};
       if(SRIT.Api.absensiYa(r.ABSENSI)&&SRIT.Auth.can('absensi:VIEW')){
-        bar.insertAdjacentHTML('afterbegin','<button class="btn btn-success btn-sm pd-absen"><i class="bi bi-check2-square"></i> Buka absensi</button>');
+        bar.insertAdjacentHTML('afterbegin','<button class="btn btn-success pd-absen"><i class="bi bi-check2-square"></i> Buka absensi</button>');
         bar.querySelector('.pd-absen').onclick=()=>bukaAbsensi(r);
       }
-      card.appendChild(bar);
+      body.appendChild(bar);
     });
     hitungFoto(box);
     pasangCeklis(box,tampil);
@@ -4673,7 +4724,9 @@ Object.assign(SRIT.Features.jadwal,{
     if(me.peran){S.peran=me.peran;if(me.jj)S.jj=me.jj;S.shift=me.shift;S.hari=me.hari;}   // akun pendamping: tanpa filter, semua mengikuti akun & piket/jam
     if(me.peran){   // identitas akun menggantikan filter
       const u=SRIT.Auth.user||{},nama=(SRIT.Repo.getById('USERS',u.ID)||{}).NAME||u.NAME||u.name||'-';
-      box.innerHTML=`<div class="card-srit p-3 mb-2"><b style="font-size:16px">${SRIT.Util.esc(nama)}</b><div>${PERAN.find(p=>p[0]===me.peran)[1]} · Jenjang ${SRIT.Util.esc(me.jj||'Semua')}</div><div class="text-muted-2" style="font-size:12px">Shift ${SHIFT.find(s=>s[0]===S.shift)?.[1]||S.shift} · ${S.hari} · ${me.piket?'dari Jadwal Piket':'dari jam sekarang'}</div></div><div id="pdList"></div>`;
+      const esc=SRIT.Util.esc,ini=String(nama).split(' ').map(x=>x[0]||'').slice(0,2).join('').toUpperCase(),jamNow=new Intl.DateTimeFormat('id-ID',{timeZone:'Asia/Jakarta',hour:'2-digit',minute:'2-digit',hour12:false}).format(new Date()).replace(':','.');
+      gayaKartu();
+      box.innerHTML=`<div class="pd-hero"><div class="d-flex align-items-center gap-3"><div class="pd-av">${esc(ini)}</div><div style="min-width:0"><div style="font-size:17px;font-weight:700;line-height:1.2">${esc(nama)}</div><div style="font-size:13px;color:#c7d2e6">${PERAN.find(p=>p[0]===me.peran)[1]} · Jenjang ${esc(me.jj||'Semua')}</div></div></div><div class="d-flex flex-wrap gap-2 mt-3"><span class="pd-chip">Shift ${esc(SHIFT.find(s=>s[0]===S.shift)?.[1]||S.shift)}</span><span class="pd-chip">${S.hari} · ${jamNow} WIB</span><span class="pd-chip">${me.piket?'Dari Jadwal Piket':'Dari jam sekarang'}</span></div><div id="pdProg" class="mt-3"></div></div><div id="pdList"></div>`;
       return draw(box);
     }
     box.innerHTML=`<div class="row g-2 mb-2">${sel('pdJj',[['','Semua jenjang'],['SRD','SRD'],['SRMP','SRMP'],['SRMA','SRMA']],S.jj)}${sel('pdPr',[['','Semua jabatan']].concat(PERAN),S.peran)}${sel('pdSf',[['','Semua shift']].concat(SHIFT),S.shift)}${sel('pdHr',HR.map(h=>[h,h]),S.hari)}</div><div id="pdList"></div>`;
