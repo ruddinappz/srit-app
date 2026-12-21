@@ -663,7 +663,7 @@ a{text-decoration:none}
    ========================================================================= */
 window.SRIT = window.SRIT || {};
 /* V1.9.93 — versi & tanggal rilis paket ini (tampilan). WAJIB sama dengan APP_INFO_ di Config.gs dan nama cache di srit-app/sw.js; build.py memeriksanya. */
-SRIT.VERSION = { v: '2.5.16', tgl: '2026-12-21' };
+SRIT.VERSION = { v: '3.0.0', tgl: '2026-12-21' };
 const $=(s,r=document)=>r.querySelector(s);
 const $$=(s,r=document)=>[...r.querySelectorAll(s)];
 
@@ -671,11 +671,13 @@ const $$=(s,r=document)=>[...r.querySelectorAll(s)];
 SRIT.Util = {
   // ---- jam shift (satu sumber untuk Foto Dokumentasi & Jurnal Piket; nilai dari server lewat bootstrap/apiDokInit) ----
   // Awal tiap shift; berakhir saat shift berikutnya mulai. MALAM melewati tengah malam (00:00 s.d. awal PAGI = MALAM yang dimulai kemarin).
-  SHIFT_DEF:{PAGI:'07:00',SIANG:'15:00',MALAM:'23:00'},SHIFT:null,
+  SHIFT_DEF:{PAGI:'07:00',SORE:'15:00',MALAM:'23:00'},SHIFT:null,
   _hm:s=>{const m=/^(\d{1,2}):(\d{2})/.exec(String(s||''));return m&&+m[1]<24&&+m[2]<60?+m[1]*60+ +m[2]:null;},
-  setShift(c){const U=SRIT.Util,a=U._hm(c&&c.PAGI),b=U._hm(c&&c.SIANG),d=U._hm(c&&c.MALAM);if(a!=null&&b!=null&&d!=null&&a<b&&b<d)U.SHIFT={PAGI:c.PAGI,SIANG:c.SIANG,MALAM:c.MALAM};},
+  setShift(c){const U=SRIT.Util,a=U._hm(c&&c.PAGI),b=U._hm(c&&c.SORE),d=U._hm(c&&c.MALAM);if(a!=null&&b!=null&&d!=null&&a<b&&b<d)U.SHIFT={PAGI:c.PAGI,SORE:c.SORE,MALAM:c.MALAM};},
   shiftCfg:()=>SRIT.Util.SHIFT||SRIT.Util.SHIFT_DEF,
-  shiftOf(hm){const U=SRIT.Util,c=U.shiftCfg(),m=U._hm(hm);if(m==null)return 'MALAM';return m>=U._hm(c.MALAM)?'MALAM':m>=U._hm(c.SIANG)?'SIANG':m>=U._hm(c.PAGI)?'PAGI':'MALAM';},
+  // Nama tampilan shift. SIANG = nilai lama sebelum V3.0.0.
+  shiftLabel:(k,title)=>{let u=String(k==null?'':k).toUpperCase();if(u==='SIANG')u='SORE';if(u!=='PAGI'&&u!=='SORE'&&u!=='MALAM')return k==null?'':k;return title?u.charAt(0)+u.slice(1).toLowerCase():u;},
+  shiftOf(hm){const U=SRIT.Util,c=U.shiftCfg(),m=U._hm(hm);if(m==null)return 'MALAM';return m>=U._hm(c.MALAM)?'MALAM':m>=U._hm(c.SORE)?'SORE':m>=U._hm(c.PAGI)?'PAGI':'MALAM';},
   // tanggal "milik" shift: foto/aktivitas sebelum awal PAGI masuk malam yang dimulai hari sebelumnya
   shiftDate(iso,hm){const U=SRIT.Util,m=U._hm(hm);if(m!=null&&m<U._hm(U.shiftCfg().PAGI)){const d=new Date(iso+'T00:00:00Z');d.setUTCDate(d.getUTCDate()-1);return d.toISOString().slice(0,10);}return iso;},
   uid:(p='ID')=>p+'-'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),
@@ -2858,7 +2860,7 @@ SRIT.Features.dashboard={
         <div class="col-12 col-lg-4"><div class="card-srit p-3 h-100">
           <h6 class="section-title mb-3">Jadwal Piket ${d.isToday?'Hari Ini':SRIT.Util.fmtDateShort(d.iso)}</h6>
           <div class="table-responsive"><table class="table table-sm table-srit mb-0"><thead><tr><th>Petugas</th><th>Shift</th><th>Status</th></tr></thead><tbody>
-          ${d.piket.length?d.piket.map(p=>`<tr><td>${(SRIT.Repo.getById('USERS',p.USER)||{}).NAME||'-'}<div class="text-muted-2" style="font-size:11px">${p.LOKASI}</div></td><td>${p.SHIFT}</td><td><span class="badge-soft st-HADIR">${p.STATUS}</span></td></tr>`).join(''):'<tr><td colspan="3" class="text-center text-muted-2">Belum ada piket</td></tr>'}
+          ${d.piket.length?d.piket.map(p=>`<tr><td>${(SRIT.Repo.getById('USERS',p.USER)||{}).NAME||'-'}<div class="text-muted-2" style="font-size:11px">${p.LOKASI}</div></td><td>${SRIT.Util.shiftLabel(p.SHIFT)}</td><td><span class="badge-soft st-HADIR">${p.STATUS}</span></td></tr>`).join(''):'<tr><td colspan="3" class="text-center text-muted-2">Belum ada piket</td></tr>'}
           </tbody></table></div>
         </div></div>
       </div>`;
@@ -4535,20 +4537,22 @@ Object.assign(SRIT.Features.jadwal,{
     const d=data(r),p=POLA.find(x=>x[0].test(r.NAMA||''));
     return {lokasi:d.lokasi||r.LOKASI||p[1],tugas:PERAN.map((x,i)=>{const o=d[x[0]]||{};return {k:x[0],label:x[1],t:o.t!==undefined?o.t:p[i+2],p:o.p||'',sop:o.t===undefined&&!!p[6]&&i<2&&p[6].includes(i?'S':'A')};})};
   }
-  const SHIFT=[['PAGI','Pagi (06–14)'],['SIANG','Siang (14–22)'],['MALAM','Malam (22–06)']];   // SOP Pembagian Shift
-  const shiftDari=j=>{const h=+String(j||'').split(':')[0];return h>=6&&h<14?'PAGI':h>=14&&h<22?'SIANG':'MALAM';};
+  // Jam shift = satu sumber dengan menu Foto Dokumentasi & Jurnal Piket (Pengaturan Shift; bawaan 07:00 / 15:00 / 23:00), bukan angka tetap di sini.
+  const shiftList=()=>{const c=SRIT.Util.shiftCfg();return [['PAGI','Pagi ('+c.PAGI+'–'+c.SORE+')'],['SORE','Sore ('+c.SORE+'–'+c.MALAM+')'],['MALAM','Malam ('+c.MALAM+'–'+c.PAGI+')']];};
+  const shiftDari=j=>SRIT.Util.shiftOf(j);
+  const dini=j=>{const U=SRIT.Util,m=U._hm(j);return m!=null&&m<U._hm(U.shiftCfg().PAGI);};   // sebelum awal PAGI = bagian akhir MALAM yang dimulai kemarin
   const geser=(h,n)=>HR[(HR.indexOf(h)+n+7)%7];
   // akun yang login: jenjang & jabatan dikunci; shift dari Jadwal Piket hari itu, bila tidak ada dari jam sekarang (WIB)
   function akun(){
     const a=SRIT.Auth.user||{},u=Object.assign({},a,SRIT.Repo.getById('USERS',a.ID)||{});
     const roles=[u.ROLE||u.role].concat(String(u.ROLE_TAMBAHAN||'').split(','));
-    const jam=+new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Jakarta',hour:'2-digit',hour12:false}).format(new Date())%24;
+    const hmNow=new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Jakarta',hour:'2-digit',minute:'2-digit',hour12:false}).format(new Date()).replace(/^24:/,'00:');
     const iso=SRIT.Util.todayISO();let d=new Date(iso+'T12:00:00');
-    if(jam<6)d=new Date(d.getTime()-864e5);   // shift malam dimulai kemarin
+    if(dini(hmNow))d=new Date(d.getTime()-864e5);   // shift malam dimulai kemarin
     const tgl=d.toISOString().slice(0,10);
     const pk=SRIT.Store.read('JADWAL_PIKET').find(p=>p.USER===u.ID&&String(p.TANGGAL).slice(0,10)===tgl);
     return {peran:(PERAN.find(p=>roles.includes(p[0]))||[''])[0],jj:u.JENJANG&&u.JENJANG!=='SEMUA'?u.JENJANG:'',
-      shift:pk?pk.SHIFT:shiftDari(jam+':00'),piket:!!pk,hari:HR[d.getDay()],tgl};
+      shift:pk?pk.SHIFT:shiftDari(hmNow),piket:!!pk,hari:HR[d.getDay()],tgl};
   }
   // ===== Foto kegiatan: disimpan lewat menu Dokumentasi (apiDokUpload), nama = jenjang + kegiatan
   const namaFoto=(r,jj)=>((jj||r.JENJANG||'SEMUA')+' '+String(r.NAMA||'').replace(/^(SEMUA|SRD|SRMP|SRMA)\s*-\s*/i,'')).slice(0,120);
@@ -4629,7 +4633,7 @@ Object.assign(SRIT.Features.jadwal,{
   function tglKegiatan(r){
     const me=akun();let d=new Date(me.tgl+'T12:00:00Z');
     if(!me.peran){let n=0;while(HR[d.getUTCDay()]!==S.hari&&n++<7)d=new Date(d.getTime()-864e5);}   // akun pemantau: hari terpilih yang terakhir
-    if(S.shift==='MALAM'&&+String(r.JAM_MULAI||'').split(':')[0]<6)d=new Date(d.getTime()+864e5);
+    if(S.shift==='MALAM'&&dini(r.JAM_MULAI))d=new Date(d.getTime()+864e5);
     return d.toISOString().slice(0,10);
   }
   function bukaAbsensi(r){
@@ -4668,8 +4672,8 @@ Object.assign(SRIT.Features.jadwal,{
   function draw(box){
     gayaKartu();
     const esc=SRIT.Util.esc,can=SRIT.Auth.can('jadwal:UPDATE'),me=akun();
-    const hariDari=r=>S.shift==='MALAM'&&+String(r.JAM_MULAI||'').split(':')[0]<6?geser(S.hari,1):S.hari;   // dini hari = hari berikutnya
-    const urut=r=>(S.shift==='MALAM'&&String(r.JAM_MULAI)<'06'?'b':'a')+r.JAM_MULAI;
+    const hariDari=r=>S.shift==='MALAM'&&dini(r.JAM_MULAI)?geser(S.hari,1):S.hari;   // dini hari = hari berikutnya
+    const urut=r=>(S.shift==='MALAM'&&dini(r.JAM_MULAI)?'b':'a')+r.JAM_MULAI;
     const rows=SRIT.Store.read('JADWAL').filter(r=>(r.STATUS||'AKTIF')==='AKTIF'&&(!S.jj||r.JENJANG===S.jj||r.JENJANG==='SEMUA')&&(!S.shift||shiftDari(r.JAM_MULAI)===S.shift||(S.shift==='MALAM'&&String(r.JAM_SELESAI)<String(r.JAM_MULAI)))&&String(r.HARI||'').includes(hariDari(r))).sort((a,b)=>urut(a).localeCompare(urut(b)));
     const tampil=[];
     const okIc='<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#15803d" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none"><circle cx="12" cy="12" r="10"/><path d="M8 12.5l3 3 5-6"/></svg>';
@@ -4726,10 +4730,10 @@ Object.assign(SRIT.Features.jadwal,{
       const u=SRIT.Auth.user||{},nama=(SRIT.Repo.getById('USERS',u.ID)||{}).NAME||u.NAME||u.name||'-';
       const esc=SRIT.Util.esc,ini=String(nama).split(' ').map(x=>x[0]||'').slice(0,2).join('').toUpperCase(),jamNow=new Intl.DateTimeFormat('id-ID',{timeZone:'Asia/Jakarta',hour:'2-digit',minute:'2-digit',hour12:false}).format(new Date()).replace(':','.');
       gayaKartu();
-      box.innerHTML=`<div class="pd-hero"><div class="d-flex align-items-center gap-3"><div class="pd-av">${esc(ini)}</div><div style="min-width:0"><div style="font-size:17px;font-weight:700;line-height:1.2">${esc(nama)}</div><div style="font-size:13px;color:#c7d2e6">${PERAN.find(p=>p[0]===me.peran)[1]} · Jenjang ${esc(me.jj||'Semua')}</div></div></div><div class="d-flex flex-wrap gap-2 mt-3"><span class="pd-chip">Shift ${esc(SHIFT.find(s=>s[0]===S.shift)?.[1]||S.shift)}</span><span class="pd-chip">${S.hari} · ${jamNow} WIB</span><span class="pd-chip">${me.piket?'Dari Jadwal Piket':'Dari jam sekarang'}</span></div><div id="pdProg" class="mt-3"></div></div><div id="pdList"></div>`;
+      box.innerHTML=`<div class="pd-hero"><div class="d-flex align-items-center gap-3"><div class="pd-av">${esc(ini)}</div><div style="min-width:0"><div style="font-size:17px;font-weight:700;line-height:1.2">${esc(nama)}</div><div style="font-size:13px;color:#c7d2e6">${PERAN.find(p=>p[0]===me.peran)[1]} · Jenjang ${esc(me.jj||'Semua')}</div></div></div><div class="d-flex flex-wrap gap-2 mt-3"><span class="pd-chip">Shift ${esc(shiftList().find(s=>s[0]===S.shift)?.[1]||S.shift)}</span><span class="pd-chip">${S.hari} · ${jamNow} WIB</span><span class="pd-chip">${me.piket?'Dari Jadwal Piket':'Dari jam sekarang'}</span></div><div id="pdProg" class="mt-3"></div></div><div id="pdList"></div>`;
       return draw(box);
     }
-    box.innerHTML=`<div class="row g-2 mb-2">${sel('pdJj',[['','Semua jenjang'],['SRD','SRD'],['SRMP','SRMP'],['SRMA','SRMA']],S.jj)}${sel('pdPr',[['','Semua jabatan']].concat(PERAN),S.peran)}${sel('pdSf',[['','Semua shift']].concat(SHIFT),S.shift)}${sel('pdHr',HR.map(h=>[h,h]),S.hari)}</div><div id="pdList"></div>`;
+    box.innerHTML=`<div class="row g-2 mb-2">${sel('pdJj',[['','Semua jenjang'],['SRD','SRD'],['SRMP','SRMP'],['SRMA','SRMA']],S.jj)}${sel('pdPr',[['','Semua jabatan']].concat(PERAN),S.peran)}${sel('pdSf',[['','Semua shift']].concat(shiftList()),S.shift)}${sel('pdHr',HR.map(h=>[h,h]),S.hari)}</div><div id="pdList"></div>`;
     [['pdJj','jj'],['pdHr','hari'],['pdPr','peran'],['pdSf','shift']].forEach(a=>box.querySelector('#'+a[0]).onchange=e=>{S[a[1]]=e.target.value;draw(box);});
     draw(box);
   }
@@ -4782,8 +4786,8 @@ regFeature('kegiatan',{title:'Kegiatan Khusus',table:'KEGIATAN',
 <script>
 //# sourceURL=View_JadwalPiket.html
 regFeature('jadwal-piket',{title:'Jadwal Piket',table:'JADWAL_PIKET',perm:'jadwal-piket',idPrefix:'PK',searchFields:['LOKASI','SHIFT'],
-  cols:[{h:'Petugas',f:r=>(SRIT.Repo.getById('USERS',r.USER)||{}).NAME||'-'},{h:'Tanggal',f:r=>SRIT.Util.fmtDateShort(r.TANGGAL)},{h:'Shift',k:'SHIFT'},{h:'Lokasi',k:'LOKASI'},{h:'Status',f:r=>`<span class="badge-soft st-HADIR">${r.STATUS}</span>`}],
-  fields:[{k:'USER',label:'Petugas',type:'select',col:12,options:()=>SRIT.Store.read('USERS').map(u=>({v:u.ID,t:u.NAME}))},{k:'TANGGAL',label:'Tanggal',type:'date',default:SRIT.Util.todayISO(),required:true},{k:'SHIFT',label:'Shift',type:'select',options:[{v:'PAGI',t:'PAGI'},{v:'SIANG',t:'SIANG'},{v:'MALAM',t:'MALAM'}]},{k:'LOKASI',label:'Lokasi',required:true},{k:'STATUS',label:'Status',type:'select',options:[{v:'AKTIF',t:'AKTIF'},{v:'STANDBY',t:'STANDBY'},{v:'SELESAI',t:'SELESAI'}]}]});
+  cols:[{h:'Petugas',f:r=>(SRIT.Repo.getById('USERS',r.USER)||{}).NAME||'-'},{h:'Tanggal',f:r=>SRIT.Util.fmtDateShort(r.TANGGAL)},{h:'Shift',f:r=>SRIT.Util.shiftLabel(r.SHIFT)},{h:'Lokasi',k:'LOKASI'},{h:'Status',f:r=>`<span class="badge-soft st-HADIR">${r.STATUS}</span>`}],
+  fields:[{k:'USER',label:'Petugas',type:'select',col:12,options:()=>SRIT.Store.read('USERS').map(u=>({v:u.ID,t:u.NAME}))},{k:'TANGGAL',label:'Tanggal',type:'date',default:SRIT.Util.todayISO(),required:true},{k:'SHIFT',label:'Shift',type:'select',options:[{v:'PAGI',t:'PAGI'},{v:'SORE',t:'SORE'},{v:'MALAM',t:'MALAM'}]},{k:'LOKASI',label:'Lokasi',required:true},{k:'STATUS',label:'Status',type:'select',options:[{v:'AKTIF',t:'AKTIF'},{v:'STANDBY',t:'STANDBY'},{v:'SELESAI',t:'SELESAI'}]}]});
 </script>
 
 
@@ -5633,12 +5637,12 @@ SRIT.OPSUI=(function(){
 (function(){
 const U=SRIT.OPSUI,B=U.badge,K=U.K,F=U.fmt;
 SRIT.OPS={
-  'monitoring':{title:'Monitoring 24 Jam',icon:'bi-clock-history',color:'#1c6ef2',group:'Pemantauan & Keamanan',desc:'Kondisi asrama tiap shift: pagi, siang, malam.',
+  'monitoring':{title:'Monitoring 24 Jam',icon:'bi-clock-history',color:'#1c6ef2',group:'Pemantauan & Keamanan',desc:'Kondisi asrama tiap shift: pagi, sore, malam.',
     table:'OPS_MONITORING',idPrefix:'MON',searchFields:['CATATAN','PETUGAS','LOKASI'],
-    filters:[{k:'KONDISI',label:'Kondisi',options:U.sel(['AMAN','PERHATIAN','DARURAT'])},{k:'SHIFT',label:'Shift',options:U.sel(['PAGI','SIANG','MALAM'])}],
+    filters:[{k:'KONDISI',label:'Kondisi',options:U.sel(['AMAN','PERHATIAN','DARURAT'])},{k:'SHIFT',label:'Shift',options:['PAGI','SORE','MALAM'].map(v=>({v:v,t:SRIT.Util.shiftLabel(v)}))}],
     stats:rows=>U.base(rows).concat([K('Perhatian/darurat (7 hari)',F(rows.filter(r=>r.KONDISI!=='AMAN'&&U.within(r,7)).length),'bi-eye','warn'),K('Darurat (7 hari)',F(rows.filter(r=>r.KONDISI==='DARURAT'&&U.within(r,7)).length),'bi-exclamation-octagon','bad')]),
-    cols:[{h:'Tanggal',f:U.date},{h:'Shift',k:'SHIFT'},{h:'Lokasi',k:'LOKASI'},{h:'Petugas',k:'PETUGAS'},{h:'Kondisi',f:r=>B(r.KONDISI)},{h:'Catatan',f:r=>U.clamp(r.CATATAN)}],
-    fields:[U.dateField(),{k:'SHIFT',label:'Shift',type:'select',options:U.sel(['PAGI','SIANG','MALAM'])},{k:'LOKASI',label:'Lokasi',required:true},{k:'PETUGAS',label:'Petugas',required:true},{k:'KONDISI',label:'Kondisi',type:'select',options:U.sel(['AMAN','PERHATIAN','DARURAT'])},{k:'CATATAN',label:'Catatan',type:'textarea',col:12}]},
+    cols:[{h:'Tanggal',f:U.date},{h:'Shift',f:r=>SRIT.Util.shiftLabel(r.SHIFT)},{h:'Lokasi',k:'LOKASI'},{h:'Petugas',k:'PETUGAS'},{h:'Kondisi',f:r=>B(r.KONDISI)},{h:'Catatan',f:r=>U.clamp(r.CATATAN)}],
+    fields:[U.dateField(),{k:'SHIFT',label:'Shift',type:'select',options:['PAGI','SORE','MALAM'].map(v=>({v:v,t:SRIT.Util.shiftLabel(v)}))},{k:'LOKASI',label:'Lokasi',required:true},{k:'PETUGAS',label:'Petugas',required:true},{k:'KONDISI',label:'Kondisi',type:'select',options:U.sel(['AMAN','PERHATIAN','DARURAT'])},{k:'CATATAN',label:'Catatan',type:'textarea',col:12}]},
   'kepulangan':{title:'Kepulangan',icon:'bi-box-arrow-right',color:'#f59e0b',group:'Anak & Orang Tua',desc:'Pengajuan dan persetujuan anak pulang.',
     table:'OPS_KEPULANGAN',idPrefix:'KPL',searchFields:['TUJUAN','PENJEMPUT'],
     refSearch:[{table:'ANAK',field:'ANAK'}],
@@ -8356,12 +8360,12 @@ SRIT.Features.insiden={
 // dengan nama kegiatan "Inspeksi Kamar - <kamar>". Server: Api_InspeksiFoto.gs. Rujukan per inspeksi: tabel INSPEKSI_FOTO.
 (function(){
 const E=s=>SRIT.Util.esc(s);
-const SHIFTS=['PAGI','SIANG','MALAM'];
-const SH_CLS={PAGI:'st-SAKIT',SIANG:'st-IZIN',MALAM:'st-BELUM'};
+const SHIFTS=['PAGI','SORE','MALAM'];
+const SH_CLS={PAGI:'st-SAKIT',SORE:'st-IZIN',MALAM:'st-BELUM'};
 const NILAI=['BAIK','CUKUP','PERLU_PERBAIKAN'];
 const nowShift=()=>SRIT.Util.shiftOf(new Date().toTimeString().slice(0,5));
 const kamarNama=id=>(SRIT.Repo.getById('KAMAR',id)||{}).NAME||id||'';
-const shBadge=s=>s?`<span class="badge-soft ${SH_CLS[s]||'st-BELUM'}">${E(s)}</span>`:'<span class="text-muted-2">-</span>';
+const shBadge=s=>s?`<span class="badge-soft ${SH_CLS[s]||'st-BELUM'}">${E(SRIT.Util.shiftLabel(s))}</span>`:'<span class="text-muted-2">-</span>';
 
 SRIT.InspFoto={
   MAKS:6,
@@ -8447,12 +8451,12 @@ SRIT.InspFoto={
 };
 
 regFeature('inspeksi',{monitor:{date:'TANGGAL',kamar:'KAMAR'},title:'Inspeksi Kamar',table:'INSPEKSI',perm:'inspeksi',module:'inspeksi',idPrefix:'IS',searchFields:['CATATAN'],refSearch:[{get:r=>waliAsramaName(r.PETUGAS)},{get:r=>kamarNama(r.KAMAR)}],detail:true,
-  filters:[{k:'KAMAR',label:'Kamar',options:()=>SRIT.Store.read('KAMAR').map(k=>({v:k.ID,t:k.NAME}))},{k:'SHIFT',label:'Shift',options:SHIFTS.map(v=>({v,t:v}))},{k:'PETUGAS',label:'Petugas (Wali Asrama)',options:waliAsramaOpts}],
+  filters:[{k:'KAMAR',label:'Kamar',options:()=>SRIT.Store.read('KAMAR').map(k=>({v:k.ID,t:k.NAME}))},{k:'SHIFT',label:'Shift',options:SHIFTS.map(v=>({v,t:SRIT.Util.shiftLabel(v)}))},{k:'PETUGAS',label:'Petugas (Wali Asrama)',options:waliAsramaOpts}],
   cols:[{h:'Tanggal',f:r=>SRIT.Util.fmtDateShort(r.TANGGAL)},{h:'Shift',f:r=>shBadge(r.SHIFT)},{h:'Kamar',f:r=>E(kamarNama(r.KAMAR))},
     {h:'Kebersihan',f:r=>`<span class="badge-soft ${r.KEBERSIHAN==='BAIK'?'st-HADIR':r.KEBERSIHAN==='CUKUP'?'st-SAKIT':'st-ALPA'}">${E(r.KEBERSIHAN)}</span>`},{h:'Skor',f:r=>`<b>${E(r.SKOR)}</b>`},
     {h:'Petugas (Wali Asrama)',f:r=>E(waliAsramaName(r.PETUGAS))},
     {h:'Foto',f:r=>{const n=SRIT.InspFoto.list(r.ID).length;return n?`<span class="badge-soft st-IZIN"><i class="bi bi-camera"></i> ${n}</span>`:'<span class="text-muted-2">-</span>';}}],
-  fields:[{k:'TANGGAL',label:'Tanggal',type:'date',default:SRIT.Util.todayISO()},{k:'SHIFT',label:'Shift',type:'select',options:SHIFTS.map(v=>({v,t:v}))},{k:'KAMAR',label:'Kamar',type:'select',options:kamarOpts},{k:'PETUGAS',label:'Petugas (Wali Asrama)',type:'select',options:waliAsramaOpts},
+  fields:[{k:'TANGGAL',label:'Tanggal',type:'date',default:SRIT.Util.todayISO()},{k:'SHIFT',label:'Shift',type:'select',options:SHIFTS.map(v=>({v,t:SRIT.Util.shiftLabel(v)}))},{k:'KAMAR',label:'Kamar',type:'select',options:kamarOpts},{k:'PETUGAS',label:'Petugas (Wali Asrama)',type:'select',options:waliAsramaOpts},
     {k:'KEBERSIHAN',label:'Kebersihan',type:'select',options:NILAI.map(v=>({v,t:v}))},{k:'KERAPIAN',label:'Kerapian',type:'select',options:NILAI.map(v=>({v,t:v}))},{k:'TEMPAT_TIDUR',label:'Tempat Tidur',type:'select',options:NILAI.map(v=>({v,t:v}))},{k:'FASILITAS',label:'Fasilitas',type:'select',options:NILAI.map(v=>({v,t:v}))},
     {k:'SKOR',label:'Skor (0-100)',type:'number'},{k:'CATATAN',label:'Catatan',type:'textarea',col:12}]});
 
@@ -9884,7 +9888,7 @@ SRIT.Features.server={
 //  Dua jenis lembar: ASRAMA (pengelolaan asrama: fasilitas, tata tertib, pembinaan, koordinasi) dan ASUH (pengasuhan kelompok asuh: belajar, kemandirian, ibadah, emosional, kesehatan, ABK).
 // Bersifat rahasia: hanya peran yang diberi izin menu "Jurnal & Serah Terima Piket" yang dapat membuka.
 SRIT.Features['jurnal-piket']=(function(){
-  const SHIFT={PAGI:'Pagi',SIANG:'Siang',MALAM:'Malam'};
+  const SHIFT={PAGI:'Pagi',SORE:'Sore',MALAM:'Malam'};
   const PILAR={KESEHATAN:'K · Kesehatan',KESELAMATAN:'S · Keselamatan',PERLINDUNGAN:'P · Perlindungan'};
   const TINGKAT={RINGAN:'R · Ringan',SEDANG:'Sd · Sedang',BERAT:'B · Berat'};
   const PRIO={RINGAN:'LOW',SEDANG:'HIGH',BERAT:'CRITICAL'};
@@ -11071,7 +11075,7 @@ SRIT.Features.dokumentasi={
   state:{tab:'upload',queue:[],busy:false,geo:null,gal:{from:'',to:'',shift:'',keg:'',page:1}},
   _init:null,
   _BLN:['JANUARI','FEBRUARI','MARET','APRIL','MEI','JUNI','JULI','AGUSTUS','SEPTEMBER','OKTOBER','NOVEMBER','DESEMBER'],
-  _ICO:{PAGI:'\ud83c\udf05',SIANG:'\u2600\ufe0f',MALAM:'\ud83c\udf19'},
+  _ICO:{PAGI:'\ud83c\udf05',SORE:'\u2600\ufe0f',MALAM:'\ud83c\udf19'},
   async render(host){
     SRIT.UI.setPage('Foto Dokumentasi','Foto Dokumentasi');this._host=host;
     this._css();
@@ -11153,7 +11157,7 @@ SRIT.Features.dokumentasi={
 .dk-q img{width:72px;height:72px;object-fit:cover;border-radius:10px;flex-shrink:0;background:var(--srit-hover)}
 .dk-q .m{flex:1;min-width:0;font-size:12px}.dk-q .p{color:var(--srit-text-2);font-size:11px;word-break:break-all}
 .dk-sh{display:inline-flex;align-items:center;gap:4px;border-radius:999px;padding:1px 9px;font-size:11px;font-weight:800}
-.dk-sh.PAGI{background:#FFF7ED;color:#C2410C}.dk-sh.SIANG{background:#DBEAFE;color:#1D4ED8}.dk-sh.MALAM{background:#EDE9FE;color:#6D28D9}
+.dk-sh.PAGI{background:#FFF7ED;color:#C2410C}.dk-sh.SORE{background:#DBEAFE;color:#1D4ED8}.dk-sh.MALAM{background:#EDE9FE;color:#6D28D9}
 .dk-st{font-size:11px;font-weight:700}.dk-st.ok{color:#16a34a}.dk-st.err{color:#dc2626}.dk-st.run{color:#d97706}
 .dk-chips{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 .dk-chip{border:1px solid var(--srit-border);background:var(--srit-card);color:var(--srit-text);border-radius:999px;padding:4px 12px;font-size:12px;font-weight:600;cursor:pointer;transition:.12s}
@@ -11186,7 +11190,7 @@ SRIT.Features.dokumentasi={
     m.shift=SRIT.Util.shiftOf(m.jam);m.tglShift=SRIT.Util.shiftDate(m.tanggal,m.jam);return m;
   },
   _requeue(){this.state.queue.forEach(q=>this._calc(q.meta));if(this.state.tab==='upload')this._renderQueue();},
-  _badge(s){return `<span class="dk-sh ${s}">${this._ICO[s]||''} ${s}</span>`;},
+  _badge(s){return `<span class="dk-sh ${s}">${this._ICO[s]||''} ${SRIT.Util.shiftLabel(s)}</span>`;},
   _loadExif(){
     if(window.EXIF)return Promise.resolve(true);
     if(this._exifP)return this._exifP;
@@ -11239,7 +11243,7 @@ SRIT.Features.dokumentasi={
         <input type="file" id="dkFcam" accept="image/*" capture="environment" hidden><input type="file" id="dkFgal" accept="image/*" multiple hidden>
         <details class="dk-info mt-3"><summary>Bagaimana foto disimpan &amp; jam shift</summary>
           <div class="mt-2">Foto disimpan di Drive: <b>Tahun / Bulan / Tanggal / Shift</b>. Tanggal &amp; jam diambil dari data foto (bisa dikoreksi di antrean).<br>
-          ${this._badge('PAGI')} ${cfg.PAGI} \u00b7 ${this._badge('SIANG')} ${cfg.SIANG} \u00b7 ${this._badge('MALAM')} ${cfg.MALAM}\u2013${cfg.PAGI} (lewat tengah malam).<br>
+          ${this._badge('PAGI')} ${cfg.PAGI} \u00b7 ${this._badge('SORE')} ${cfg.SORE} \u00b7 ${this._badge('MALAM')} ${cfg.MALAM}\u2013${cfg.PAGI} (lewat tengah malam).<br>
           Foto malam pukul 00:00\u2013${cfg.PAGI} disimpan di folder <b>tanggal sebelumnya</b> / MALAM karena shift-nya dimulai kemarin. Tanggal &amp; jam asli tetap tercatat.</div></details>
       </div></div>
       <div class="col-lg-7"><div class="card-srit p-0">
@@ -11297,8 +11301,8 @@ SRIT.Features.dokumentasi={
           <div class="p">${m.lat!==''?'\ud83d\udccd '+m.lat+', '+m.lng:'\ud83d\udccd koordinat tidak tersedia'} \u00b7 ${(x.file.size/1024).toFixed(0)} KB</div></div>
         <button class="btn btn-sm btn-outline-danger py-0" data-rm="${i}" ${this.state.busy?'disabled':''} title="Hapus dari antrean"><i class="bi bi-x-lg"></i></button></div>`;}).join('')
       :'<div class="empty-state py-4"><i class="bi bi-camera d-block"></i>Belum ada foto.<div style="font-size:12px" class="mt-1">Isi nama kegiatan, lalu ambil foto atau pilih dari galeri (langkah 1\u20132).</div></div>';
-    const per={PAGI:0,SIANG:0,MALAM:0};q.forEach(x=>per[x.meta.shift]++);
-    $('#dkSum').textContent=q.length?'Ringkasan antrean: Pagi '+per.PAGI+' \u00b7 Siang '+per.SIANG+' \u00b7 Malam '+per.MALAM:'';
+    const per={PAGI:0,SORE:0,MALAM:0};q.forEach(x=>per[x.meta.shift]++);
+    $('#dkSum').textContent=q.length?'Ringkasan antrean: Pagi '+per.PAGI+' \u00b7 Sore '+per.SORE+' \u00b7 Malam '+per.MALAM:'';
   },
   _renderResult(){
     const box=$('#dkResult');if(!box)return;const r=this._result,E=SRIT.Util.esc;
@@ -11397,7 +11401,7 @@ SRIT.Features.dokumentasi={
     this._rows={};r.rows.forEach(x=>this._rows[x.id]=x);
     const s=r.summary;
     $('#dgSum').innerHTML=`<span class="dk-chips"><button class="dk-chip ${g.shift?'':'on'}" data-sh="">Semua shift <small>${s.total}</small></button>
-        ${['PAGI','SIANG','MALAM'].map(k=>`<button class="dk-chip ${g.shift===k?'on':''}" data-sh="${k}">${this._ICO[k]} ${k[0]+k.slice(1).toLowerCase()} <small>${s[k]}</small></button>`).join('')}</span>
+        ${['PAGI','SORE','MALAM'].map(k=>`<button class="dk-chip ${g.shift===k?'on':''}" data-sh="${k}">${this._ICO[k]} ${SRIT.Util.shiftLabel(k,1)} <small>${s[k]}</small></button>`).join('')}</span>
       <span class="ms-auto d-flex gap-2 flex-wrap">${this._active()?'<button class="btn btn-outline-secondary btn-sm" id="dgReset"><i class="bi bi-x-circle"></i> Atur ulang</button>':''}
         <button class="btn btn-primary btn-sm" id="dgFolder" title="Buka folder Drive sesuai tanggal &amp; shift yang dipilih"><i class="bi bi-folder2-open"></i> ${E(this._scopeLabel())}</button></span>`;
     // kelompokkan per tanggal-shift (data sudah terurut terbaru dulu)
@@ -11461,7 +11465,7 @@ SRIT.Features.dokumentasi={
         <div class="text-muted-2 mb-3" style="font-size:12px">Isi jam <b>mulai</b> tiap shift. Shift berakhir saat shift berikutnya mulai; Malam berakhir saat Pagi mulai (lewat tengah malam). Dipakai oleh Foto Dokumentasi dan penentuan shift di Jurnal Piket.</div>
         <div class="row g-2">
           <div class="col-4"><label class="form-label-sm">${this._ICO.PAGI} Pagi mulai</label><input type="time" class="form-control form-control-sm" id="shP" value="${c.PAGI}"></div>
-          <div class="col-4"><label class="form-label-sm">${this._ICO.SIANG} Siang mulai</label><input type="time" class="form-control form-control-sm" id="shS" value="${c.SIANG}"></div>
+          <div class="col-4"><label class="form-label-sm">${this._ICO.SORE} Sore mulai</label><input type="time" class="form-control form-control-sm" id="shS" value="${c.SORE}"></div>
           <div class="col-4"><label class="form-label-sm">${this._ICO.MALAM} Malam mulai</label><input type="time" class="form-control form-control-sm" id="shM" value="${c.MALAM}"></div>
         </div>
         <div class="mt-3" id="shPrev" style="font-size:12px"></div>
@@ -11475,12 +11479,12 @@ SRIT.Features.dokumentasi={
         <div class="mt-3" id="shRes" style="font-size:12px"></div>
       </div></div></div>`;
     const E=SRIT.Util.esc,min=v=>{const m=/^(\d{1,2}):(\d{2})$/.exec(v||'');return m?+m[1]*60+ +m[2]:null;};
-    const cur=()=>({PAGI:$('#shP').value,SIANG:$('#shS').value,MALAM:$('#shM').value});
+    const cur=()=>({PAGI:$('#shP').value,SORE:$('#shS').value,MALAM:$('#shM').value});
     const prev=()=>{
-      const v=cur(),a=min(v.PAGI),b=min(v.SIANG),d=min(v.MALAM),box=$('#shPrev');
-      if(a==null||b==null||d==null||!(a<b&&b<d)){box.innerHTML='<span class="text-danger">Urutan harus Pagi &lt; Siang &lt; Malam dalam satu hari.</span>';$('#shSave').disabled=true;return;}
+      const v=cur(),a=min(v.PAGI),b=min(v.SORE),d=min(v.MALAM),box=$('#shPrev');
+      if(a==null||b==null||d==null||!(a<b&&b<d)){box.innerHTML='<span class="text-danger">Urutan harus Pagi &lt; Sore &lt; Malam dalam satu hari.</span>';$('#shSave').disabled=true;return;}
       const end=m=>{m=(m-1+1440)%1440;return this._pad(Math.floor(m/60))+':'+this._pad(m%60);};
-      box.innerHTML=`${this._badge('PAGI')} ${v.PAGI}\u2013${end(b)} \u00b7 ${this._badge('SIANG')} ${v.SIANG}\u2013${end(d)} \u00b7 ${this._badge('MALAM')} ${v.MALAM}\u2013${end(a)} <span class="text-muted-2">(hari berikutnya)</span>`;
+      box.innerHTML=`${this._badge('PAGI')} ${v.PAGI}\u2013${end(b)} \u00b7 ${this._badge('SORE')} ${v.SORE}\u2013${end(d)} \u00b7 ${this._badge('MALAM')} ${v.MALAM}\u2013${end(a)} <span class="text-muted-2">(hari berikutnya)</span>`;
       $('#shSave').disabled=false;
     };
     ['shP','shS','shM'].forEach(i=>$('#'+i).oninput=prev);prev();
@@ -18607,7 +18611,7 @@ SRIT.LiveTV={
     const C=this.COL,E=SRIT.Util.esc,o=this.opsDaily(v),{d,jd,pk,ind}=o;
     const stat=(x,y)=>x==null?'–':this.fn(x);
     const tlH=jd.length?jd.map(k=>`<div class="sb" style="grid-template-columns:130px 1fr 100px;padding:13px 0;border-bottom:1px dashed rgba(255,255,255,.07)"><span class="lb" style="color:${!o.hist&&k.now?'var(--acc)':!o.hist&&k.done?'var(--mu2)':'var(--mu)'}">${E(k.jamMulai)}–${E(k.jamSelesai||'')}</span><span style="font-size:20px;font-weight:${!o.hist&&k.now?700:500};color:${!o.hist&&k.done&&!k.now?'var(--mu)':'var(--tx)'};white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${!o.hist&&k.now?'● ':''}${E(k.nama)}</span><span class="rt">${o.hist?'':k.now?'<span class="lv-b b-ok">Sekarang</span>':k.done?'<span class="lv-b">Selesai</span>':'<span class="lv-b b-in">Menyusul</span>'}</span></div>`).join(''):this.emp('Tidak ada kegiatan terjadwal');
-    const pkH=pk.length?pk.map(x=>`<div class="in" style="align-items:center"><span style="flex:1"><b>${E(x.nama)}</b><br><span style="color:var(--mu);font-size:14px">${E(x.shift||'')} · ${E(x.lokasi||'')}</span></span><span class="lv-b b-ok">${E(x.status||'')}</span></div>`).join(''):this.emp('Tidak ada piket terjadwal');
+    const pkH=pk.length?pk.map(x=>`<div class="in" style="align-items:center"><span style="flex:1"><b>${E(x.nama)}</b><br><span style="color:var(--mu);font-size:14px">${E(SRIT.Util.shiftLabel(x.shift||''))} · ${E(x.lokasi||'')}</span></span><span class="lv-b b-ok">${E(x.status||'')}</span></div>`).join(''):this.emp('Tidak ada piket terjadwal');
     const row=(l,n,c)=>`<div class="in" style="align-items:center"><span style="flex:1;font-size:17px">${l}</span><b style="font-size:30px;color:${n?c:'var(--hadir)'}">${this.fn(n)}</b></div>`;
     const cat=row('Pelanggaran dicatat',o.pel,C.sakit)+row('Inspeksi dilakukan',o.insp,'#5eead4')+row('Insiden kesehatan baru',o.kes,C.alpa);
     const iMax=1,indH=ind.length?ind.map(x=>{const pc=x.target>0?Math.min(100,x.capaian/x.target*100):0,col=pc>=90?C.hadir:pc>=60?C.sakit:C.alpa;
@@ -18894,7 +18898,7 @@ Object.assign(SRIT.LiveTV,{
   mp7(v){
     const C=this.COL,E=SRIT.Util.esc,o=this.opsDaily(v),{d,jd,pk,ind}=o;
     const jH=jd.length?jd.map(k=>`<div class="mi ${!o.hist&&k.now?'now':!o.hist&&k.done?'dn':''}"><span class="t">${E(k.jamMulai)}</span><span class="x">${!o.hist&&k.now?'● ':''}${E(k.nama)}</span>${o.hist?'':k.now?'<span class="lv-b b-ok">Sekarang</span>':k.done?'<span class="lv-b">Selesai</span>':'<span class="lv-b b-in">Menyusul</span>'}</div>`).join(''):this.emp('Tidak ada kegiatan terjadwal');
-    const pH=pk.length?pk.map(x=>`<div class="mi"><span class="x"><b>${E(x.nama)}</b><small>${E(x.shift||'')} · ${E(x.lokasi||'')}</small></span><span class="lv-b b-ok">${E(x.status||'')}</span></div>`).join(''):this.emp('Tidak ada piket terjadwal');
+    const pH=pk.length?pk.map(x=>`<div class="mi"><span class="x"><b>${E(x.nama)}</b><small>${E(SRIT.Util.shiftLabel(x.shift||''))} · ${E(x.lokasi||'')}</small></span><span class="lv-b b-ok">${E(x.status||'')}</span></div>`).join(''):this.emp('Tidak ada piket terjadwal');
     const iH=ind.length?ind.map(x=>{const pc=x.target>0?Math.min(100,x.capaian/x.target*100):0,col=pc>=90?C.hadir:pc>=60?C.sakit:C.alpa;
       return `<div class="sb"><span class="lb">${E(x.nama)}</span><div class="tr"><i style="width:${pc}%;background:${col}"></i></div><span class="rt">${this.fn(x.capaian)}/${this.fn(x.target)}</span></div>`;}).join(''):this.emp('Belum ada indikator harian');
     return this.mRow([this.mT('Kegiatan',o.hist?this.fn(jd.length):`${o.selesai}/${jd.length}`,o.hist?'terjadwal':'selesai',C.hadir),this.mT('Piket',this.fn(pk.length),'petugas',C.SRMP),this.mT('Tamu',this.fn(o.kunj),'hari ini','#5eead4'),this.mT('Izin',o.brk==null?'–':`${o.brk}/${o.kmb}`,'berangkat/kembali',C.izin)],4)
