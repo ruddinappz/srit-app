@@ -663,7 +663,7 @@ a{text-decoration:none}
    ========================================================================= */
 window.SRIT = window.SRIT || {};
 /* V1.9.93 — versi & tanggal rilis paket ini (tampilan). WAJIB sama dengan APP_INFO_ di Config.gs dan nama cache di srit-app/sw.js; build.py memeriksanya. */
-SRIT.VERSION = { v: '2.5.5', tgl: '2026-12-20' };
+SRIT.VERSION = { v: '2.5.14', tgl: '2026-12-21' };
 const $=(s,r=document)=>r.querySelector(s);
 const $$=(s,r=document)=>[...r.querySelectorAll(s)];
 
@@ -3312,7 +3312,7 @@ SRIT.Features.anak={
 //# sourceURL=View_Absensi.html
 // ---------- ABSENSI (tab: Manual / RFID / QR Camera) ----------
 SRIT.Features.absensi={
-  state:{date:SRIT.Util.todayISO(),keg:'',kgQ:'',kgSrc:'',page:1,size:25,search:'',jenjang:'',jk:'',asrama:'',kelas:'',dirty:{},tab:'manual',log:[]},
+  state:{date:SRIT.Util.todayISO(),keg:'',kgQ:'',kgSrc:'',page:1,size:25,sort:'',dir:'asc',search:'',jenjang:'',jk:'',asrama:'',kelas:'',dirty:{},tab:'manual',log:[]},
   _qr:{stream:null,raf:null,last:'',lastTime:0},
   // Wali asuh (peran utama) hanya melihat kegiatan jenjang anak asuhnya (+ kegiatan untuk SEMUA jenjang); jenjang lain tidak tercampur.
   _jj(){return SRIT.Asuh.batasJenjang('absensi');},
@@ -3519,7 +3519,7 @@ SRIT.Features.absensi={
     this.renderChips();
     this.renderTab(r);
   },
-  _query(){return SRIT.Api.getAttendanceSession(this.state.date,this.state.keg,{page:this.state.page,size:this.state.size,search:this.state.search,jenjang:this.state.jenjang,jk:this.state.jk,asrama:this.state.asrama,kelas:this.state.kelas});},
+  _query(){return SRIT.Api.getAttendanceSession(this.state.date,this.state.keg,{page:this.state.page,size:this.state.size,sort:this.state.sort,dir:this.state.dir,search:this.state.search,jenjang:this.state.jenjang,jk:this.state.jk,asrama:this.state.asrama,kelas:this.state.kelas});},
   async renderTab(r){
     if(!this.state.keg)return;
     if(!r){try{r=await this._query();}catch(e){SRIT.Notify(e.message||'Gagal memuat absensi','err');return;}
@@ -3539,18 +3539,23 @@ SRIT.Features.absensi={
         <div class="text-muted-2 small">Menampilkan ${r.rows.length} dari ${r.total} peserta (setelah filter)</div>
         <div class="d-flex align-items-center gap-2">
           ${canEdit?'<button class="btn btn-outline-success btn-sm" id="abAllHadir"><i class="bi bi-check2-all"></i> Hadir Semua</button>':''}
-          <div><label class="form-label-sm d-inline me-1">Per Hal</label><select class="form-select form-select-sm d-inline-block w-auto" id="abSize"><option>25</option><option>50</option><option>100</option></select></div>
+          <div><label class="form-label-sm d-inline me-1" for="abSort">Urutkan</label><select class="form-select form-select-sm d-inline-block w-auto" id="abSort"><option value="">Bawaan</option><option value="NAMA">Nama</option><option value="KELAS">Kelas</option><option value="JENJANG">Jenjang</option><option value="JK">Jenis kelamin</option><option value="STATUS">Status (belum absen dulu)</option></select> <button type="button" class="btn btn-outline-secondary btn-sm" id="abDir" title="Arah urutan" aria-label="Arah urutan"></button></div>
+          <div><label class="form-label-sm d-inline me-1" for="abSize">Per Hal</label><select class="form-select form-select-sm d-inline-block w-auto" id="abSize"><option value="25">25</option><option value="50">50</option><option value="100">100</option><option value="250">250</option><option value="ALL">Semua</option></select></div>
         </div>
       </div>
       <div class="table-responsive"><table class="table table-srit mb-0" id="abTable"></table></div>
       <div class="p-3 border-top d-flex justify-content-between align-items-center flex-wrap gap-2"><div id="abPag"></div>
       ${canEdit?'<button class="btn btn-success btn-sm" id="abSave"><i class="bi bi-save"></i> Simpan Batch (<span id="abDirtyN">0</span>)</button>':''}</div>
     </div>`;
-    $('#abSize').value=this.state.size;$('#abSize').onchange=e=>{this.state.size=+e.target.value;this.state.page=1;this.load();};
+    $('#abSize').value=String(this.state.size);$('#abSize').onchange=e=>{this.state.size=e.target.value==='ALL'?'ALL':+e.target.value;this.state.page=1;this.load();};
+    $('#abSort').value=this.state.sort;$('#abSort').onchange=e=>{this.state.sort=e.target.value;this.state.page=1;this.load();};
+    const dirBtn=$('#abDir');dirBtn.textContent=this.state.dir==='desc'?'\u2193 Z\u2013A / besar':'\u2191 A\u2013Z / kecil';dirBtn.disabled=!this.state.sort;
+    dirBtn.onclick=()=>{this.state.dir=this.state.dir==='desc'?'asc':'desc';this.state.page=1;this.load();};
     const sv=$('#abSave');if(sv)sv.onclick=()=>this.save();
     const ah=$('#abAllHadir');if(ah)ah.onclick=()=>this.hadirSemua();
     const t=$('#abTable');
-    t.innerHTML=`<thead><tr><th>Nama</th><th>Jenjang</th><th>Kelas</th><th>JK</th><th>Status</th></tr></thead><tbody>
+    const th=(k,l)=>`<th><button type="button" class="btn btn-link p-0 text-decoration-none fw-bold" style="font-size:inherit;color:inherit;text-transform:inherit;letter-spacing:inherit" data-sort="${k}" title="Urutkan menurut ${l}">${l}${this.state.sort===k?(this.state.dir==='desc'?' \u25BC':' \u25B2'):''}</button></th>`;
+    t.innerHTML=`<thead><tr>${th('NAMA','Nama')}${th('JENJANG','Jenjang')}${th('KELAS','Kelas')}${th('JK','JK')}${th('STATUS','Status')}</tr></thead><tbody>
     ${r.rows.length?r.rows.map(a=>{const cur=this.state.dirty[a.ID]||a.STATUS;return `<tr>
       <td class="fw-semibold">${SRIT.Util.esc(a.NAMA)}</td><td>${a.JENJANG}</td><td>${a.KELAS||'-'}</td><td>${a.JK}</td>
       <td>${canEdit?`<div class="d-flex flex-wrap gap-1" role="group" style="min-width:180px">
@@ -3558,7 +3563,8 @@ SRIT.Features.absensi={
       </div>`:`<span class="badge-soft st-${cur}">${cur}</span>`}</td>
     </tr>`;}).join(''):'<tr><td colspan="5"><div class="empty-state"><i class="bi bi-people d-block"></i>Tidak ada peserta sesuai filter</div></td></tr>'}
     </tbody>`;
-    $('#abPag').innerHTML=SRIT.UI.pagination(r);
+    $$('#abTable [data-sort]').forEach(b=>b.onclick=()=>{const k=b.dataset.sort;if(this.state.sort===k)this.state.dir=this.state.dir==='asc'?'desc':'asc';else{this.state.sort=k;this.state.dir='asc';}this.state.page=1;this.load();});
+    $('#abPag').innerHTML=r.pages>1?SRIT.UI.pagination(r):`<span class="text-muted-2" style="font-size:12px">${this.state.size==='ALL'?'Semua '+r.total+' peserta ditampilkan':''}</span>`;
     $$('#abPag [data-pg]').forEach(a=>a.onclick=()=>{this.state.page=+a.dataset.pg;this.load();});
     this._updateDirtyN();
   },
@@ -4496,6 +4502,195 @@ Object.assign(SRIT.Features.jadwal,{
   }
 });
 (function(){const f=SRIT.Features.jadwal,r0=f.render;f.render=function(host){this._normAbsensi();return r0.call(this,host);};})();
+
+// ===== Tab Kegiatan Pendampingan: siapa melakukan apa, kapan, di mana. Mengikuti JADWAL aktif; ubahan disimpan di kolom PENDAMPING (JSON).
+(function(){
+  const f=SRIT.Features.jadwal,list=f.render,HR=['Minggu','Senin','Selasa','Rabu','Kamis','Jumat','Sabtu'];
+  const PERAN=[['WALI_ASRAMA','Wali Asrama'],['WALI_ASUH','Wali Asuh'],['PETUGAS_KEAMANAN','Keamanan'],['TENAGA_KESEHATAN','Tenaga Kesehatan']];
+  // [pola nama kegiatan, lokasi, wali asrama, wali asuh, keamanan, kesehatan, peran yang tugasnya diatur SOP (A=wali asrama, S=wali asuh)]. Selainnya = tambahan sekolah.
+  // Rujukan: SOP Aktivitas Akademik & Keasramaan Harian, Makan Komando, Membangunkan Siswa, Pendampingan Belajar.
+  const POLA=[
+    [/bangun/i,'Kamar asrama','Membangunkan ketua kamar, memastikan semua siswa bangun, dan mengisi daftar hadir kamar','Membantu membangunkan anak asuh dan mendampingi bersih diri','','','A'],
+    [/apel pagi/i,'Halaman asrama','Memimpin apel, menerima laporan kehadiran, dan serah terima siswa','Mendampingi anak asuh mengikuti apel dan memastikan kelengkapannya','Mengawasi jalur asrama ke sekolah','Menangani anak yang tidak bisa ke sekolah','A'],
+    [/^(?!.*apel).*persiapan sekolah/i,'Kamar asrama','Mengondisikan siswa bersiap ke sekolah','Mendampingi anak asuh menyiapkan seragam dan perlengkapan sekolah','','','A'],
+    [/motivasi/i,'Ruang belajar','Menggantikan wali asuh yang sedang tidak bertugas','Bersama guru mendampingi motivasi belajar siswa','','','A'],
+    [/makan siang/i,'Tempat ibadah dan ruang makan','Mengarahkan siswa ibadah lalu ke ruang makan, dan menerima laporan kesiapan','Menerima laporan kesiapan sebelum makan','','Memantau anak dengan alergi atau diet khusus','AS'],
+    [/sholat|shalat|subuh|maghrib|isya|ashar|dhuhur/i,'Tempat ibadah','Mengarahkan siswa ke tempat ibadah','Mendampingi anak asuh beribadah dan memastikan semuanya hadir','','','A'],
+    [/tpq|ngaji|mengaji|istighosah|keagamaan/i,'Tempat ibadah','Melaksanakan pembinaan keagamaan, berkoordinasi dengan guru agama','Bersama guru melaksanakan pembinaan keagamaan','','','AS'],
+    [/makan|sarapan/i,'Ruang makan','Mengarahkan siswa ke ruang makan dan menerima laporan kesiapan','Menerima laporan kesiapan sebelum makan','','Memantau anak dengan alergi atau diet khusus','AS'],
+    [/snack/i,'Ruang makan','Menyiapkan dan mengondisikan pembagian snack','Mengoordinasikan kesiapan pembagian snack','','','AS'],
+    [/apel malam|refleksi/i,'Halaman asrama','Mengondisikan siswa untuk refleksi diri, lalu mengarahkan ke kamar','Mendampingi refleksi, mengecek kondisi anak asuh, dan mengantar ke kamar','Patroli dan mengecek akses asrama','','A'],
+    [/bersih diri|mandiri/i,'Asrama','Mengondisikan siswa untuk bersih diri','Mendampingi anak asuh bersih diri dan kegiatan mandiri','','','A'],
+    [/senam|olahraga|ekstra|bermain/i,'Lapangan','Mengarahkan siswa ke kegiatan','Mendampingi anak asuh','Menjaga area kegiatan dan gerbang','Siaga pertolongan pertama','A'],
+    [/bersih|piket|cuci/i,'Kamar dan lingkungan asrama','Mengoordinasi kegiatan bersih-bersih dan melaporkan hasilnya','Mendampingi anak asuh di area tugasnya','','','A'],
+    [/kbm/i,'Sekolah','','Memastikan anak asuh hadir di kelas dan menindaklanjuti yang tidak masuk','Mengawasi area sekolah','',''],
+    [/sekolah|apel/i,'Halaman asrama','Memimpin apel, menerima laporan kehadiran, dan serah terima siswa','Mendampingi anak asuh mengikuti apel dan serah terima','Mengawasi jalur asrama ke sekolah','Menangani anak yang tidak bisa ke sekolah','A'],
+    [/belajar|literasi|tugas/i,'Ruang belajar','Menggantikan wali asuh yang sedang tidak bertugas','Bersama guru mendampingi siswa calistung dan berkebutuhan khusus','','','AS'],
+    [/tidur|istirahat|malam/i,'Kamar asrama','Mengarahkan siswa ke kamar untuk istirahat','Mendampingi anak asuh istirahat, memantau kondisinya, dan siaga bila dibutuhkan','Patroli tiap 2 jam dan mengunci akses asrama','Memantau anak sakit','A'],
+    [/./,'Lingkungan asrama','Mengawasi jalannya kegiatan','Mendampingi anak asuh','','','']];
+  const S={jj:'',hari:'',peran:''};
+  const data=r=>{try{return JSON.parse(r.PENDAMPING||'{}')||{};}catch(e){return {};}};
+  const petugas=(peran,jj)=>SRIT.Store.read('USERS').filter(u=>(u.ROLE===peran||String(u.ROLE_TAMBAHAN||'').split(',').includes(peran))&&(u.STATUS||'AKTIF')==='AKTIF'&&(!jj||jj==='SEMUA'||!u.JENJANG||u.JENJANG==='SEMUA'||u.JENJANG===jj)).map(u=>u.NAME);
+  function rinci(r){
+    const d=data(r),p=POLA.find(x=>x[0].test(r.NAMA||''));
+    return {lokasi:d.lokasi||r.LOKASI||p[1],tugas:PERAN.map((x,i)=>{const o=d[x[0]]||{};return {k:x[0],label:x[1],t:o.t!==undefined?o.t:p[i+2],p:o.p||'',sop:o.t===undefined&&!!p[6]&&i<2&&p[6].includes(i?'S':'A')};})};
+  }
+  const SHIFT=[['PAGI','Pagi (06–14)'],['SIANG','Siang (14–22)'],['MALAM','Malam (22–06)']];   // SOP Pembagian Shift
+  const shiftDari=j=>{const h=+String(j||'').split(':')[0];return h>=6&&h<14?'PAGI':h>=14&&h<22?'SIANG':'MALAM';};
+  const geser=(h,n)=>HR[(HR.indexOf(h)+n+7)%7];
+  // akun yang login: jenjang & jabatan dikunci; shift dari Jadwal Piket hari itu, bila tidak ada dari jam sekarang (WIB)
+  function akun(){
+    const a=SRIT.Auth.user||{},u=Object.assign({},a,SRIT.Repo.getById('USERS',a.ID)||{});
+    const roles=[u.ROLE||u.role].concat(String(u.ROLE_TAMBAHAN||'').split(','));
+    const jam=+new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Jakarta',hour:'2-digit',hour12:false}).format(new Date())%24;
+    const iso=SRIT.Util.todayISO();let d=new Date(iso+'T12:00:00');
+    if(jam<6)d=new Date(d.getTime()-864e5);   // shift malam dimulai kemarin
+    const tgl=d.toISOString().slice(0,10);
+    const pk=SRIT.Store.read('JADWAL_PIKET').find(p=>p.USER===u.ID&&String(p.TANGGAL).slice(0,10)===tgl);
+    return {peran:(PERAN.find(p=>roles.includes(p[0]))||[''])[0],jj:u.JENJANG&&u.JENJANG!=='SEMUA'?u.JENJANG:'',
+      shift:pk?pk.SHIFT:shiftDari(jam+':00'),piket:!!pk,hari:HR[d.getDay()],tgl};
+  }
+  // ===== Foto kegiatan: disimpan lewat menu Dokumentasi (apiDokUpload), nama = jenjang + kegiatan
+  const namaFoto=(r,jj)=>((jj||r.JENJANG||'SEMUA')+' '+String(r.NAMA||'').replace(/^(SEMUA|SRD|SRMP|SRMA)\s*-\s*/i,'')).slice(0,120);
+  const wib=ms=>{const p=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Jakarta',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'}).format(new Date(ms)).split(' ');return {tanggal:p[0],jam:p[1]};};
+  const kecil=file=>new Promise((ok,gagal)=>{
+    const img=new Image(),url=URL.createObjectURL(file);
+    img.onload=()=>{const s=Math.min(1,1600/Math.max(img.naturalWidth,img.naturalHeight)),c=document.createElement('canvas');c.width=Math.round(img.naturalWidth*s);c.height=Math.round(img.naturalHeight*s);c.getContext('2d').drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(url);ok(c.toDataURL('image/jpeg',0.7).split(',')[1]);};
+    img.onerror=()=>{URL.revokeObjectURL(url);gagal(new Error('Foto tidak terbaca'));};img.src=url;
+  });
+  async function hitungFoto(box){
+    if(!SRIT.Auth.can('dokumentasi:VIEW'))return;
+    try{
+      const hari=wib(Date.now()).tanggal,kemarin=wib(Date.now()-864e5).tanggal,n={};
+      for(let page=1,pages=1;page<=Math.min(pages,5);page++){
+        const o=await SRIT.Server.call('apiDokList',{from:kemarin,to:hari,page,size:60});pages=o.pages;
+        o.rows.filter(x=>x.tanggal===hari).forEach(x=>n[x.kegiatan]=(n[x.kegiatan]||0)+1);
+      }
+      box.querySelectorAll('.pd-lihat').forEach(b=>{const j=n[b.dataset.nama]||0;b.innerHTML='<i class="bi bi-images"></i> '+(j?j+' foto hari ini':'Lihat foto');});
+    }catch(e){}
+  }
+  async function unggah(input,r,nama){
+    const files=Array.from(input.files||[]);input.value='';if(!files.length)return;
+    let ok=0,pesan='';SRIT.Loading.show();
+    for(const f of files){
+      try{
+        const b64=await kecil(f),w=wib(f.lastModified||Date.now());
+        await SRIT.Server.call('apiDokUpload',{base64:b64,kegiatan:nama,sesiId:r.ID,tanggal:w.tanggal,jam:w.jam,lat:'',lng:'',ukuranKb:Math.round(b64.length*0.75/1024),clientId:(f.size+''+f.lastModified).slice(-12)});ok++;
+      }catch(e){pesan=e.message||'Gagal';}
+    }
+    SRIT.Loading.hide();
+    input.dataset.ok=ok;
+    SRIT.Notify(ok+' foto tersimpan di Dokumentasi'+(ok<files.length?' · '+(files.length-ok)+' gagal: '+pesan:''),ok<files.length?'warn':'ok');
+  }
+  // ===== Ceklis kegiatan: otomatis saat foto diunggah dari kartu, bisa juga dicentang manual
+  async function pasangCeklis(box,tampil){
+    const me=akun(),jj=S.jj||'SEMUA',nmPeran=k=>(PERAN.find(p=>p[0]===k)||['',k])[1];
+    const cards=Array.from(box.querySelectorAll('#pdList > .card-srit'));if(!cards.length||(!me.peran&&S.hari!==me.hari))return;
+    let data;try{data=await SRIT.Server.call('apiCeklisList',me.tgl);}catch(e){SRIT.Notify('Ceklis belum termuat: '+(e.message||''),'warn');return;}
+    if(!cards[0].isConnected)return;
+    const info=document.createElement('div');info.className='fw-bold mb-2';
+    const hitung=()=>{info.textContent=box.querySelectorAll('.pd-cek input:checked').length+' dari '+cards.length+' kegiatan selesai';};
+    cards.forEach((card,i)=>{
+      const r=tampil[i],el=document.createElement('div');
+      if(!me.peran){   // akun pemantau: hanya lihat
+        const s=data.filter(x=>x.jadwalId===r.ID&&x.cek).map(x=>'✓ '+nmPeran(x.peran)+' ('+x.oleh+')');
+        el.className='text-muted-2 mt-2';el.textContent=s.join(', ')||'Belum diceklis';card.appendChild(el);return;
+      }
+      const c=data.find(x=>x.jadwalId===r.ID&&x.peran===me.peran&&x.jenjang===jj);
+      el.className='pd-cek form-check mt-2';
+      el.innerHTML='<label class="form-check-label d-block py-1"><input type="checkbox" class="form-check-input"> <span></span></label>';
+      const inp=el.querySelector('input'),ket=el.querySelector('span');
+      const tulis=x=>{inp.checked=!!(x&&x.cek);ket.textContent=inp.checked?'Selesai'+(x.via==='FOTO'?' (dari foto)':'')+' · '+x.oleh:'Tandai selesai';};
+      tulis(c);
+      el.simpan=async(cek,via)=>{
+        inp.disabled=true;
+        try{const o=await SRIT.Server.call('apiCeklisSet',{tgl:me.tgl,jadwalId:r.ID,peran:me.peran,jenjang:jj,cek,via});tulis(Object.assign({cek},o));}
+        catch(e){inp.checked=!inp.checked;SRIT.Notify(e.message||'Ceklis gagal disimpan','err');}
+        inp.disabled=false;hitung();
+      };
+      inp.onchange=()=>el.simpan(inp.checked,'MANUAL');
+      card.appendChild(el);
+    });
+    if(me.peran){cards[0].before(info);hitung();}
+  }
+  // ===== Tautan ke absensi kegiatan (ID sesi absensi = ID jadwal)
+  function tglKegiatan(r){
+    const me=akun();let d=new Date(me.tgl+'T12:00:00Z');
+    if(!me.peran){let n=0;while(HR[d.getUTCDay()]!==S.hari&&n++<7)d=new Date(d.getTime()-864e5);}   // akun pemantau: hari terpilih yang terakhir
+    if(S.shift==='MALAM'&&+String(r.JAM_MULAI||'').split(':')[0]<6)d=new Date(d.getTime()+864e5);
+    return d.toISOString().slice(0,10);
+  }
+  function bukaAbsensi(r){
+    const A=SRIT.Features.absensi;
+    Object.assign(A.state,{date:tglKegiatan(r),keg:r.ID,kgQ:'',kgSrc:'',page:1,search:'',dirty:{},tab:'manual'});
+    if(S.jj){A.state.jenjang=S.jj;A.state._jjInit=true;}
+    location.hash='#/absensi';
+  }
+  function draw(box){
+    const esc=SRIT.Util.esc,can=SRIT.Auth.can('jadwal:UPDATE'),cache={};
+    const hariDari=r=>S.shift==='MALAM'&&+String(r.JAM_MULAI||'').split(':')[0]<6?geser(S.hari,1):S.hari;   // dini hari = hari berikutnya
+    const urut=r=>(S.shift==='MALAM'&&String(r.JAM_MULAI)<'06'?'b':'a')+r.JAM_MULAI;
+    const rows=SRIT.Store.read('JADWAL').filter(r=>(r.STATUS||'AKTIF')==='AKTIF'&&(!S.jj||r.JENJANG===S.jj||r.JENJANG==='SEMUA')&&(!S.shift||shiftDari(r.JAM_MULAI)===S.shift||(S.shift==='MALAM'&&String(r.JAM_SELESAI)<String(r.JAM_MULAI)))&&String(r.HARI||'').includes(hariDari(r))).sort((a,b)=>urut(a).localeCompare(urut(b)));
+    const tampil=[];
+    box.querySelector('#pdList').innerHTML=rows.map(r=>{
+      const x=rinci(r),tg=x.tugas.filter(t=>t.t&&(!S.peran||t.k===S.peran));if(!tg.length)return '';
+      tampil.push(r);
+      return `<div class="card-srit p-3 mb-2"><div class="d-flex justify-content-between gap-2"><div><b>${esc(r.JAM_MULAI||'')}–${esc(r.JAM_SELESAI||'')} · ${esc(r.NAMA)}</b><div class="text-muted-2" style="font-size:12px"><i class="bi bi-geo-alt"></i> ${esc(x.lokasi)}</div><div>${_scopeBadge(r)}</div></div>${can?`<button class="btn btn-outline-primary btn-sm align-self-start pd-edit" data-id="${esc(r.ID)}">Ubah</button>`:''}</div>${tg.map(t=>{const key=t.k+r.JENJANG,nm=t.p||(cache[key]||(cache[key]=petugas(t.k,r.JENJANG))).join(', ');return `<div class="mt-2" style="font-size:13px"><b>${t.label}</b> <span class="badge-soft ${t.sop?'st-IZIN':'st-SAKIT'}" style="font-size:10px">${t.sop?'SOP':'Tambahan'}</span><div>${esc(t.t)}</div><div class="text-muted-2" style="font-size:12px">${esc(nm||'Petugas belum ditentukan')}</div></div>`;}).join('')}</div>`;
+    }).join('')||'<div class="text-center text-muted-2 py-4">Tidak ada kegiatan pada pilihan ini</div>';
+    box.querySelectorAll('#pdList > .card-srit').forEach((card,i)=>{
+      const r=tampil[i],nama=namaFoto(r,S.jj),bar=document.createElement('div');bar.className='d-flex flex-wrap gap-2 mt-2';
+      if(SRIT.Auth.can('dokumentasi:CREATE'))bar.innerHTML=`<label class="btn btn-primary btn-sm mb-0"><i class="bi bi-camera-fill"></i> Unggah foto<input type="file" accept="image/*" multiple hidden></label>`;
+      if(SRIT.Auth.can('dokumentasi:VIEW'))bar.insertAdjacentHTML('beforeend',`<button class="btn btn-outline-secondary btn-sm pd-lihat" data-nama="${esc(nama)}"><i class="bi bi-images"></i> Lihat foto</button>`);
+      const inp=bar.querySelector('input');if(inp)inp.onchange=async()=>{
+        inp.dataset.ok=0;await unggah(inp,r,nama);
+        const ck=card.querySelector('.pd-cek');if(+inp.dataset.ok&&ck){ck.querySelector('input').checked=true;await ck.simpan(true,'FOTO');}
+        hitungFoto(box);
+      };
+      const lh=bar.querySelector('.pd-lihat');if(lh)lh.onclick=()=>{SRIT.dokCari=nama;location.hash='#/dokumentasi';};
+      if(SRIT.Api.absensiYa(r.ABSENSI)&&SRIT.Auth.can('absensi:VIEW')){
+        bar.insertAdjacentHTML('afterbegin','<button class="btn btn-success btn-sm pd-absen"><i class="bi bi-check2-square"></i> Buka absensi</button>');
+        bar.querySelector('.pd-absen').onclick=()=>bukaAbsensi(r);
+      }
+      card.appendChild(bar);
+    });
+    hitungFoto(box);
+    pasangCeklis(box,tampil);
+    box.querySelectorAll('.pd-edit').forEach(b=>b.onclick=()=>edit(SRIT.Repo.getById('JADWAL',b.dataset.id),box));
+  }
+  function edit(r,box){
+    const esc=SRIT.Util.esc,x=rinci(r);
+    const m=SRIT.Modal.open({title:'Pendampingan: '+esc(r.NAMA),body:`<label class="form-label-sm">Tempat</label><input class="form-control form-control-sm mb-2" id="pdLok" value="${esc(x.lokasi)}">${x.tugas.map(t=>`<label class="form-label-sm">${t.label} (kosongkan tugas bila tidak terlibat)</label><textarea class="form-control form-control-sm mb-1" rows="2" id="pdT_${t.k}">${esc(t.t)}</textarea><input class="form-control form-control-sm mb-2" id="pdP_${t.k}" placeholder="Nama petugas (kosong = otomatis sesuai jenjang)" value="${esc(t.p)}">`).join('')}`,
+      footer:'<button class="btn btn-light btn-sm" data-bs-dismiss="modal">Batal</button><button class="btn btn-primary btn-sm" id="pdSave">Simpan</button>'});
+    $('#pdSave').onclick=()=>{
+      const d={lokasi:$('#pdLok').value.trim()};x.tugas.forEach(t=>d[t.k]={t:$('#pdT_'+t.k).value.trim(),p:$('#pdP_'+t.k).value.trim()});
+      SRIT.Repo.update('JADWAL',r.ID,{PENDAMPING:JSON.stringify(d)});SRIT.Audit.log('UPDATE','jadwal','JADWAL',r.ID,{pendamping:d});m.close();SRIT.Notify('Pendampingan disimpan','ok');draw(box);
+    };
+  }
+  function pendamping(box){
+    const sel=(id,opts,v,kunci)=>`<div class="col-6"><select class="form-select form-select-sm" id="${id}" ${kunci?'disabled':''}>${opts.map(o=>`<option value="${o[0]}" ${o[0]===v?'selected':''}>${o[1]}</option>`).join('')}</select></div>`;
+    const me=akun();
+    if(S.uid!==(SRIT.Auth.user||{}).ID)Object.assign(S,{uid:(SRIT.Auth.user||{}).ID,jj:me.jj,peran:me.peran,shift:me.peran?me.shift:'',hari:me.hari});
+    if(me.peran){S.peran=me.peran;if(me.jj)S.jj=me.jj;S.shift=me.shift;S.hari=me.hari;}   // akun pendamping: tanpa filter, semua mengikuti akun & piket/jam
+    if(me.peran){   // identitas akun menggantikan filter
+      const u=SRIT.Auth.user||{},nama=(SRIT.Repo.getById('USERS',u.ID)||{}).NAME||u.NAME||u.name||'-';
+      box.innerHTML=`<div class="card-srit p-3 mb-2"><b style="font-size:16px">${SRIT.Util.esc(nama)}</b><div>${PERAN.find(p=>p[0]===me.peran)[1]} · Jenjang ${SRIT.Util.esc(me.jj||'Semua')}</div><div class="text-muted-2" style="font-size:12px">Shift ${SHIFT.find(s=>s[0]===S.shift)?.[1]||S.shift} · ${S.hari} · ${me.piket?'dari Jadwal Piket':'dari jam sekarang'}</div></div><div id="pdList"></div>`;
+      return draw(box);
+    }
+    box.innerHTML=`<div class="row g-2 mb-2">${sel('pdJj',[['','Semua jenjang'],['SRD','SRD'],['SRMP','SRMP'],['SRMA','SRMA']],S.jj)}${sel('pdPr',[['','Semua jabatan']].concat(PERAN),S.peran)}${sel('pdSf',[['','Semua shift']].concat(SHIFT),S.shift)}${sel('pdHr',HR.map(h=>[h,h]),S.hari)}</div><div id="pdList"></div>`;
+    [['pdJj','jj'],['pdHr','hari'],['pdPr','peran'],['pdSf','shift']].forEach(a=>box.querySelector('#'+a[0]).onchange=e=>{S[a[1]]=e.target.value;draw(box);});
+    draw(box);
+  }
+  let tab='',tabUid;
+  f.render=function(host){
+    // akun berjabatan pendamping (wali asrama/asuh, keamanan, kesehatan) langsung dibukakan tab pendampingan
+    const uid=(SRIT.Auth.user||{}).ID;if(uid!==tabUid){tabUid=uid;tab=akun().peran?'damping':'rutin';}
+    host.innerHTML=`<ul class="nav nav-pills flex-nowrap mb-3">${[['rutin','Jadwal Rutin'],['damping','Kegiatan Pendampingan']].map(t=>`<li class="nav-item"><a class="nav-link pointer text-nowrap ${tab===t[0]?'active':''}" data-t="${t[0]}">${t[1]}</a></li>`).join('')}</ul><div id="jdBody"></div>`;
+    host.querySelectorAll('[data-t]').forEach(a=>a.onclick=()=>{tab=a.dataset.t;f.render(host);});
+    const body=host.querySelector('#jdBody');
+    if(tab==='rutin')return list.call(this,body);
+    SRIT.UI.setPage('Jadwal Rutin','Jadwal Rutin');pendamping(body);
+  };
+})();
 </script>
 
 
@@ -10841,6 +11036,8 @@ SRIT.Features.dokumentasi={
         ${this._can.M?'<li class="nav-item"><a class="nav-link pointer" data-tab="shift"><i class="bi bi-clock-history me-1"></i>Pengaturan Shift</a></li>':''}
       </ul><div id="dkBody"></div>`;
     $('#dkTabs').onclick=e=>{const a=e.target.closest('[data-tab]');if(!a)return;this.state.tab=a.dataset.tab;this._tab();};
+    if(SRIT.dokCari){this.state.tab='galeri';Object.assign(this.state.gal,{from:'',to:'',shift:'',keg:SRIT.dokCari,page:1});SRIT.dokCari='';}
+    $$('#dkTabs a').forEach(a=>a.classList.toggle('active',a.dataset.tab===this.state.tab));
     this._renderLinks();
     this._tab();
     try{ // jam shift & tautan dari server (satu sumber untuk semua pengguna)
