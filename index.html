@@ -663,7 +663,7 @@ a{text-decoration:none}
    ========================================================================= */
 window.SRIT = window.SRIT || {};
 /* V1.9.93 — versi & tanggal rilis paket ini (tampilan). WAJIB sama dengan APP_INFO_ di Config.gs dan nama cache di srit-app/sw.js; build.py memeriksanya. */
-SRIT.VERSION = { v: '3.0.0', tgl: '2026-12-21' };
+SRIT.VERSION = { v: '3.1.0', tgl: '2026-12-21' };
 const $=(s,r=document)=>r.querySelector(s);
 const $$=(s,r=document)=>[...r.querySelectorAll(s)];
 
@@ -1839,6 +1839,7 @@ SRIT.MENU=[
   {sec:'UTAMA'},
   {r:'dashboard',t:'Beranda',i:'bi-speedometer2'},
   {r:'alert-center',t:'Pusat Peringatan',i:'bi-bell'},
+  {r:'pendampingan',t:'Pendampingan Anak',i:'bi-people'},
 
   {sec:'DOKUMEN & MATERI'},
   {r:'dokumen',t:'Dokumen & Materi',i:'bi-folder2-open'},
@@ -1900,7 +1901,7 @@ SRIT.MENU=[
  ];
  // Setiap menu punya modul izin sendiri (nama modul = nama route), kecuali hub "Modul Operasional Lain" (route 'keasramaan' → modul 'ops').
  // Katalog izin (modul, aksi) ada di server: Config.gs → MENU_PERMS. Matriks di menu Peran & Hak Akses dibangun dari urutan SRIT.MENU ini.
- SRIT.PERM_MAP={'keasramaan':'ops'};
+ SRIT.PERM_MAP={'keasramaan':'ops','pendampingan':'jadwal'};   // Pendampingan Anak memakai izin Jadwal Rutin
  SRIT.permForRoute=r=>{ if(r.indexOf('ops-')===0)return 'ops'; return SRIT.PERM_MAP[r]||r; };
   SRIT.renderNav=()=>{
     const nav=$('#sidebarNav');let h='';let pendingSec=null;let secHasItem=false;
@@ -4505,7 +4506,7 @@ Object.assign(SRIT.Features.jadwal,{
 });
 (function(){const f=SRIT.Features.jadwal,r0=f.render;f.render=function(host){this._normAbsensi();return r0.call(this,host);};})();
 
-// ===== Tab Kegiatan Pendampingan: siapa melakukan apa, kapan, di mana. Mengikuti JADWAL aktif; ubahan disimpan di kolom PENDAMPING (JSON).
+// ===== Menu Pendampingan Anak: siapa melakukan apa, kapan, di mana. Mengikuti JADWAL aktif; ubahan disimpan di kolom PENDAMPING (JSON).
 (function(){
   const f=SRIT.Features.jadwal,list=f.render,HR=['Minggu','Senin','Selasa','Rabu','Kamis','Jumat','Sabtu'];
   const PERAN=[['WALI_ASRAMA','Wali Asrama'],['WALI_ASUH','Wali Asuh'],['PETUGAS_KEAMANAN','Keamanan'],['TENAGA_KESEHATAN','Tenaga Kesehatan']];
@@ -4737,16 +4738,10 @@ Object.assign(SRIT.Features.jadwal,{
     [['pdJj','jj'],['pdHr','hari'],['pdPr','peran'],['pdSf','shift']].forEach(a=>box.querySelector('#'+a[0]).onchange=e=>{S[a[1]]=e.target.value;draw(box);});
     draw(box);
   }
-  let tab='',tabUid;
-  f.render=function(host){
-    // akun berjabatan pendamping (wali asrama/asuh, keamanan, kesehatan) langsung dibukakan tab pendampingan
-    const uid=(SRIT.Auth.user||{}).ID;if(uid!==tabUid){tabUid=uid;tab=akun().peran?'damping':'rutin';}
-    host.innerHTML=`<ul class="nav nav-pills flex-nowrap mb-3">${[['rutin','Jadwal Rutin'],['damping','Kegiatan Pendampingan']].map(t=>`<li class="nav-item"><a class="nav-link pointer text-nowrap ${tab===t[0]?'active':''}" data-t="${t[0]}">${t[1]}</a></li>`).join('')}</ul><div id="jdBody"></div>`;
-    host.querySelectorAll('[data-t]').forEach(a=>a.onclick=()=>{tab=a.dataset.t;f.render(host);});
-    const body=host.querySelector('#jdBody');
-    if(tab==='rutin')return list.call(this,body);
-    SRIT.UI.setPage('Jadwal Rutin','Jadwal Rutin');pendamping(body);
-  };
+  SRIT.Features.pendampingan={render(host){
+    SRIT.UI.setPage('Pendampingan Anak','Pendampingan Anak');
+    host.innerHTML='<div id="jdBody"></div>';pendamping(host.firstChild);
+  }};
 })();
 </script>
 
@@ -5448,6 +5443,7 @@ SRIT.Features.role={
   _menuRows(perms){
     const rows=[],seen={};let sec='';
     SRIT.MENU.forEach(m=>{
+      if(m.r==='pendampingan')return;   // izinnya ikut baris Jadwal Rutin
       if(m.sec){sec=m.sec;return;}
       if(m.r==='live'){rows.push({sec,t:m.t,live:true});return;}
       const mod=SRIT.permForRoute(m.r);if(seen[mod])return;seen[mod]=1;
@@ -17016,7 +17012,7 @@ SRIT.useFeature=function(route,fn){
   SRITLib.view(SRIT.LAZY[route]).then(go).catch(e=>SRIT.Notify('Menu gagal dimuat: '+((e&&e.message)||e),'err',6000));
 };
 SRIT.Router={
-  routes:['dashboard','anak','absensi','kegiatan','jadwal','jadwal-piket','jadwal-ibadah','daftar-hadir','jurnal-piket','dokumentasi','dokumen','bel','keasramaan','keasramaan-master','penghuni','peta','program','izin','izin-keluar','tamu','tatatertib','pelanggaran','pembinaan','insiden','asesmen-bpss','inspeksi','sarpras','kesehatan','refleksi','penilaian','gamifikasi','profiling','alert-center','analytics','laporan','user','jabatan','role','audit','settings','server'],
+  routes:['dashboard','pendampingan','anak','absensi','kegiatan','jadwal','jadwal-piket','jadwal-ibadah','daftar-hadir','jurnal-piket','dokumentasi','dokumen','bel','keasramaan','keasramaan-master','penghuni','peta','program','izin','izin-keluar','tamu','tatatertib','pelanggaran','pembinaan','insiden','asesmen-bpss','inspeksi','sarpras','kesehatan','refleksi','penilaian','gamifikasi','profiling','alert-center','analytics','laporan','user','jabatan','role','audit','settings','server'],
   go(){
     const _nav=(this._nav=(this._nav||0)+1);
     let hash=location.hash.replace('#/','')||'live';
