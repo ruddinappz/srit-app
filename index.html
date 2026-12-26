@@ -663,7 +663,7 @@ a{text-decoration:none}
    ========================================================================= */
 window.SRIT = window.SRIT || {};
 /* V1.9.93 — versi & tanggal rilis paket ini (tampilan). WAJIB sama dengan APP_INFO_ di Config.gs dan nama cache di srit-app/sw.js; build.py memeriksanya. */
-SRIT.VERSION = { v: '3.1.0', tgl: '2026-12-21' };
+SRIT.VERSION = { v: '3.2.2', tgl: '2026-12-21' };
 const $=(s,r=document)=>r.querySelector(s);
 const $$=(s,r=document)=>[...r.querySelectorAll(s)];
 
@@ -1839,78 +1839,69 @@ SRIT.MENU=[
   {sec:'UTAMA'},
   {r:'dashboard',t:'Beranda',i:'bi-speedometer2'},
   {r:'alert-center',t:'Pusat Peringatan',i:'bi-bell'},
-  {r:'pendampingan',t:'Pendampingan Anak',i:'bi-people'},
-
-  {sec:'DOKUMEN & MATERI'},
-  {r:'dokumen',t:'Dokumen & Materi',i:'bi-folder2-open'},
-
-  {sec:'DATA INDUK (MASTER)'},
-  {r:'anak',t:'Data Anak / Siswa',i:'bi-people'},
+  {sec:'TAHAP 1 · PERSIAPAN AWAL'},
+  {r:'jabatan',t:'Jabatan',i:'bi-briefcase'},
+  {r:'user',t:'Tenaga Kependidikan',i:'bi-person-badge'},
+  {r:'role',t:'Peran & Hak Akses',i:'bi-key'},
   {r:'keasramaan-master',t:'Struktur & Data Induk',i:'bi-buildings'},
+  {r:'anak',t:'Data Anak / Siswa',i:'bi-people'},
   {r:'penghuni',t:'Penghuni & Penempatan',i:'bi-person-vcard'},
+  {r:'distribusi',t:'Distribusi Anak Asuh',i:'bi-signpost-split'},
   {r:'peta',t:'Peta Digital Asrama',i:'bi-diagram-3'},
-
-  {sec:'KEHADIRAN & KEGIATAN'},
-  {r:'absensi',t:'Absensi Kehadiran',i:'bi-calendar-check'},
+  {r:'tatatertib',t:'Tata Tertib',i:'bi-journal-check'},
+  {r:'dokumen',t:'Dokumen & Materi',i:'bi-folder2-open'},
+  {sec:'TAHAP 2 · PERENCANAAN BERKALA'},
   {r:'jadwal',t:'Jadwal Rutin',i:'bi-calendar3'},
-  {r:'kegiatan',t:'Kegiatan Khusus',i:'bi-list-check'},
-  {r:'jadwal-piket',t:'Jadwal Piket',i:'bi-shield-check'},
-  {r:'jadwal-ibadah',t:'Jadwal Petugas Ibadah',i:'bi-moon-stars'},
-  {r:'daftar-hadir',t:'Daftar Hadir & Tanda Terima',i:'bi-card-checklist'},
-  {r:'jurnal-piket',t:'Jurnal & Serah Terima Piket',i:'bi-journal-bookmark'},
-  {r:'dokumentasi',t:'Foto Dokumentasi',i:'bi-camera'},
   {r:'bel',t:'Bel Otomatis',i:'bi-bell-fill'},
+  {r:'jadwal-ibadah',t:'Jadwal Petugas Ibadah',i:'bi-moon-stars'},
+  {r:'kegiatan',t:'Kegiatan Khusus',i:'bi-list-check'},
   {r:'program',t:'Program Pembinaan',i:'bi-stars'},
-
-  {sec:'LAYANAN ASRAMA'},
+  {r:'jadwal-piket',t:'Jadwal Piket',i:'bi-shield-check'},
+  {sec:'TAHAP 3 · PELAKSANAAN HARIAN'},
+  {r:'pendampingan',t:'Pendampingan Anak',i:'bi-chat-heart'},
+  {r:'absensi',t:'Absensi Kehadiran',i:'bi-calendar-check'},
+  {r:'daftar-hadir',t:'Daftar Hadir & Tanda Terima',i:'bi-card-checklist'},
+  {r:'dokumentasi',t:'Foto Dokumentasi',i:'bi-camera'},
+  {r:'inspeksi',t:'Inspeksi Kamar',i:'bi-clipboard-check'},
   {r:'izin',t:'Izin & Kepulangan',i:'bi-box-arrow-right'},
   {r:'izin-keluar',t:'Izin Keluar',i:'bi-door-open'},
   {r:'tamu',t:'Buku Kunjungan',i:'bi-person-heart'},
-  {r:'inspeksi',t:'Inspeksi Kamar',i:'bi-clipboard-check'},
-  {r:'sarpras',t:'Monitoring Sarpras',i:'bi-tools'},
   {r:'kesehatan',t:'Manajemen Kesehatan',i:'bi-heart-pulse'},
-
-  {sec:'PEMBINAAN & KEDISIPLINAN'},
-  {r:'tatatertib',t:'Tata Tertib',i:'bi-journal-check'},
+  {r:'sarpras',t:'Monitoring Sarpras',i:'bi-tools'},
   {r:'pelanggaran',t:'Kedisiplinan & Pelanggaran',i:'bi-exclamation-diamond'},
   {r:'pembinaan',t:'Jurnal Pengasuhan',i:'bi-journal-text'},
-
-  {sec:'ASESMEN & PENANGANAN KASUS'},
+  {r:'jurnal-piket',t:'Jurnal & Serah Terima Piket',i:'bi-journal-bookmark'},
+  {sec:'TAHAP 4 · PENANGANAN KASUS'},
   {r:'insiden',t:'Manajemen Kasus',i:'bi-shield-exclamation'},
   {r:'asesmen-bpss',t:'Asesmen BPSS',i:'bi-clipboard2-check-fill'},
-
-  {sec:'EVALUASI & PERKEMBANGAN'},
+  {sec:'TAHAP 5 · EVALUASI & PERKEMBANGAN'},
   {r:'refleksi',t:'Refleksi',i:'bi-arrow-repeat'},
   {r:'profiling',t:'Profiling Siswa',i:'bi-person-lines-fill'},
   {r:'penilaian',t:'Penilaian & Rapor',i:'bi-award'},
   {r:'gamifikasi',t:'Gamifikasi & Peringkat',i:'bi-trophy'},
   {r:'keasramaan',t:'Modul Operasional Lain',i:'bi-grid-3x3-gap'},
-
-  {sec:'ANALITIK & LAPORAN'},
+  {sec:'TAHAP 6 · ANALISIS & LAPORAN'},
   {r:'analytics',t:'Analisis Data',i:'bi-bar-chart-line'},
   {r:'laporan',t:'Laporan',i:'bi-file-earmark-text'},
   {r:'live',t:'Layar Publik (Live TV)',i:'bi-display'},
-
   {sec:'ADMINISTRASI SISTEM'},
-  {r:'user',t:'Tenaga Kependidikan',i:'bi-person-badge'},
-  {r:'jabatan',t:'Jabatan',i:'bi-briefcase'},
-  {r:'role',t:'Peran & Hak Akses',i:'bi-key'},
   {r:'audit',t:'Jejak Audit',i:'bi-clipboard-data'},
   {r:'settings',t:'Pengaturan',i:'bi-gear'},
   {r:'server',t:'Server & Versi',i:'bi-cloud-arrow-up'}
  ];
  // Setiap menu punya modul izin sendiri (nama modul = nama route), kecuali hub "Modul Operasional Lain" (route 'keasramaan' → modul 'ops').
  // Katalog izin (modul, aksi) ada di server: Config.gs → MENU_PERMS. Matriks di menu Peran & Hak Akses dibangun dari urutan SRIT.MENU ini.
- SRIT.PERM_MAP={'keasramaan':'ops','pendampingan':'jadwal'};   // Pendampingan Anak memakai izin Jadwal Rutin
+ SRIT.PERM_MAP={'keasramaan':'ops','pendampingan':'jadwal','distribusi':'keasramaan-master'};   // Pendampingan Anak memakai izin Jadwal Rutin
  SRIT.permForRoute=r=>{ if(r.indexOf('ops-')===0)return 'ops'; return SRIT.PERM_MAP[r]||r; };
   SRIT.renderNav=()=>{
-    const nav=$('#sidebarNav');let h='';let pendingSec=null;let secHasItem=false;
+    const nav=$('#sidebarNav');let h='';let pendingSec=null;let secHasItem=false;let no=0;
     const flush=()=>{ /* nothing */ };
     SRIT.MENU.forEach(m=>{
-      if(m.sec){ pendingSec=m.sec; secHasItem=false; return; }
+      if(m.sec){ pendingSec=m.sec; secHasItem=false; no=0; return; }
+      no++;
       if(m.r!=='live'&&!SRIT.Auth.canModule(SRIT.permForRoute(m.r)))return;
       if(pendingSec&&!secHasItem){h+=`<div class="nav-section">${pendingSec}</div>`;secHasItem=true;}
-      h+=`<div class="nav-link-srit" data-route="${m.r}"><i class="bi ${m.i}"></i><span>${m.t}</span></div>`;
+      h+=`<div class="nav-link-srit" data-route="${m.r}"><i class="bi ${m.i}"></i><span>${no}. ${m.t}</span></div>`;
     });
    nav.innerHTML=h;
    $$('.nav-link-srit',nav).forEach(el=>el.onclick=()=>{location.hash='#/'+el.dataset.route;SRIT.UI.toggleSidebar(false);});
@@ -5443,7 +5434,7 @@ SRIT.Features.role={
   _menuRows(perms){
     const rows=[],seen={};let sec='';
     SRIT.MENU.forEach(m=>{
-      if(m.r==='pendampingan')return;   // izinnya ikut baris Jadwal Rutin
+      if(m.r==='pendampingan'||m.r==='distribusi')return;   // izinnya ikut baris Jadwal Rutin
       if(m.sec){sec=m.sec;return;}
       if(m.r==='live'){rows.push({sec,t:m.t,live:true});return;}
       const mod=SRIT.permForRoute(m.r);if(seen[mod])return;seen[mod]=1;
@@ -7511,7 +7502,7 @@ SRIT.Features['pembinaan']={
     const info=$('#jpInfo'),cover=$('#jpCover');cover.innerHTML='';
     if(scoped&&t==='INDIVIDU'){
       const mine=this._myAnak();
-      info.innerHTML=mine.length?`Konseling individu untuk <b>${mine.length} anak asuh</b> Anda (sesuai pendistribusian anak asuh).`:`<span class="text-warning"><i class="bi bi-exclamation-triangle"></i> Belum ada anak asuh yang didistribusikan kepada Anda. Hubungi Wali Asrama / Admin (menu Struktur &amp; Data Induk &rarr; Pendistribusian Anak Asuh).</span>`;
+      info.innerHTML=mine.length?`Konseling individu untuk <b>${mine.length} anak asuh</b> Anda (sesuai pendistribusian anak asuh).`:`<span class="text-warning"><i class="bi bi-exclamation-triangle"></i> Belum ada anak asuh yang didistribusikan kepada Anda. Hubungi Wali Asrama / Admin (menu Distribusi Anak Asuh).</span>`;
       const bulan=U.todayISO().slice(0,7),done=new Set(this._rowsIndiv().filter(r=>String(r.tgl).slice(0,7)===bulan).map(r=>r.anak)),belum=mine.filter(a=>!done.has(a.ID));
       cover.innerHTML=mine.length?`<div class="card-srit p-3 mb-3"><div class="d-flex flex-wrap justify-content-between gap-2"><div class="fw-semibold" style="font-size:13px"><i class="bi bi-check2-square"></i> Sudah dijurnal bulan ini: ${mine.length-belum.length} dari ${mine.length} anak</div>
         ${belum.length&&canC?'<div class="text-muted-2" style="font-size:11px">Klik nama untuk langsung menulis jurnal</div>':''}</div>
@@ -11938,46 +11929,13 @@ SRIT.Features['keasramaan-master']={
     {k:'TEMPAT_TIDUR',t:'Tempat Tidur',searchFields:['KODE'],
       onCreate:d=>{const km=SRIT.Repo.getById('KAMAR',d.KAMAR);if(km){if(!d.JENJANG)d.JENJANG=km.JENJANG||'';if(!d.JK)d.JK=km.JK||'';}},
       filters:[{k:'KAMAR',label:'Kamar',options:()=>SRIT.Store.read('KAMAR').map(k=>({v:k.ID,t:k.NAME}))},{k:'JENJANG',label:'Jenjang',options:[{v:'SRD',t:'SRD'},{v:'SRMP',t:'SRMP'},{v:'SRMA',t:'SRMA'}]},{k:'JK',label:'Jenis Kelamin',options:[{v:'L',t:'Putra'},{v:'P',t:'Putri'}]},{k:'STATUS',label:'Status',options:[{v:'KOSONG',t:'KOSONG'},{v:'TERISI',t:'TERISI'},{v:'RUSAK',t:'RUSAK'}]},{k:'POSISI',label:'Posisi',options:[{v:'ATAS',t:'ATAS'},{v:'BAWAH',t:'BAWAH'}]}],
-      cols:[{h:'Kode',k:'KODE'},{h:'Kamar',f:r=>(SRIT.Repo.getById('KAMAR',r.KAMAR)||{}).NAME||'-'},{h:'Jenjang',f:r=>{const jj=r.JENJANG||(SRIT.Repo.getById('KAMAR',r.KAMAR)||{}).JENJANG;return `<span class="badge-soft st-IZIN">${jj||'-'}</span>`;}},{h:'JK',f:r=>{const jk=r.JK||(SRIT.Repo.getById('KAMAR',r.KAMAR)||{}).JK;return jk==='L'?'Putra':jk==='P'?'Putri':'-';}},{h:'Posisi',k:'POSISI'},{h:'Status',f:r=>`<span class="badge-soft ${r.STATUS==='TERISI'?'st-HADIR':r.STATUS==='RUSAK'?'st-ALPA':'st-BELUM'}">${r.STATUS}</span>`},{h:'Penghuni',f:r=>SRIT.nm('ANAK',r.ANAK_ID)}],idPrefix:'TT',fields:[{k:'KAMAR',label:'Kamar',type:'select',col:12,options:()=>SRIT.Store.read('KAMAR').map(k=>({v:k.ID,t:k.NAME}))},{k:'KODE',label:'Kode'},{k:'JENJANG',label:'Jenjang',type:'select',options:[{v:'SRD',t:'SRD'},{v:'SRMP',t:'SRMP'},{v:'SRMA',t:'SRMA'}]},{k:'JK',label:'Jenis Kelamin',type:'select',options:[{v:'L',t:'Putra'},{v:'P',t:'Putri'}]},{k:'POSISI',label:'Posisi',type:'select',options:[{v:'ATAS',t:'ATAS'},{v:'BAWAH',t:'BAWAH'}]},{k:'STATUS',label:'Status',type:'select',options:[{v:'KOSONG',t:'KOSONG'},{v:'TERISI',t:'TERISI'},{v:'RUSAK',t:'RUSAK'}]}]},
-    {k:'WALI_ASUH',t:'Wali Asuh',managed:true,searchFields:['NAME'],
-      filters:[{k:'ASRAMA',label:'Asrama',options:()=>SRIT.Store.read('ASRAMA').map(a=>({v:a.ID,t:a.NAME}))},{k:'GEDUNG',label:'Gedung',options:()=>SRIT.Store.read('GEDUNG').map(g=>({v:g.ID,t:g.NAME}))},{k:'JENJANG',label:'Jenjang',options:[{v:'SRD',t:'SRD'},{v:'SRMP',t:'SRMP'},{v:'SRMA',t:'SRMA'}]},{k:'STATUS',label:'Status',options:[{v:'AKTIF',t:'AKTIF'},{v:'NONAKTIF',t:'NONAKTIF'}]}],
-      cols:[{h:'Nama',k:'NAME'},{h:'Asrama',f:r=>(SRIT.Repo.getById('ASRAMA',r.ASRAMA)||{}).NAME||'-'},{h:'Gedung',f:r=>(SRIT.Repo.getById('GEDUNG',r.GEDUNG)||{}).NAME||'-'},{h:'Jenjang',k:'JENJANG'},{h:'Anak Asuh',f:r=>SRIT.Store.read('ANAK').filter(a=>a.WALI_ASUH===r.ID).length},{h:'Status',f:r=>`<span class="badge-soft st-HADIR">${r.STATUS||'AKTIF'}</span>`}],idPrefix:'WA',fields:[{k:'NAME',label:'Nama',col:12,required:true},{k:'USER_ID',label:'User Akun (opsional)',type:'select',options:()=>[{v:'',t:'—'}].concat(SRIT.Store.read('USERS').map(u=>({v:u.ID,t:u.NAME})))},{k:'ASRAMA',label:'Asrama',type:'select',options:()=>SRIT.Store.read('ASRAMA').map(a=>({v:a.ID,t:a.NAME}))},{k:'GEDUNG',label:'Gedung',type:'select',options:()=>[{v:'',t:'—'}].concat(SRIT.Store.read('GEDUNG').map(g=>({v:g.ID,t:g.NAME})))},{k:'JENJANG',label:'Jenjang',type:'select',options:[{v:'SRD',t:'SRD'},{v:'SRMP',t:'SRMP'},{v:'SRMA',t:'SRMA'}]},{k:'HP',label:'No. HP'},{k:'STATUS',label:'Status',type:'select',options:[{v:'AKTIF',t:'AKTIF'},{v:'NONAKTIF',t:'NONAKTIF'}]}]},
-    {k:'WALI_ASRAMA',t:'Wali Asrama',managed:true,searchFields:['NAME'],
-      filters:[{k:'ASRAMA',label:'Asrama',options:()=>SRIT.Store.read('ASRAMA').map(a=>({v:a.ID,t:a.NAME}))},{k:'GEDUNG',label:'Gedung',options:()=>SRIT.Store.read('GEDUNG').map(g=>({v:g.ID,t:g.NAME}))},{k:'JENJANG',label:'Jenjang',options:[{v:'SRD',t:'SRD'},{v:'SRMP',t:'SRMP'},{v:'SRMA',t:'SRMA'}]},{k:'STATUS',label:'Status',options:[{v:'AKTIF',t:'AKTIF'},{v:'NONAKTIF',t:'NONAKTIF'}]}],
-      cols:[{h:'Nama',k:'NAME'},{h:'Asrama',f:r=>(SRIT.Repo.getById('ASRAMA',r.ASRAMA)||{}).NAME||'-'},{h:'Gedung',f:r=>(SRIT.Repo.getById('GEDUNG',r.GEDUNG)||{}).NAME||'-'},{h:'Jenjang',k:'JENJANG'},{h:'Status',f:r=>`<span class="badge-soft st-HADIR">${r.STATUS||'AKTIF'}</span>`}],idPrefix:'WR',fields:[{k:'NAME',label:'Nama',col:12,required:true},{k:'USER_ID',label:'User Akun (opsional)',type:'select',options:()=>[{v:'',t:'—'}].concat(SRIT.Store.read('USERS').map(u=>({v:u.ID,t:u.NAME})))},{k:'ASRAMA',label:'Asrama',type:'select',options:()=>SRIT.Store.read('ASRAMA').map(a=>({v:a.ID,t:a.NAME}))},{k:'GEDUNG',label:'Gedung',type:'select',options:()=>[{v:'',t:'—'}].concat(SRIT.Store.read('GEDUNG').map(g=>({v:g.ID,t:g.NAME})))},{k:'JENJANG',label:'Jenjang',type:'select',options:[{v:'SRD',t:'SRD'},{v:'SRMP',t:'SRMP'},{v:'SRMA',t:'SRMA'}]},{k:'STATUS',label:'Status',type:'select',options:[{v:'AKTIF',t:'AKTIF'},{v:'NONAKTIF',t:'NONAKTIF'}]}]},
-    {k:'DISTRIBUSI',t:'Pendistribusian Anak Asuh',custom:true}
+      cols:[{h:'Kode',k:'KODE'},{h:'Kamar',f:r=>(SRIT.Repo.getById('KAMAR',r.KAMAR)||{}).NAME||'-'},{h:'Jenjang',f:r=>{const jj=r.JENJANG||(SRIT.Repo.getById('KAMAR',r.KAMAR)||{}).JENJANG;return `<span class="badge-soft st-IZIN">${jj||'-'}</span>`;}},{h:'JK',f:r=>{const jk=r.JK||(SRIT.Repo.getById('KAMAR',r.KAMAR)||{}).JK;return jk==='L'?'Putra':jk==='P'?'Putri':'-';}},{h:'Posisi',k:'POSISI'},{h:'Status',f:r=>`<span class="badge-soft ${r.STATUS==='TERISI'?'st-HADIR':r.STATUS==='RUSAK'?'st-ALPA':'st-BELUM'}">${r.STATUS}</span>`},{h:'Penghuni',f:r=>SRIT.nm('ANAK',r.ANAK_ID)}],idPrefix:'TT',fields:[{k:'KAMAR',label:'Kamar',type:'select',col:12,options:()=>SRIT.Store.read('KAMAR').map(k=>({v:k.ID,t:k.NAME}))},{k:'KODE',label:'Kode'},{k:'JENJANG',label:'Jenjang',type:'select',options:[{v:'SRD',t:'SRD'},{v:'SRMP',t:'SRMP'},{v:'SRMA',t:'SRMA'}]},{k:'JK',label:'Jenis Kelamin',type:'select',options:[{v:'L',t:'Putra'},{v:'P',t:'Putri'}]},{k:'POSISI',label:'Posisi',type:'select',options:[{v:'ATAS',t:'ATAS'},{v:'BAWAH',t:'BAWAH'}]},{k:'STATUS',label:'Status',type:'select',options:[{v:'KOSONG',t:'KOSONG'},{v:'TERISI',t:'TERISI'},{v:'RUSAK',t:'RUSAK'}]}]}
   ],
-  _managed(body,t){
-    const esc=SRIT.Util.esc,tbl=t.k,S=this._ms||(this._ms={});
-    body.innerHTML=`<div class="alert alert-info d-flex flex-wrap gap-2 align-items-center justify-content-between py-2"><div style="font-size:13px"><i class="bi bi-info-circle"></i> Data <b>${esc(t.t)}</b> kini berada di <b>satu sheet Tenaga Kependidikan</b> (satu data dengan akun pengguna) dan dikelola di sana. Daftar ini otomatis diturunkan dari jabatan dan terhubung ke data Anak, Kamar, Kelompok Asuh, dan fitur lain, jadi di sini hanya ditampilkan.</div>
-      <button class="btn btn-primary btn-sm" id="kmGoUser"><i class="bi bi-person-badge"></i> Kelola di Tenaga Kependidikan</button></div>
-      <div class="card-srit p-3 mb-3"><div class="filter-bar">
-        <div style="flex:1;min-width:200px"><label class="form-label-sm">Cari</label><input class="form-control form-control-sm" id="kmQ" placeholder="Ketik nama\u2026" value="${esc(S.q||'')}"></div>
-        <div style="min-width:150px"><label class="form-label-sm">Status</label><select class="form-select form-select-sm" id="kmSt"><option value="">Semua</option><option ${S.st==='AKTIF'?'selected':''}>AKTIF</option><option ${S.st==='NONAKTIF'?'selected':''}>NONAKTIF</option></select></div>
-      </div></div>
-      <div class="card-srit p-0"><div class="table-responsive"><table class="table table-srit mb-0" id="kmTbl"></table></div></div>`;
-    const draw=()=>{
-      const q=(S.q||'').trim().toLowerCase(),users=SRIT.Store.read('USERS');
-      const rows=SRIT.Store.read(tbl).filter(r=>(!S.st||(r.STATUS||'AKTIF')===S.st)&&(!q||String(r.NAME||'').toLowerCase().indexOf(q)>=0)).sort((a,b)=>String(a.NAME||'').localeCompare(String(b.NAME||''),'id'));
-      $('#kmTbl').innerHTML=`<thead><tr><th>Nama</th><th>Asrama</th><th>Gedung</th><th>Jenjang</th>${tbl==='WALI_ASUH'?'<th>Anak Asuh</th>':''}<th>Akun login</th><th>Status</th></tr></thead><tbody>${
-        rows.map(r=>{const u=users.find(x=>x.ID===r.USER_ID),has=u&&u.AKUN!=='TIDAK'&&u.EMAIL;
-          return `<tr><td class="fw-semibold">${esc(r.NAME)}</td><td>${esc((SRIT.Repo.getById('ASRAMA',r.ASRAMA)||{}).NAME||'-')}</td><td>${esc((SRIT.Repo.getById('GEDUNG',r.GEDUNG)||{}).NAME||'-')}</td><td>${esc(r.JENJANG||'-')}</td>
-          ${tbl==='WALI_ASUH'?'<td>'+SRIT.Store.read('ANAK').filter(a=>a.WALI_ASUH===r.ID&&a.STATUS==='AKTIF').length+'</td>':''}
-          <td>${u?(has?'<span class="badge-soft st-HADIR">Punya akun</span>':'<span class="badge-soft st-BELUM">Belum punya akun</span>'):'<span class="badge-soft st-BELUM">Belum terdaftar</span>'}</td>
-          <td><span class="badge-soft ${(r.STATUS||'AKTIF')==='AKTIF'?'st-HADIR':'st-BELUM'}">${esc(r.STATUS||'AKTIF')}</span></td></tr>`;}).join('')||`<tr><td colspan="7" class="text-center text-muted-2 py-4">Belum ada data. Tambahkan lewat menu Tenaga Kependidikan.</td></tr>`}</tbody>`;
-    };
-    $('#kmQ').oninput=e=>{S.q=e.target.value;draw();};
-    $('#kmSt').onchange=e=>{S.st=e.target.value;draw();};
-    $('#kmGoUser').onclick=()=>{location.hash='#/user';};
-    draw();
-  },
   active:0,
   render(host){SRIT.UI.setPage('Struktur & Data Induk Asrama','Keasramaan / Data Induk');
     host.innerHTML=`<ul class="nav nav-pills flex-nowrap mb-3" id="kmTabs" style="overflow-x:auto">${this.tabs.map((t,i)=>`<li class="nav-item"><a class="nav-link ${i===this.active?'active':''} pointer text-nowrap" data-i="${i}">${t.t}</a></li>`).join('')}</ul><div id="kmAsuhChk"></div><div id="kmBody"></div>`;
     $$('#kmTabs a').forEach(a=>a.onclick=()=>{this.active=+a.dataset.i;this.render(host);});
     const t=this.tabs[this.active];
-    if(t.managed){this._managed($('#kmBody'),t);return;}
-    if(t.custom){this._asuhChk($('#kmAsuhChk'),host);this._distribusi($('#kmBody'),host);return;}
     regFeature('_km',{title:t.t,table:t.k,perm:'keasramaan-master',module:'keasramaan-master',idPrefix:t.idPrefix,searchFields:t.searchFields||['NAME'],filters:t.filters||[],cols:t.cols,fields:t.fields,onCreate:t.onCreate,afterUpdate:t.afterUpdate});
     SRIT.Features._km.render($('#kmBody'));
   },
@@ -12104,7 +12062,7 @@ SRIT.Features['keasramaan-master']={
       SRIT.Cache.invalidate('dash');SRIT.Cache.invalidate('livetv');
       D.sel.clear();D.last=-1;
       SRIT.Notify(ok+' anak didistribusikan ke '+wn+' dan otomatis masuk '+kn+(tolak?' · '+tolak+' ditolak: tanggal berlaku sebelum awal masa berjalan':''),tolak&&!ok?'err':'ok',6000);
-      this.render(host);
+      (host._ulang?host._ulang():this.render(host));
     };
     $('#dsWali',body).onchange=e=>{D.wali=e.target.value;D.sel=new Set();D.last=-1;info();step2();};
     info();step2();
@@ -12121,6 +12079,13 @@ SRIT.Features['keasramaan-master']={
   },
   destroy(){if(SRIT.Features._km)try{SRIT.Features._km.destroy();}catch(e){}}
 };
+
+// ===== Menu Distribusi Anak Asuh (dulu tab di Struktur & Data Induk; memakai izin yang sama)
+SRIT.Features.distribusi={render(host){
+  SRIT.UI.setPage('Distribusi Anak Asuh','Persiapan Awal / Distribusi Anak Asuh');
+  host.innerHTML='<div id="kmAsuhChk"></div><div id="kmBody"></div>';host._ulang=()=>this.render(host);
+  const km=SRIT.Features['keasramaan-master'];km._asuhChk($('#kmAsuhChk'),host);km._distribusi($('#kmBody'),host);
+}};
 </script>
 
 <script>__srit.n('View_Dokumen')</script>
@@ -17012,7 +16977,7 @@ SRIT.useFeature=function(route,fn){
   SRITLib.view(SRIT.LAZY[route]).then(go).catch(e=>SRIT.Notify('Menu gagal dimuat: '+((e&&e.message)||e),'err',6000));
 };
 SRIT.Router={
-  routes:['dashboard','pendampingan','anak','absensi','kegiatan','jadwal','jadwal-piket','jadwal-ibadah','daftar-hadir','jurnal-piket','dokumentasi','dokumen','bel','keasramaan','keasramaan-master','penghuni','peta','program','izin','izin-keluar','tamu','tatatertib','pelanggaran','pembinaan','insiden','asesmen-bpss','inspeksi','sarpras','kesehatan','refleksi','penilaian','gamifikasi','profiling','alert-center','analytics','laporan','user','jabatan','role','audit','settings','server'],
+  routes:['dashboard','pendampingan','distribusi','anak','absensi','kegiatan','jadwal','jadwal-piket','jadwal-ibadah','daftar-hadir','jurnal-piket','dokumentasi','dokumen','bel','keasramaan','keasramaan-master','penghuni','peta','program','izin','izin-keluar','tamu','tatatertib','pelanggaran','pembinaan','insiden','asesmen-bpss','inspeksi','sarpras','kesehatan','refleksi','penilaian','gamifikasi','profiling','alert-center','analytics','laporan','user','jabatan','role','audit','settings','server'],
   go(){
     const _nav=(this._nav=(this._nav||0)+1);
     let hash=location.hash.replace('#/','')||'live';
