@@ -663,7 +663,7 @@ a{text-decoration:none}
    ========================================================================= */
 window.SRIT = window.SRIT || {};
 /* V1.9.93 — versi & tanggal rilis paket ini (tampilan). WAJIB sama dengan APP_INFO_ di Config.gs dan nama cache di srit-app/sw.js; build.py memeriksanya. */
-SRIT.VERSION = { v: '3.3.0', tgl: '2026-12-21' };
+SRIT.VERSION = { v: '3.3.1', tgl: '2026-12-21' };
 const $=(s,r=document)=>r.querySelector(s);
 const $$=(s,r=document)=>[...r.querySelectorAll(s)];
 
@@ -17573,8 +17573,9 @@ SRIT.Router={
 /* ---- V3.3.0: layar lokasi di HP — satu halaman yang bisa digulir, huruf diperkecil ---- */
 
 #liveTvRoot.lv-mob.lk-one .lv-ftog,#liveTvRoot.lv-mob.lk-one .lv-tabs{display:none}
-#liveTvRoot.lv-mob.lk-one .lv-pg{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));align-content:start;gap:10px;padding:8px 12px calc(14px + env(safe-area-inset-bottom,0px));overflow-x:hidden;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+#liveTvRoot.lv-mob.lk-one .lv-pg{display:grid!important;grid-auto-rows:max-content;grid-template-columns:repeat(2,minmax(0,1fr));align-content:start;gap:10px;padding:8px 12px calc(14px + env(safe-area-inset-bottom,0px));overflow-x:hidden;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
 #liveTvRoot.lv-mob.lk-one .lv-pg>*{zoom:1!important}
+#liveTvRoot.lv-mob.lk-one .lv-sub{font-size:11.5px!important;margin-bottom:8px!important}
 #liveTvRoot.lv-mob.lk-one .lv-p{grid-column:1/-1!important;grid-row:auto!important;flex:none;min-height:0;padding:12px 14px}
 #liveTvRoot.lv-mob.lk-one .lk-k{grid-column:span 1!important;grid-row:auto!important;padding:10px 12px;min-height:0}
 #liveTvRoot.lv-mob.lk-one .lk-k.lv-wide{grid-column:1/-1!important}
