@@ -663,7 +663,7 @@ a{text-decoration:none}
    ========================================================================= */
 window.SRIT = window.SRIT || {};
 /* V1.9.93 — versi & tanggal rilis paket ini (tampilan). WAJIB sama dengan APP_INFO_ di Config.gs dan nama cache di srit-app/sw.js; build.py memeriksanya. */
-SRIT.VERSION = { v: '3.3.7', tgl: '2026-12-28' };
+SRIT.VERSION = { v: '3.3.8', tgl: '2026-12-28' };
 const $=(s,r=document)=>r.querySelector(s);
 const $$=(s,r=document)=>[...r.querySelectorAll(s)];
 
@@ -4566,6 +4566,32 @@ Object.assign(SRIT.Features.jadwal,{
       box.querySelectorAll('.pd-lihat').forEach(b=>{const j=n[b.dataset.nama]||0;b.innerHTML='<i class="bi bi-images"></i> '+(j?j+' foto hari ini':'Lihat foto');});
     }catch(e){}
   }
+  // V3.3.8: hapus foto kegiatan hari ini langsung dari kartu; server ikut membersihkan menu yang tersambung
+  async function hapusFoto(nama,box){
+    const esc=SRIT.Util.esc,hari=wib(Date.now()).tanggal;
+    const m=SRIT.Modal.open({title:'Hapus foto: '+esc(nama),body:'<div class="pd-load" role="status"><span class="pd-spin"></span> Memuat foto...</div>'});
+    const isi=m.el.querySelector('.modal-body'),kosong='<div class="text-center text-muted-2 py-3">Tidak ada foto kegiatan ini hari ini. Foto hari lain dapat dihapus di menu Foto Dokumentasi.</div>';
+    try{
+      let rows=[];
+      for(let page=1,pages=1;page<=Math.min(pages,5);page++){
+        const o=await SRIT.Server.call('apiDokList',{keg:nama,page,size:60,from:wib(Date.now()-864e5).tanggal,to:hari});pages=o.pages;
+        rows=rows.concat(o.rows.filter(x=>x.tanggal===hari&&x.kegiatan===nama));
+      }
+      if(!rows.length){isi.innerHTML=kosong;return;}
+      isi.innerHTML=rows.map(x=>`<div class="d-flex align-items-center gap-2 mb-2" data-id="${esc(x.id)}"><img alt="" style="width:72px;height:72px;object-fit:cover;border-radius:8px;background:var(--srit-hover)"><div class="flex-grow-1" style="min-width:0;font-size:13px"><b>${esc(x.jam)}</b><div class="text-muted-2">${esc(x.oleh)}</div></div><button class="btn btn-outline-danger btn-sm" data-del><i class="bi bi-trash"></i> Hapus</button></div>`).join('');
+      const baris=Array.from(isi.querySelectorAll('[data-id]'));
+      baris.forEach(el=>{const b=el.querySelector('[data-del]');b.onclick=async()=>{
+        if(!confirm('Hapus foto ini dari Dokumentasi dan menu yang tersambung? Tindakan ini tidak dapat dibatalkan.'))return;
+        b.disabled=true;b.innerHTML='<span class="spinner-border spinner-border-sm"></span> Menghapus...';
+        try{await SRIT.Server.call('apiDokDelete',el.dataset.id);el.remove();SRIT.Notify('Foto dihapus','ok');if(!isi.querySelector('[data-id]'))isi.innerHTML=kosong;if(box.isConnected)draw(box);}
+        catch(e){b.disabled=false;b.innerHTML='<i class="bi bi-trash"></i> Hapus';SRIT.Notify(e.message||'Gagal menghapus','err');}
+      };});
+      for(let i=0;i<baris.length;i+=8){
+        const t=await SRIT.Server.call('apiDokThumbs',baris.slice(i,i+8).map(el=>el.dataset.id));
+        baris.slice(i,i+8).forEach(el=>{if(t[el.dataset.id])el.querySelector('img').src=t[el.dataset.id];});
+      }
+    }catch(e){if(!isi.querySelector('[data-id]'))isi.innerHTML='<div class="text-danger">'+esc(e.message||'Gagal memuat foto')+'</div>';}
+  }
   async function unggah(input,r,nama){
     const files=Array.from(input.files||[]);input.value='';if(!files.length)return;
     let ok=0,pesan='';SRIT.Loading.show();
@@ -4583,7 +4609,8 @@ Object.assign(SRIT.Features.jadwal,{
   async function pasangCeklis(box,tampil){
     const me=akun(),jj=S.jj||'SEMUA',esc=SRIT.Util.esc,nmPeran=k=>(PERAN.find(p=>p[0]===k)||['',k])[1];
     const cards=Array.from(box.querySelectorAll('#pdList > .pd-card'));if(!cards.length||(!me.peran&&S.hari!==me.hari))return;
-    let data;try{data=await SRIT.Server.call('apiCeklisList',me.tgl);}catch(e){SRIT.Notify('Ceklis belum termuat: '+(e.message||''),'warn');return;}
+    const muat=cards.map(c=>{const m=document.createElement('div');m.className='pd-load';m.setAttribute('role','status');m.innerHTML='<span class="pd-spin" aria-hidden="true"></span> Memuat ceklis...';c.querySelector('.pd-body').appendChild(m);return m;});
+    let data;try{data=await SRIT.Server.call('apiCeklisList',me.tgl);muat.forEach(m=>m.remove());}catch(e){muat.forEach(m=>m.remove());SRIT.Notify('Ceklis belum termuat: '+(e.message||''),'warn');return;}
     if(!cards[0].isConnected)return;
     const prog=box.querySelector('#pdProg');
     const segar=card=>{const l=card.querySelector('.pd-late');if(l)l.hidden=!(card.dataset.st==='past'&&!card.classList.contains('done'));};
@@ -4603,19 +4630,20 @@ Object.assign(SRIT.Features.jadwal,{
       }
       const c=data.find(x=>x.jadwalId===r.ID&&x.peran===me.peran&&x.jenjang===jj);
       const el=document.createElement('label');el.className='pd-cek';
-      el.innerHTML='<input type="checkbox" class="visually-hidden"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none"><rect x="3.5" y="3.5" width="17" height="17" rx="4"/><path class="pd-ckp" d="M12 12"/></svg><span></span>';
+      el.innerHTML='<input type="checkbox" class="visually-hidden"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none"><rect x="3.5" y="3.5" width="17" height="17" rx="4"/><path class="pd-ckp" d="M12 12"/></svg><i class="pd-spin" aria-hidden="true"></i><span></span>';
       const inp=el.querySelector('input'),ket=el.querySelector('span'),ckp=el.querySelector('.pd-ckp');
       const tulis=x=>{
         const on=!!(x&&x.cek);inp.checked=on;card.classList.toggle('done',on);el.classList.toggle('on',on);
         ckp.setAttribute('d',on?'M8 12.5l3 3 5-6':'M12 12');
-        ket.textContent=on?'Selesai'+(x.via==='FOTO'?' (dari foto)':'')+' · '+x.oleh:'Tandai selesai';segar(card);
+        ket.textContent=on?'Selesai'+(x.via==='FOTO'?' (dari foto)':'')+' · '+x.oleh:'Tandai selesai';el._teks=ket.textContent;segar(card);
       };
       tulis(c);
       el.simpan=async(cek,via)=>{
-        inp.disabled=true;
+        inp.disabled=true;el.classList.add('busy');el.setAttribute('aria-busy','true');ket.textContent='Menyimpan ceklis...';
+        const lama=card.classList.contains('done'),teks=el._teks;
         try{const o=await SRIT.Server.call('apiCeklisSet',{tgl:me.tgl,jadwalId:r.ID,peran:me.peran,jenjang:jj,cek,via});tulis(Object.assign({cek},o));}
-        catch(e){inp.checked=!inp.checked;SRIT.Notify(e.message||'Ceklis gagal disimpan','err');}
-        inp.disabled=false;hitung();
+        catch(e){inp.checked=lama;ket.textContent=teks;SRIT.Notify(e.message||'Ceklis gagal disimpan','err');}
+        inp.disabled=false;el.classList.remove('busy');el.removeAttribute('aria-busy');hitung();
       };
       inp.onchange=()=>el.simpan(inp.checked,'MANUAL');
       body.appendChild(el);
@@ -4659,6 +4687,8 @@ Object.assign(SRIT.Features.jadwal,{
     '.pd-card.done .pd-st{display:none}.pd-ring{display:none}.pd-card.done .pd-ring{display:inline-flex}'+
     '.pd-act{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.pd-act .btn{flex:1;min-height:44px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;gap:8px}.pd-act .pd-absen{flex:1 1 100%}'+
     '.pd-cek{display:flex;align-items:center;gap:10px;width:100%;min-height:48px;margin:10px 0 0;padding:0 14px;box-sizing:border-box;border-radius:12px;border:1.5px solid var(--srit-primary);background:var(--srit-card);color:var(--srit-primary);font-size:14px;font-weight:700;cursor:pointer}'+
+    '.pd-spin{display:none;flex:none;width:20px;height:20px;border:3px solid rgba(128,128,128,.3);border-top-color:var(--srit-primary);border-radius:50%;animation:pdPutar .7s linear infinite}@keyframes pdPutar{to{transform:rotate(360deg)}}'+
+    '.pd-cek.busy{cursor:progress}.pd-cek.busy svg{display:none}.pd-cek.busy .pd-spin,.pd-load .pd-spin{display:inline-block}.pd-load{display:flex;align-items:center;gap:10px;min-height:48px;margin-top:10px;font-size:13px;color:var(--srit-text-2)}'+
     '.pd-cek.on{border:1px solid #86d4a3;background:#e8f6ee;color:#166534}.pd-cek:focus-within{outline:3px solid var(--srit-primary);outline-offset:2px}';
     document.head.appendChild(st);
   }
@@ -4689,6 +4719,10 @@ Object.assign(SRIT.Features.jadwal,{
       card.querySelector('.pd-ring').onclick=()=>card.classList.remove('open');
       if(SRIT.Auth.can('dokumentasi:CREATE'))bar.innerHTML=`<label class="btn btn-primary mb-0"><i class="bi bi-camera-fill"></i> Unggah foto<input type="file" accept="image/*" multiple hidden></label>`;
       if(SRIT.Auth.can('dokumentasi:VIEW'))bar.insertAdjacentHTML('beforeend',`<button class="btn btn-outline-secondary pd-lihat" data-nama="${esc(nama)}"><i class="bi bi-images"></i> Lihat foto</button>`);
+      if(SRIT.Auth.can('dokumentasi:VIEW')&&SRIT.Auth.can('dokumentasi:DELETE')){
+        bar.insertAdjacentHTML('beforeend','<button class="btn btn-outline-danger pd-hapus"><i class="bi bi-trash"></i> Hapus foto</button>');
+        bar.querySelector('.pd-hapus').onclick=()=>hapusFoto(nama,box);
+      }
       const inp=bar.querySelector('input');if(inp)inp.onchange=async()=>{
         inp.dataset.ok=0;await unggah(inp,r,nama);
         const ck=card.querySelector('.pd-cek');if(+inp.dataset.ok&&ck){ck.querySelector('input').checked=true;await ck.simpan(true,'FOTO');}
@@ -4730,9 +4764,22 @@ Object.assign(SRIT.Features.jadwal,{
     [['pdJj','jj'],['pdHr','hari'],['pdPr','peran'],['pdSf','shift']].forEach(a=>box.querySelector('#'+a[0]).onchange=e=>{S[a[1]]=e.target.value;draw(box);});
     draw(box);
   }
+  // V3.3.8: tab keterangan Manajemen Tugas (3W1H)
+  const W=[['1','WHO','Who is Responsible?','Siapa yang bertanggung jawab atau melaksanakan tugas? Menjelaskan personel, pembagian peran, kewenangan, dan tanggung jawab masing-masing.','bi-people'],
+    ['2','WHAT','What Needs to Be Done?','Apa yang harus dilakukan? Menjelaskan uraian tugas, aktivitas, pekerjaan, serta hasil atau target yang harus dicapai.','bi-list-check'],
+    ['3','WHEN','When Should It Be Done?','Kapan tugas dilaksanakan? Menjelaskan jadwal, waktu pelaksanaan, frekuensi, durasi, dan batas waktu penyelesaian pekerjaan.','bi-clock'],
+    ['4','HOW','How Should It Be Done?','Bagaimana tugas dilaksanakan? Menjelaskan mekanisme kerja, tahapan pelaksanaan, SOP, standar pelayanan, dan metode pelaporan.','bi-diagram-3']];
+  const info3w1h=()=>`<div class="card-srit p-3 mb-3 text-center"><div class="text-muted-2" style="font-size:12px;font-weight:700;letter-spacing:.5px">WHO – WHAT – WHEN – HOW</div><h5 class="my-1" style="font-weight:800">WORK MANAGEMENT PRINCIPLE</h5><div style="font-weight:600">Siapa melakukan apa, kapan, dan bagaimana?</div><div class="text-muted-2"><i>Who does what, when, and how?</i></div></div>
+    <div class="row g-2 mb-3">${W.map(w=>`<div class="col-12 col-md-6"><div class="card-srit p-3 h-100"><h6 class="section-title mb-2"><i class="bi ${w[4]} me-1"></i>${w[0]}. ${w[1]} – ${w[2]}</h6><div style="font-size:14px;line-height:1.55">${w[3]}</div></div></div>`).join('')}</div>
+    <div class="card-srit p-3 mb-3"><h6 class="section-title mb-2">TUJUAN PENERAPAN</h6><div style="font-size:14px;line-height:1.55">Mewujudkan pembagian tugas yang jelas, pelaksanaan pekerjaan yang terarah, koordinasi yang efektif, serta monitoring dan evaluasi yang terukur di lingkungan Sekolah Rakyat.</div></div>
+    <div class="card-srit p-3 text-center"><div class="text-muted-2" style="font-size:12px;font-weight:700">TAGLINE</div><div style="font-weight:700">Siapa melakukan apa, kapan, dan bagaimana?</div><div class="text-muted-2"><i>Who does what, when, and how?</i></div></div>`;
   SRIT.Features.pendampingan={render(host){
     SRIT.UI.setPage('Pendampingan Anak','Pendampingan Anak');
-    host.innerHTML='<div id="jdBody"></div>';pendamping(host.firstChild);
+    host.innerHTML='<ul class="nav nav-tabs mb-3"><li class="nav-item"><button type="button" class="nav-link active" data-pdtab="jdBody">Pendampingan</button></li><li class="nav-item"><button type="button" class="nav-link" data-pdtab="jd3w">Manajemen Tugas (3W1H)</button></li></ul><div id="jdBody"></div><div id="jd3w" hidden></div>';
+    host.querySelector('#jd3w').innerHTML=info3w1h();
+    const tabs=host.querySelectorAll('[data-pdtab]');
+    tabs.forEach(t=>t.onclick=()=>tabs.forEach(x=>{x.classList.toggle('active',x===t);host.querySelector('#'+x.dataset.pdtab).hidden=x!==t;}));
+    pendamping(host.querySelector('#jdBody'));
   }};
 })();
 </script>
