@@ -663,7 +663,7 @@ a{text-decoration:none}
    ========================================================================= */
 window.SRIT = window.SRIT || {};
 /* V1.9.93 — versi & tanggal rilis paket ini (tampilan). WAJIB sama dengan APP_INFO_ di Config.gs dan nama cache di srit-app/sw.js; build.py memeriksanya. */
-SRIT.VERSION = { v: '3.3.3', tgl: '2026-12-28' };
+SRIT.VERSION = { v: '3.3.4', tgl: '2026-12-28' };
 const $=(s,r=document)=>r.querySelector(s);
 const $$=(s,r=document)=>[...r.querySelectorAll(s)];
 
@@ -18837,6 +18837,71 @@ Object.assign(SRIT.LiveTV,{
     });
   }
 });
+
+/* V3.3.4 — slide HP "dasbor analitik": menimpa mp2..mp5 & mp9 */
+(()=>{const T=SRIT.LiveTV,E=x=>SRIT.Util.esc(x==null?'':String(x));
+const css=document.createElement('style');css.textContent=`.dt{width:100%;border-collapse:collapse;font-size:10px;text-align:center}.dt td,.dt th{padding:2px 1px;border-bottom:1px solid rgba(255,255,255,.08)}.dt td:first-child,.dt th:first-child{text-align:left}.dt small,.iz2 small{display:block;color:var(--mu);font-size:8.5px}.g3c{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}.g2c{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 10px}.iz2{display:flex;justify-content:space-between;gap:6px;font-size:10.5px;padding:2px 0;border-bottom:1px solid rgba(255,255,255,.08)}.tip{flex:none;font-size:10px;padding:5px 8px;border-left:3px solid #a78bfa;border-radius:6px;background:rgba(167,139,250,.13)}`;document.head.appendChild(css);
+const tb=(h,r)=>`<table class="dt"><tr>${h.map(x=>`<th>${x}</th>`).join('')}</tr>${r.map(x=>`<tr>${x.map(y=>`<td>${y}</td>`).join('')}</tr>`).join('')}</table>`;
+const tip=x=>x?`<div class="tip">${x}</div>`:'';
+Object.assign(T,{
+mp2(v){const {cs,t}=v,C=this.COL,S=f=>this.sum(cs,f),L=S(c=>c.jk==='L'?c.n:0),P=t.n-L;
+ let na=0,au=0;const wil={},um={};
+ cs.forEach(c=>{Object.entries(c.umur).forEach(([a,n])=>{na+=n;au+=a*n;const g=a<10?'≤9 th':a<13?'10–12 th':a<16?'13–15 th':'≥16 th';(um[g]=um[g]||{})[c.jj]=(um[g][c.jj]||0)+n;});Object.entries(c.wilayah).forEach(([w,n])=>wil[w]=(wil[w]||0)+n);});
+ const JJ=this.JJ.filter(j=>cs.some(c=>c.jj===j&&c.n));
+ const don=JJ.map(j=>{const l=S(c=>c.jj===j&&c.jk==='L'?c.n:0),p=S(c=>c.jj===j&&c.jk==='P'?c.n:0);return this.mC(j,'',`<center>${this.mRing(this.pc(p,l+p),C.P,l+p,'siswa')}<div>Pa ${l} · Pi ${p}</div></center>`);}).join('');
+ const kls=JJ.map(j=>{const o={};cs.filter(c=>c.jj===j).forEach(c=>Object.entries(c.kelas).forEach(([k,n])=>{(o[k]=o[k]||{L:0,P:0})[c.jk]+=n;}));return this.mC('Kelas '+j,'',tb(['','L','P','T'],Object.keys(o).sort((a,b)=>a.localeCompare(b,'id',{numeric:true})).map(k=>[E(k),o[k].L,o[k].P,o[k].L+o[k].P])));}).join('');
+ const wr=Object.entries(wil).sort((a,b)=>b[1]-a[1]),nm=s=>E(s.toLowerCase().replace(/\b\w/g,m=>m.toUpperCase()));
+ const half=Math.ceil(wr.length/2),col=a=>`<div>${a.map(([w,n])=>`<div class="iz2"><span>${nm(w)}</span><b>${n}</b></div>`).join('')}</div>`;
+ const top=wr.slice(0,5).reduce((s,x)=>s+x[1],0);
+ return this.mRow([this.mT('Total siswa',this.fn(t.n),this.filterLabel(),'#e8eefc'),this.mT('Putra',L,this.f1(this.pc(L,t.n))+'%',C.L),this.mT('Putri',P,this.f1(this.pc(P,t.n))+'%',C.P),this.mT('Usia rata-rata',na?this.f1(au/na):'–','tahun',C.sakit)],4)
+ +`<div class="g3c">${don}</div><div class="g3c">${kls}</div>`
+ +this.mC('Asal kecamatan','',wr.length?`<div class="g2c">${col(wr.slice(0,half))}${col(wr.slice(half))}</div>`:this.emp())
+ +this.mC('Usia per jenjang','',tb(['Usia',...JJ],['≤9 th','10–12 th','13–15 th','≥16 th'].filter(g=>um[g]).map(g=>[g,...JJ.map(j=>um[g][j]||0)])))
+ +tip(wr.length?`Lima kecamatan teratas: ${top} siswa (${this.f1(this.pc(top,t.n))}%).`:'');},
+mp3(v){const C=this.COL,K=this.kegData(v),{t}=v;
+ if(K.err||!K.list.length)return this.mC('Kehadiran','',this.emp(K.err?E(K.err):'Tidak ada kegiatan ber-absensi'));
+ const hm=this.lkHM(),today=!this.isHist(),segs=K.segs.filter(s=>s.on),map=new Map();
+ const isNow=k=>today&&k.jam<=hm&&(!k.jamSelesai||(k.jamSelesai>k.jam?hm<k.jamSelesai:true));
+ K.list.forEach(k=>{const o=map.get(k.nama)||map.set(k.nama,{nama:k.nama,jam:[],s:{}}).get(k.nama);if(!o.jam.includes(k.jam))o.jam.push(k.jam);Object.keys(k.seg||{}).forEach(x=>o.s[x]={...k.seg[x],jam:k.jam,now:isNow(k),up:today&&k.jam>hm});});
+ const rows=[...map.values()].filter(o=>segs.some(s=>o.s[s.key])).map(o=>{let H=0,N=0;
+  const c=segs.map(s=>{const z=o.s[s.key];if(!z)return '–';const rec=z.hadir+z.izin+z.sakit+z.alpa,box=z.now?'outline:2px solid #fff;outline-offset:-2px;':'';
+   if(!rec)return `<div style="${box}color:var(--mu)">${z.up?z.jam:'belum'}</div>`;H+=z.hadir;N+=z.n;const p=Math.round(this.pc(z.hadir,z.n));
+   return `<div style="${box}border-radius:3px;background:${p>=94?'#14532d':p>=90?'#713f12':'#7f1d1d'}">${p}</div>`;});
+  return [`${E(o.nama)}<small>${o.jam.join(' / ')}</small>`,...c,N?`<b>${this.f1(this.pc(H,N))}</b>`:'–'];});
+ const JC=this.JJ.filter(j=>segs.some(s=>s.jj===j)).map(j=>{const l=K.list.filter(k=>Object.keys(k.seg||{}).some(x=>x.startsWith(j+'|'))),now=l.filter(isNow).pop(),nx=l.find(k=>k.jam>hm);
+  return this.mC(j,'',`<small style="color:${C.hadir}">● Berlangsung</small><div><b>${now?E(now.nama):'–'}</b></div><small>${now&&now.jamSelesai?'s.d. '+now.jamSelesai:''}</small><div style="color:${C.sakit};font-size:9px">Berikutnya${nx?' · '+nx.jam:''}</div><div><b>${nx?E(nx.nama):'–'}</b></div>`);}).join('');
+ const has=t.hadir+t.izin+t.sakit+t.alpa,tile=(l,n,c)=>this.mT(l,this.fn(n),this.f1(this.pc(n,t.n))+'%',c);
+ return this.mRow([tile('Hadir',t.hadir,C.hadir),tile('Izin',t.izin,C.izin),tile('Sakit',t.sakit,C.sakit),tile('Alpa',t.alpa,C.alpa)],4)
+ +(today?`<div class="g3c">${JC}</div>`:'')
+ +this.mC('Semua kegiatan','% hadir',tb(['Kegiatan',...segs.map(s=>s.jj+'<br>'+(s.jk==='L'?'Pa':'Pi')),'Total'],rows),'tr')
+ +this.mC('Tren % hadir 7 hari','',this.cols(this.hadirPctSeries(v.cs,v.dates).map(x=>x==null?0:Math.round(x)),this.mLab(v.dates),C.hadir,{w:this.mW(),h:70}))
+ +tip(has&&K.low?`Terendah: ${E(K.low.k.nama)} (${this.f1(this.pc(K.low.tot.hadir,K.low.tot.n))}%).`:'');},
+mp4(v){const {p,cs,all,t,dates}=v,C=this.COL,ins=p.insiden||{kesehatan:{aktif:0,d30:0},list:[]},tr=this.trend(cs,dates).map(x=>x.sakit),d=t.sakit-(tr[tr.length-2]||0);
+ const sg=all.filter(c=>c.n&&this.inSel(c)).map(c=>({c,r:this.pc(c.att.sakit,c.n)})),mx=sg.slice().sort((a,b)=>b.r-a.r)[0];
+ return this.mRow([this.mT('Sakit hari ini',t.sakit,this.f1(this.pc(t.sakit,t.n))+'%',C.sakit),this.mT('Dari kemarin',(d>0?'+':'')+d,'anak',d>0?C.alpa:C.hadir),this.mT('Sakit 7 hari',this.sum(cs,c=>c.sakitUnik7),'orang',C.izin),this.mT('Kasus aktif',ins.kesehatan.aktif,ins.kesehatan.d30+' / 30 hr',C.alpa)],4)
+ +this.mC('Tren sakit 7 hari','',this.cols(tr,this.mLab(dates),C.sakit,{w:this.mW(),h:110}))
+ +this.mC('Tingkat sakit per segmen','',this.stack(sg.map(x=>({label:this.segName(x.c),parts:[{v:x.r,c:x.r>=5?C.alpa:C.sakit}],right:this.f1(x.r)+'%'})),Math.max(8,...sg.map(x=>x.r))))
+ +this.mC('Insiden ditangani','tanpa uraian',(ins.list||[]).length?tb(['Tanggal','Kejadian','Prioritas'],ins.list.map(i=>[SRIT.Util.fmtDateShort(i.tanggal).slice(0,6),E(i.kat),E(i.pri)])):this.emp('Tidak ada'),'tr')
+ +tip(mx&&mx.r?`Tingkat sakit tertinggi: ${this.segName(mx.c)} (${this.f1(mx.r)}%).`:'');},
+mp5(v){const {cs,all,dates}=v,C=this.COL,P=k=>this.sum(cs,c=>c.pel[k]),n=P('d30'),sg=all.filter(c=>c.n&&this.inSel(c)),mx=sg.slice().sort((a,b)=>b.pel.d30-a.pel.d30)[0];
+ return this.mRow([this.mT('Hari ini',P('hari'),P('d7')+' / 7 hr','#fb923c'),this.mT('30 hari',n,'kejadian','#fb923c'),this.mT('Berat',P('berat'),'30 hari',C.alpa),this.mT('Belum selesai',P('buka'),'proses',C.sakit)],4)
+ +this.mC('Tingkat pelanggaran 30 hari','',this.mDon([{v:P('ringan'),c:C.hadir,l:'Ringan'},{v:P('sedang'),c:C.sakit,l:'Sedang'},{v:P('berat'),c:C.alpa,l:'Berat'}],n,'kejadian'))
+ +this.mC('Tren 7 hari','',this.cols(dates.map((_,i)=>this.sum(cs,c=>c.pelTrend[i])),this.mLab(dates),'#fb923c',{w:this.mW(),h:95}))
+ +this.mC('Per segmen: ringan, sedang, berat','',this.stack(sg.map(c=>({label:this.segName(c),parts:[{v:c.pel.ringan,c:C.hadir},{v:c.pel.sedang,c:C.sakit},{v:c.pel.berat,c:C.alpa}],right:c.pel.d30})),Math.max(1,...sg.map(c=>c.pel.d30))))
+ +this.mC('Pembinaan','',tb(['Status','Jumlah'],[['Berjalan',this.sum(cs,c=>c.pem.aktif)],['Selesai',this.sum(cs,c=>c.pem.selesai)]]))
+ +tip(mx&&mx.pel.d30?`Terbanyak: ${this.segName(mx)}, ${mx.pel.d30} dari ${n} pelanggaran.`:'');},
+mp9(v){const Z=v.d.izin,C=this.COL;if(!Z||Z.error)return this.mC('Izin & Kepulangan','',this.emp('Data izin belum dapat dimuat'));
+ const rows=(Z.list||[]).filter(x=>(!this.fJJ||x.jj===this.fJJ)&&(!this.fJK||x.jk===this.fJK)),ct=s=>rows.filter(x=>x.status===s).length;
+ const out=rows.filter(x=>x.status==='BERANGKAT'||x.status==='TERLAMBAT').sort((a,b)=>(b.telat>0||!!b.telatTxt)-(a.telat>0||!!a.telatTxt)||String(a.kb).localeCompare(String(b.kb)));
+ const late=x=>x.telat||x.telatTxt,dt=s=>s?SRIT.Util.fmtDateShort(s).slice(0,6):'-',nl=out.filter(late).length;
+ const segs=v.all.filter(c=>c.n&&this.inSel(c)).map(c=>{const l=out.filter(x=>x.jj===c.jj&&x.jk===c.jk);return {label:this.segName(c),parts:[{v:l.filter(x=>!late(x)).length,c:'#5eead4'},{v:l.filter(late).length,c:C.alpa}],right:l.length};});
+ const li=out.map(x=>`<div class="iz2"><span><b>${E(x.nama)}</b><small>${E(x.jj)} ${E(x.kelas)}${x.wali?' · WA: '+E(x.wali):''}</small></span><span style="text-align:right;white-space:nowrap">${dt(x.tg)}<small style="color:${late(x)?C.alpa:C.izin}">${late(x)?'Telat '+(x.telatTxt||x.telat+' hr'):'kembali '+dt(x.kb)}</small></span></div>`).join('')||this.emp('Tidak ada yang di luar');
+ const iz=this.izBody(v),W={30:'30 hari',90:'90 hari',365:'1 tahun'}[this.izinWin]||'30 hari';
+ return this.mRow([this.mT('Menunggu',ct('MENUNGGU'),'persetujuan',C.sakit),this.mT('Disetujui',ct('DISETUJUI'),'belum berangkat',C.izin),this.mT('Di luar',out.length,this.f1(this.pc(out.length,v.t.n))+'%','#5eead4'),this.mT('Terlambat',nl,'belum kembali',C.alpa)],4)
+ +this.mC('Di luar per segmen','merah = terlambat',this.stack(segs,Math.max(1,...segs.map(s=>s.right))))
+ +this.mC('Sedang di luar · berangkat / kembali','',li,'tr g2')
+ +this.mC('Paling sering izin',`<span id="izCount">${iz.cnt}</span> · <span onclick="SRIT.LiveTV.cycleIzinWin()" style="color:var(--acc);font-weight:700">${W} ⟳</span>`,this.izTools()+`<div class="iz-list" id="izList">${iz.html}</div>`,'iz');}
+});})();
 </script>
 
 
