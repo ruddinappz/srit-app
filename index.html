@@ -663,7 +663,7 @@ a{text-decoration:none}
    ========================================================================= */
 window.SRIT = window.SRIT || {};
 /* V1.9.93 — versi & tanggal rilis paket ini (tampilan). WAJIB sama dengan APP_INFO_ di Config.gs dan nama cache di srit-app/sw.js; build.py memeriksanya. */
-SRIT.VERSION = { v: '3.3.2', tgl: '2026-12-21' };
+SRIT.VERSION = { v: '3.3.3', tgl: '2026-12-28' };
 const $=(s,r=document)=>r.querySelector(s);
 const $$=(s,r=document)=>[...r.querySelectorAll(s)];
 
@@ -18222,20 +18222,41 @@ SRIT.LiveTV={
     return `<div class="lk-rail" style="--n:${n}"><div class="ln"><i style="width:${fill}%"></i></div>${nodes}</div>`;
   },
   lkSegLabel(k){const a=k.split('|');return a[0]+' '+(a[1]==='L'?'Putra':'Putri');},
+  /* ---------- PORSI DAPUR: dikunci PORSI_JAM sebelum waktu makan ---------- */
+  PORSI_JAM:6,
+  lkBatas(t){return new Date(Date.parse(t+':00Z')-this.PORSI_JAM*3600000).toISOString().slice(0,16);},
+  /* rows seperti lkHuni, tetapi "o" = tidak dihitung porsinya pada jam makan tsb. null = data belum tersedia */
+  lkPorsi(v,jam){
+    const K=v.d.keamanan,m=this.lkMin(jam);if(!K||K.error||!K.porsi||m==null)return null;
+    const t=v.d.iso+'T'+String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0'),batas=this.lkBatas(t),seen={},lk={};
+    K.porsi.forEach(x=>{
+      if(seen[x.id]||(x.lapor&&x.lapor>batas)||x.dari>t)return;   // lapor setelah batas: tetap dihitung
+      if(x.pulang&&x.pulang<=t)return;                            // sudah kembali sebelum makan: dihitung
+      if(!(x.sampai>t||(x.jalan&&x.sampai<=batas)))return;        // dijadwalkan kembali sebelum makan: dihitung
+      seen[x.id]=1;lk[x.k]=(lk[x.k]||0)+1;
+    });
+    const rows=v.all.filter(c=>c.n>0).map(c=>{const o=Math.min(c.n,lk[c.jj+'|'+c.jk]||0);return {c,n:c.n,o,a:c.n-o};});
+    const T=rows.reduce((s,r)=>({n:s.n+r.n,o:s.o+r.o,a:s.a+r.a}),{n:0,o:0,a:0});T.rows=rows;T.batas=batas;return T;
+  },
+  lkBatasTxt(d,b){return (b.slice(0,10)<d.iso?'kemarin ':'')+b.slice(11);},
   /* ---------- DAPUR (per jenjang: lokasi makan tiap jenjang berbeda) ---------- */
   lkDapur1(v){
-    const d=v.d,E=SRIT.Util.esc,C=this.COL,H=this.lkHuni(v),gr=this.lkGroups(d,/makan/i);
+    const d=v.d,E=SRIT.Util.esc,C=this.COL,gr=this.lkGroups(d,/makan/i);let H=this.lkHuni(v);
     if(!H.rows.length)return this.lkP('Dapur & Ruang Makan','','',this.emp('Data peserta didik belum tersedia'),'c12');
     const jjs=this.JJ.filter(j=>H.rows.some(r=>r.c.jj===j)).concat([...new Set(H.rows.map(r=>r.c.jj).filter(j=>this.JJ.indexOf(j)<0))]);
     const foc=gr.find(o=>o.st==='now')||gr.find(o=>o.st==='next')||gr[gr.length-1];
     const fl=foc?(foc.st==='now'?'Makan sekarang':foc.st==='next'?'Makan berikutnya':'Makan terakhir'):'Makan';
+    const PF=foc?this.lkPorsi(v,foc.mulai):null;if(PF)H=PF;
+    const chip=gr.map(o=>{const p=this.lkPorsi(v,o.mulai);return p?`<span class="lv-b ${o===foc?'b-ok':'b-in'}">${E(o.nama)} ${E(o.mulai)} · ${this.fn(p.a)} porsi · batas lapor ${this.lkBatasTxt(d,p.batas)}</span>`:'';}).join(' ');
+    const info=`<div class="lv-sub" style="margin-top:10px;font-size:15px"><b>Ketentuan porsi:</b> izin yang diinput paling lambat ${this.PORSI_JAM} jam sebelum waktu makan tidak dihitung. Izin yang diinput kurang dari ${this.PORSI_JAM} jam sebelumnya tetap dihitung pada waktu makan itu. Izin menunggu persetujuan tetap dihitung; siswa yang sudah kembali sebelum makan langsung dihitung lagi.</div>`
+      +(chip?`<div style="margin-top:8px;display:flex;flex-wrap:wrap;gap:8px">${chip}</div>`:'<div class="lv-sub" style="margin-top:8px">Porsi per waktu makan belum dapat dihitung; angka di atas mengikuti siswa yang sedang di asrama.</div>');
     const fa=gr.filter(o=>o.abs&&o.n&&(o.st==='now'||o.st==='done')).pop();
     const per=j=>{const rs=H.rows.filter(r=>r.c.jj===j),n=rs.reduce((t,r)=>t+r.n,0),o=rs.reduce((t,r)=>t+r.o,0),a=n-o,
       put=rs.filter(r=>r.c.jk==='L').reduce((t,r)=>t+r.a,0),pri=rs.filter(r=>r.c.jk==='P').reduce((t,r)=>t+r.a,0);return {j,rs,n,o,a,put,pri};};
     const P=jjs.map(per);
-    const kp=P.map(x=>this.lkK('Porsi '+E(x.j),this.fn(x.a),'Putra '+this.fn(x.put)+' · Putri '+this.fn(x.pri)+(x.o?' · '+this.fn(x.o)+' di luar':''),C[x.j]||'#34d399',this.pc(x.a,x.n),'c3')).join('')
-      +this.lkK(fl,foc?E(foc.mulai):'–',foc?E(foc.nama)+' · total '+this.fn(H.a)+' porsi':'belum ada jadwal makan','#fb923c',null,'c3');
-    const rail=this.lkP('Alur makan hari ini','Setiap simpul = satu waktu makan; garis terisi = waktu yang sudah dilewati · angka gabungan semua jenjang','n = '+gr.length+' waktu makan',this.lkRail(gr,{unit:'sudah makan',empty:'Belum ada jadwal makan hari ini. Pastikan kegiatan bernama "Makan …" ada di Jadwal Rutin.'}),'c12');
+    const kp=P.map(x=>this.lkK('Porsi '+E(x.j),this.fn(x.a),'Putra '+this.fn(x.put)+' · Putri '+this.fn(x.pri)+(x.o?' · '+this.fn(x.o)+(PF?' tidak dihitung':' di luar'):''),C[x.j]||'#34d399',this.pc(x.a,x.n),'c3')).join('')
+      +this.lkK(fl,foc?E(foc.mulai):'–',foc?E(foc.nama)+' · total '+this.fn(H.a)+' porsi'+(PF?' · batas lapor '+this.lkBatasTxt(d,PF.batas):''):'belum ada jadwal makan','#fb923c',null,'c3');
+    const rail=this.lkP('Alur makan hari ini','Setiap simpul = satu waktu makan; garis terisi = waktu yang sudah dilewati · angka gabungan semua jenjang','n = '+gr.length+' waktu makan',this.lkRail(gr,{unit:'sudah makan',empty:'Belum ada jadwal makan hari ini. Pastikan kegiatan bernama "Makan …" ada di Jadwal Rutin.'})+info,'c12');
     const cls=P.length>=3?'c4':P.length===2?'c6':'c12';
     const pan=P.map(x=>{
       const col=C[x.j]||'#34d399';
@@ -18243,8 +18264,8 @@ SRIT.LiveTV={
       let mk=this.emp(fa?'Belum ada data makan jenjang ini':'Belum ada waktu makan yang diabsen');
       if(fa){const sg=['L','P'].map(k=>{const z=fa.seg[x.j+'|'+k];return z&&z.n?{l:k==='L'?'Putra':'Putri',n:z.n,a:z.hadir,c:C[k]}:null;}).filter(Boolean);
         if(sg.length)mk=`<div class="lv-sub" style="margin-bottom:10px;font-size:15px">Sudah makan · ${E(fa.nama)} (${E(fa.mulai)}) · garis putih = target 90%</div>`+this.lkHB(sg,90);}
-      const body=`<div class="lv-sub" style="margin-bottom:10px;font-size:15px">Porsi · isi = di asrama, jalur abu-abu = siswa aktif</div>${this.lkHB(por)}<div class="lk-sep"></div>${mk}`;
-      return this.lkP('Ruang makan '+E(x.j),this.fn(x.put)+' putra · '+this.fn(x.pri)+' putri di asrama','<b>'+this.fn(x.a)+'</b> porsi',body,cls,true).replace('<section class="lv-p','<section style="--lka:'+col+'" class="lv-p');
+      const body=`<div class="lv-sub" style="margin-bottom:10px;font-size:15px">Porsi · isi = dihitung, jalur abu-abu = siswa aktif</div>${this.lkHB(por)}<div class="lk-sep"></div>${mk}`;
+      return this.lkP('Ruang makan '+E(x.j),this.fn(x.put)+' putra · '+this.fn(x.pri)+' putri dihitung','<b>'+this.fn(x.a)+'</b> porsi',body,cls,true).replace('<section class="lv-p','<section style="--lka:'+col+'" class="lv-p');
     }).join('');
     return kp+rail+pan;
   },
