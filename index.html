@@ -663,7 +663,7 @@ a{text-decoration:none}
    ========================================================================= */
 window.SRIT = window.SRIT || {};
 /* V1.9.93 — versi & tanggal rilis paket ini (tampilan). WAJIB sama dengan APP_INFO_ di Config.gs dan nama cache di srit-app/sw.js; build.py memeriksanya. */
-SRIT.VERSION = { v: '3.3.6', tgl: '2026-12-28' };
+SRIT.VERSION = { v: '3.3.7', tgl: '2026-12-28' };
 const $=(s,r=document)=>r.querySelector(s);
 const $$=(s,r=document)=>[...r.querySelectorAll(s)];
 
@@ -1858,28 +1858,28 @@ SRIT.MENU=[
   {r:'program',t:'Program Pembinaan',i:'bi-stars'},
   {r:'jadwal-piket',t:'Jadwal Piket',i:'bi-shield-check'},
   {sec:'TAHAP 3 · PELAKSANAAN HARIAN'},
+  {r:'jurnal-piket',t:'Jurnal & Serah Terima Piket',i:'bi-journal-bookmark'},
   {r:'pendampingan',t:'Pendampingan Anak',i:'bi-chat-heart'},
   {r:'absensi',t:'Absensi Kehadiran',i:'bi-calendar-check'},
-  {r:'daftar-hadir',t:'Daftar Hadir & Tanda Terima',i:'bi-card-checklist'},
   {r:'dokumentasi',t:'Foto Dokumentasi',i:'bi-camera'},
   {r:'inspeksi',t:'Inspeksi Kamar',i:'bi-clipboard-check'},
   {r:'izin',t:'Izin & Kepulangan',i:'bi-box-arrow-right'},
   {r:'izin-keluar',t:'Izin Keluar',i:'bi-door-open'},
-  {r:'tamu',t:'Buku Kunjungan',i:'bi-person-heart'},
   {r:'kesehatan',t:'Manajemen Kesehatan',i:'bi-heart-pulse'},
   {r:'sarpras',t:'Monitoring Sarpras',i:'bi-tools'},
-  {r:'pelanggaran',t:'Kedisiplinan & Pelanggaran',i:'bi-exclamation-diamond'},
   {r:'pembinaan',t:'Jurnal Pengasuhan',i:'bi-journal-text'},
-  {r:'jurnal-piket',t:'Jurnal & Serah Terima Piket',i:'bi-journal-bookmark'},
+  {r:'tamu',t:'Buku Kunjungan',i:'bi-person-heart'},
+  {r:'daftar-hadir',t:'Format Daftar Hadir & Tanda Terima',i:'bi-card-checklist'},
   {sec:'TAHAP 4 · PENANGANAN KASUS'},
+  {r:'pelanggaran',t:'Kedisiplinan & Pelanggaran',i:'bi-exclamation-diamond'},
   {r:'insiden',t:'Manajemen Kasus',i:'bi-shield-exclamation'},
   {r:'asesmen-bpss',t:'Asesmen BPSS',i:'bi-clipboard2-check-fill'},
   {sec:'TAHAP 5 · EVALUASI & PERKEMBANGAN'},
-  {r:'refleksi',t:'Refleksi',i:'bi-arrow-repeat'},
   {r:'profiling',t:'Profiling Siswa',i:'bi-person-lines-fill'},
   {r:'penilaian',t:'Penilaian & Rapor',i:'bi-award'},
   {r:'gamifikasi',t:'Gamifikasi & Peringkat',i:'bi-trophy'},
   {r:'keasramaan',t:'Modul Operasional Lain',i:'bi-grid-3x3-gap'},
+  {r:'refleksi',t:'Refleksi',i:'bi-arrow-repeat'},
   {sec:'TAHAP 6 · ANALISIS & LAPORAN'},
   {r:'analytics',t:'Analisis Data',i:'bi-bar-chart-line'},
   {r:'laporan',t:'Laporan',i:'bi-file-earmark-text'},
@@ -2786,6 +2786,7 @@ SRIT.Features.dashboard={
       ${_al.length?`<div class="card-srit p-3 mb-3 d-flex align-items-center justify-content-between flex-wrap gap-2" style="border-left:4px solid var(--srit-warning)">
         <div><i class="bi bi-bell-fill text-warning me-1"></i> <b>${_al.length} peringatan</b> memerlukan perhatian — ${SRIT.Util.esc(_al[0].title)}${_al.length>1?' & lainnya':''}</div>
         <button class="btn btn-sm btn-outline-warning" onclick="location.hash='#/alert-center'">Lihat Pusat Peringatan</button></div>`:''}
+      ${d.jenjangLogin&&d.jenjangLogin.length?`<div class="mb-2"><span class="badge-soft st-IZIN"><i class="bi bi-mortarboard me-1"></i>Jenjang ${SRIT.Util.esc(d.jenjangLogin.join(', '))}</span></div>`:''}
       <!-- Filter tanggal & kegiatan -->
       <div class="card-srit p-3 mb-3"><div class="filter-bar align-items-end">
         <div><label class="form-label-sm">Tanggal</label><input type="date" class="form-control form-control-sm" id="dashDate" value="${d.iso}" max="${SRIT.Util.todayISO()}"></div>
@@ -2860,7 +2861,7 @@ SRIT.Features.dashboard={
     this.charts.push(new Chart($('#chTrend'),{type:'line',data:{labels:d.trend.map(t=>SRIT.Util.fmtDateShort(t.date)),datasets:[{label:'% Kehadiran',data:d.trend.map(t=>t.pct),borderColor:'#1c6ef2',backgroundColor:'rgba(28,110,242,.12)',fill:true,tension:.35,pointRadius:3}]},options:this._opt(true)}));
     this.charts.push(new Chart($('#chDonut'),{type:'doughnut',data:{labels:['Hadir','Izin','Sakit','Alpa','Belum'],datasets:[{data:[d.cur.HADIR,d.cur.IZIN,d.cur.SAKIT,d.cur.ALPA,d.cur.BELUM],backgroundColor:['#16a34a','#0ea5e9','#f59e0b','#dc2626','#94a3b8'],borderWidth:0}]},options:{plugins:{legend:{position:'bottom',labels:{boxWidth:12,font:{size:11}}}},cutout:'62%',maintainAspectRatio:false}}));
     // ---- filter tanggal & kegiatan (atas) ----
-    const bd0={sessions:SRIT.Api.getSessionsForDate(d.iso).map(s=>({id:s.id,label:s.jamMulai+' '+s.nama+(s.jenjang!=='SEMUA'?' ('+s.jenjang+')':'')+(s.jk!=='SEMUA'?' '+(s.jk==='L'?'Putra':'Putri'):'')+(s.kelas?' Kls '+s.kelas:'')}))};
+    const bd0={sessions:d.kegiatanHariIni.map(s=>({id:s.id,label:s.jamMulai+' '+s.nama+(s.jenjang!=='SEMUA'?' ('+s.jenjang+')':'')+(s.jk!=='SEMUA'?' '+(s.jk==='L'?'Putra':'Putri'):'')+(s.kelas?' Kls '+s.kelas:'')}))};
     const kegSel=$('#dashKeg');
     if(kegSel){
       kegSel.innerHTML='<option value="">Semua Kegiatan (status terkini)</option>'+bd0.sessions.map(s=>`<option value="${s.id}">${SRIT.Util.esc(s.label)}</option>`).join('');
