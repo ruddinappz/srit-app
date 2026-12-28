@@ -663,7 +663,7 @@ a{text-decoration:none}
    ========================================================================= */
 window.SRIT = window.SRIT || {};
 /* V1.9.93 — versi & tanggal rilis paket ini (tampilan). WAJIB sama dengan APP_INFO_ di Config.gs dan nama cache di srit-app/sw.js; build.py memeriksanya. */
-SRIT.VERSION = { v: '3.3.4', tgl: '2026-12-28' };
+SRIT.VERSION = { v: '3.3.6', tgl: '2026-12-28' };
 const $=(s,r=document)=>r.querySelector(s);
 const $$=(s,r=document)=>[...r.querySelectorAll(s)];
 
@@ -18860,20 +18860,26 @@ mp2(v){const {cs,t}=v,C=this.COL,S=f=>this.sum(cs,f),L=S(c=>c.jk==='L'?c.n:0),P=
  +tip(wr.length?`Lima kecamatan teratas: ${top} siswa (${this.f1(this.pc(top,t.n))}%).`:'');},
 mp3(v){const C=this.COL,K=this.kegData(v),{t}=v;
  if(K.err||!K.list.length)return this.mC('Kehadiran','',this.emp(K.err?E(K.err):'Tidak ada kegiatan ber-absensi'));
- const hm=this.lkHM(),today=!this.isHist(),segs=K.segs.filter(s=>s.on),map=new Map();
+ const hm=this.lkHM(),today=!this.isHist(),segs=K.segs.filter(s=>s.on);
  const isNow=k=>today&&k.jam<=hm&&(!k.jamSelesai||(k.jamSelesai>k.jam?hm<k.jamSelesai:true));
- K.list.forEach(k=>{const o=map.get(k.nama)||map.set(k.nama,{nama:k.nama,jam:[],s:{}}).get(k.nama);if(!o.jam.includes(k.jam))o.jam.push(k.jam);Object.keys(k.seg||{}).forEach(x=>o.s[x]={...k.seg[x],jam:k.jam,now:isNow(k),up:today&&k.jam>hm});});
- const rows=[...map.values()].filter(o=>segs.some(s=>o.s[s.key])).map(o=>{let H=0,N=0;
-  const c=segs.map(s=>{const z=o.s[s.key];if(!z)return '–';const rec=z.hadir+z.izin+z.sakit+z.alpa,box=z.now?'outline:2px solid #fff;outline-offset:-2px;':'';
-   if(!rec)return `<div style="${box}color:var(--mu)">${z.up?z.jam:'belum'}</div>`;H+=z.hadir;N+=z.n;const p=Math.round(this.pc(z.hadir,z.n));
-   return `<div style="${box}border-radius:3px;background:${p>=94?'#14532d':p>=90?'#713f12':'#7f1d1d'}">${p}</div>`;});
-  return [`${E(o.nama)}<small>${o.jam.join(' / ')}</small>`,...c,N?`<b>${this.f1(this.pc(H,N))}</b>`:'–'];});
+ const F=['n','hadir','izin','sakit','alpa'],list=[];
+ /* gabung per nama; sesi sama nama tetapi jam lain untuk segmen yang sama (mis. KBM pagi & siang) jadi baris sendiri */
+ K.list.forEach(k=>{const keys=Object.keys(k.seg||{});let o=list.find(r=>r.nama===k.nama&&keys.every(x=>!r.s[x]||r.s[x].jam===k.jam));
+  if(!o){o={nama:k.nama,jam:[],s:{}};list.push(o);}if(!o.jam.includes(k.jam))o.jam.push(k.jam);
+  keys.forEach(x=>{const z=o.s[x]||(o.s[x]={n:0,hadir:0,izin:0,sakit:0,alpa:0,jam:k.jam,now:false});F.forEach(f=>z[f]+=k.seg[x][f]||0);z.now=z.now||isNow(k);});});
+ const cell=z=>{const box=z.now?'outline:2px solid #fff;outline-offset:-2px;':'',rec=z.hadir+z.izin+z.sakit+z.alpa;
+  if(!rec)return `<div style="${box}color:var(--mu)">${z.n}</div>`;
+  const p=this.pc(z.hadir,z.n);
+  return `<div style="${box}white-space:nowrap"><b style="color:${p>=94?C.hadir:p>=90?C.sakit:C.alpa};font-size:11px">${z.hadir}</b><span style="font-size:9px;color:var(--mu)">/${z.n}</span></div>`;};
+ const rows=list.filter(o=>segs.some(s=>o.s[s.key])).map(o=>{const sum={n:0,hadir:0,izin:0,sakit:0,alpa:0,now:false};
+  const c=segs.map(s=>{const z=o.s[s.key];if(!z)return '';F.forEach(f=>sum[f]+=z[f]);return cell(z);});
+  return [`${E(o.nama)}<small>${o.jam.join(' / ')}</small>`,...c,cell(sum)];});
  const JC=this.JJ.filter(j=>segs.some(s=>s.jj===j)).map(j=>{const l=K.list.filter(k=>Object.keys(k.seg||{}).some(x=>x.startsWith(j+'|'))),now=l.filter(isNow).pop(),nx=l.find(k=>k.jam>hm);
   return this.mC(j,'',`<small style="color:${C.hadir}">● Berlangsung</small><div><b>${now?E(now.nama):'–'}</b></div><small>${now&&now.jamSelesai?'s.d. '+now.jamSelesai:''}</small><div style="color:${C.sakit};font-size:9px">Berikutnya${nx?' · '+nx.jam:''}</div><div><b>${nx?E(nx.nama):'–'}</b></div>`);}).join('');
  const has=t.hadir+t.izin+t.sakit+t.alpa,tile=(l,n,c)=>this.mT(l,this.fn(n),this.f1(this.pc(n,t.n))+'%',c);
  return this.mRow([tile('Hadir',t.hadir,C.hadir),tile('Izin',t.izin,C.izin),tile('Sakit',t.sakit,C.sakit),tile('Alpa',t.alpa,C.alpa)],4)
  +(today?`<div class="g3c">${JC}</div>`:'')
- +this.mC('Semua kegiatan','% hadir',tb(['Kegiatan',...segs.map(s=>s.jj+'<br>'+(s.jk==='L'?'Pa':'Pi')),'Total'],rows),'tr')
+ +this.mC('Semua kegiatan','hadir / total',tb(['Kegiatan',...segs.map(s=>s.jj+'<br>'+(s.jk==='L'?'Pa':'Pi')),'Total'],rows)+`<small style="display:block;font-size:9px;color:var(--mu)">Sebelum absen: jumlah anak. Sesudah: hadir/total.</small>`,'tr')
  +this.mC('Tren % hadir 7 hari','',this.cols(this.hadirPctSeries(v.cs,v.dates).map(x=>x==null?0:Math.round(x)),this.mLab(v.dates),C.hadir,{w:this.mW(),h:70}))
  +tip(has&&K.low?`Terendah: ${E(K.low.k.nama)} (${this.f1(this.pc(K.low.tot.hadir,K.low.tot.n))}%).`:'');},
 mp4(v){const {p,cs,all,t,dates}=v,C=this.COL,ins=p.insiden||{kesehatan:{aktif:0,d30:0},list:[]},tr=this.trend(cs,dates).map(x=>x.sakit),d=t.sakit-(tr[tr.length-2]||0);
