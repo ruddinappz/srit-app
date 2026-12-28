@@ -663,7 +663,7 @@ a{text-decoration:none}
    ========================================================================= */
 window.SRIT = window.SRIT || {};
 /* V1.9.93 — versi & tanggal rilis paket ini (tampilan). WAJIB sama dengan APP_INFO_ di Config.gs dan nama cache di srit-app/sw.js; build.py memeriksanya. */
-SRIT.VERSION = { v: '3.3.8', tgl: '2026-12-28' };
+SRIT.VERSION = { v: '3.3.9', tgl: '2026-12-28' };
 const $=(s,r=document)=>r.querySelector(s);
 const $$=(s,r=document)=>[...r.querySelectorAll(s)];
 
@@ -4775,7 +4775,7 @@ Object.assign(SRIT.Features.jadwal,{
     <div class="card-srit p-3 text-center"><div class="text-muted-2" style="font-size:12px;font-weight:700">TAGLINE</div><div style="font-weight:700">Siapa melakukan apa, kapan, dan bagaimana?</div><div class="text-muted-2"><i>Who does what, when, and how?</i></div></div>`;
   SRIT.Features.pendampingan={render(host){
     SRIT.UI.setPage('Pendampingan Anak','Pendampingan Anak');
-    host.innerHTML='<ul class="nav nav-tabs mb-3"><li class="nav-item"><button type="button" class="nav-link active" data-pdtab="jdBody">Pendampingan</button></li><li class="nav-item"><button type="button" class="nav-link" data-pdtab="jd3w">Manajemen Tugas (3W1H)</button></li></ul><div id="jdBody"></div><div id="jd3w" hidden></div>';
+    host.innerHTML='<ul class="nav nav-tabs nav-fill flex-nowrap mb-3"><li class="nav-item" style="min-width:0"><button type="button" class="nav-link active w-100 h-100 px-2" style="font-size:13px;line-height:1.3" data-pdtab="jdBody">Pendampingan</button></li><li class="nav-item" style="min-width:0"><button type="button" class="nav-link w-100 h-100 px-2" style="font-size:13px;line-height:1.3" data-pdtab="jd3w">Manajemen Tugas (3W1H)</button></li></ul><div id="jdBody"></div><div id="jd3w" hidden></div>';
     host.querySelector('#jd3w').innerHTML=info3w1h();
     const tabs=host.querySelectorAll('[data-pdtab]');
     tabs.forEach(t=>t.onclick=()=>tabs.forEach(x=>{x.classList.toggle('active',x===t);host.querySelector('#'+x.dataset.pdtab).hidden=x!==t;}));
