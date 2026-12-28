@@ -663,7 +663,7 @@ a{text-decoration:none}
    ========================================================================= */
 window.SRIT = window.SRIT || {};
 /* V1.9.93 — versi & tanggal rilis paket ini (tampilan). WAJIB sama dengan APP_INFO_ di Config.gs dan nama cache di srit-app/sw.js; build.py memeriksanya. */
-SRIT.VERSION = { v: '3.3.1', tgl: '2026-12-21' };
+SRIT.VERSION = { v: '3.3.2', tgl: '2026-12-21' };
 const $=(s,r=document)=>r.querySelector(s);
 const $$=(s,r=document)=>[...r.querySelectorAll(s)];
 
@@ -17583,9 +17583,11 @@ SRIT.Router={
 #liveTvRoot.lv-mob.lk-one .lk-ph2 h4{font-size:16px}#liveTvRoot.lv-mob.lk-one .lk-ph2 .lv-sub{font-size:11.5px}#liveTvRoot.lv-mob.lk-one .lk-ph2 .nn{font-size:11px;padding:2px 8px}
 #liveTvRoot.lv-mob.lk-one .lv-pb,#liveTvRoot.lv-mob.lk-one .lv-scroll{overflow:visible!important;max-height:none!important;flex:none!important}
 #liveTvRoot.lv-mob.lk-one .lk-gw{flex:none}#liveTvRoot.lv-mob.lk-one .lk-gw svg{flex:none;height:auto;max-height:180px}
-#liveTvRoot.lv-mob.lk-one .lk-heat .h{font-size:11px}#liveTvRoot.lv-mob.lk-one .lk-heat .r{font-size:13px}#liveTvRoot.lv-mob.lk-one .lk-heat .c{font-size:17px;min-height:46px}#liveTvRoot.lv-mob.lk-one .lk-heat .c small{font-size:10px}
+#liveTvRoot.lv-mob.lk-one .lk-heat{--hf:78px!important;grid-template-rows:auto!important;grid-auto-rows:minmax(48px,auto);gap:4px}
+#liveTvRoot.lv-mob.lk-one .lk-heat .r span{white-space:normal;line-height:1.15;overflow:visible}
+#liveTvRoot.lv-mob.lk-one .lk-heat .h{padding:2px 0 4px;font-size:11px}#liveTvRoot.lv-mob.lk-one .lk-heat .r{font-size:13px}#liveTvRoot.lv-mob.lk-one .lk-heat .c{font-size:17px;min-height:46px}#liveTvRoot.lv-mob.lk-one .lk-heat .c small{font-size:9.5px;line-height:1.2;text-align:center;padding:0 2px}
 #liveTvRoot.lv-mob.lk-one .lk-scale{font-size:11px;margin-top:8px}
-#liveTvRoot.lv-mob.lk-one .lk-hb{gap:10px}#liveTvRoot.lv-mob.lk-one .lk-hb .r{grid-template-columns:70px 1fr 84px;font-size:13px;gap:8px}#liveTvRoot.lv-mob.lk-one .lk-hb .tk{height:20px}#liveTvRoot.lv-mob.lk-one .lk-hb .vv{font-size:15px}#liveTvRoot.lv-mob.lk-one .lk-hb .vv small{font-size:11px}
+#liveTvRoot.lv-mob.lk-one .lk-hb{gap:10px}#liveTvRoot.lv-mob.lk-one .lk-hb .r{grid-template-columns:46px minmax(0,1fr) auto;font-size:13px;gap:8px}#liveTvRoot.lv-mob.lk-one .lk-hb .tk{height:20px}#liveTvRoot.lv-mob.lk-one .lk-hb .vv{font-size:15px;white-space:nowrap}#liveTvRoot.lv-mob.lk-one .lk-hb .vv small{font-size:11px}
 #liveTvRoot.lv-mob.lk-one .lk-rail .ln{top:36px}#liveTvRoot.lv-mob.lk-one .lk-node{padding:0 2px}#liveTvRoot.lv-mob.lk-one .lk-node .t{font-size:15px;line-height:22px;height:22px}#liveTvRoot.lv-mob.lk-one .lk-node .d{width:16px;height:16px;margin:6px auto 8px;border-width:2px}#liveTvRoot.lv-mob.lk-one .lk-node .nm{font-size:12px}#liveTvRoot.lv-mob.lk-one .lk-node .sm2,#liveTvRoot.lv-mob.lk-one .lk-node .sm{font-size:10px}#liveTvRoot.lv-mob.lk-one .lk-node .pc{font-size:20px;margin-top:6px}#liveTvRoot.lv-mob.lk-one .lk-node .pc small{font-size:11px}
 #liveTvRoot.lv-mob.lk-one .lk-li{font-size:14px;padding:9px 0;gap:8px}#liveTvRoot.lv-mob.lk-one .lk-li .a small{font-size:11.5px}#liveTvRoot.lv-mob.lk-one .lk-li .z{font-size:12px}
 #liveTvRoot.lv-mob.lk-one .lk-tg b{font-size:15px}#liveTvRoot.lv-mob.lk-one .lk-tg span{font-size:13px}
@@ -18176,7 +18178,7 @@ SRIT.LiveTV={
       if(!z)return '<div class="c na">–</div>';
       const a=(.07+Math.max(0,Math.min(1,z.k))*.66).toFixed(2);
       return `<div class="c ${c.tot?'tot':''}" style="background:rgba(${rgb},${a})">${z.t}${z.s?`<small>${z.s}</small>`:''}</div>`;}).join('')).join('');
-    return `<div class="lk-heat" style="grid-template-columns:${o.first||'200px'} repeat(${cols.length},minmax(0,1fr));grid-template-rows:auto repeat(${rows.length},minmax(44px,1fr))">${head}${body}</div>`+(o.scale?`<div class="lk-scale" style="--hr:${rgb}"><span>${o.scale[0]}</span><i></i><span>${o.scale[1]}</span></div>`:'');
+    return `<div class="lk-heat" style="--hf:${o.first||'200px'};--hn:${cols.length};grid-template-columns:var(--hf) repeat(var(--hn),minmax(0,1fr));grid-template-rows:auto repeat(${rows.length},minmax(44px,1fr))">${head}${body}</div>`+(o.scale?`<div class="lk-scale" style="--hr:${rgb}"><span>${o.scale[0]}</span><i></i><span>${o.scale[1]}</span></div>`:'');
   },
   /** batang horizontal: lebar jalur = n (sasaran), isi = a, garis putih = target (% dari n). rows [{l,n,a,c}] */
   lkHB(rows,thr,unit){
