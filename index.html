@@ -16,7 +16,7 @@
 <script>
 /* SRIT — diagnostik pemuatan: bila halaman tampak putih/kosong, tampilkan PENYEBABNYA di layar (juga di HP tanpa konsol). */
 window.__srit=(function(){
-  var S={errs:[],booted:false,cur:'Index',parts:[],t0:Date.now(),server:null},EXPECT={"JS_Lib": ["SRITLib"], "Lib_Bootstrap": ["bootstrap"], "JS_Util": ["SRIT", "SRIT.Util"], "JS_Brand": ["SRIT.BrandAsset"], "JS_Data": ["SRIT.LS", "SRIT.Server", "SRIT.Store", "SRIT.Repo", "SRIT.Cache", "SRIT.Sync", "SRIT.Audit"], "JS_UI": ["SRIT.Notify", "SRIT.Loading", "SRIT.Modal", "SRIT.SS", "SRIT.Import", "SRIT.Update", "SRIT.Telegram"], "JS_Auth": ["SRIT.Auth"], "JS_Api": ["SRIT.Api"], "JS_Theme": ["SRIT.Theme", "SRIT.Brand"], "JS_Shell": ["SRIT.UI", "SRIT.MENU", "SRIT.Features"], "View_Shared": ["simpleFeature", "regFeature", "SRIT.anakKet", "SRIT.anakRefSearch", "SRIT.Place"], "JS_Router": ["SRIT.Router"], "View_LiveTV": ["SRIT.LiveTV"], "View_Dashboard": ["SRIT.Features.dashboard"], "View_Anak": ["SRIT.Features.anak"], "View_Absensi": ["SRIT.Features.absensi"], "View_AbsensiKamera": ["SRIT.Features.absensi._showCamError"], "View_Jadwal": ["SRIT.Features.jadwal"], "View_Kegiatan": ["SRIT.Features.kegiatan"], "View_LaporanKinerja": ["SRIT.Features.lapkin"], "View_JadwalPiket": ["SRIT.Features.jadwal-piket"], "View_JadwalIbadah": ["SRIT.Features.jadwal-ibadah"], "View_DaftarHadir": ["SRIT.Features.daftar-hadir"], "View_Jabatan": ["SRIT.Features.jabatan"], "View_Role": ["SRIT.Features.role"], "View_Keasramaan": ["SRIT.Features.keasramaan", "SRIT.Features.ops-module"], "View_Sarpras": ["SRIT.Features.sarpras"], "View_Program": ["SRIT.Features.program"], "View_Izin": ["SRIT.Features.izin"], "View_IzinKeluar": ["SRIT.Features.izin-keluar"], "View_Tamu": ["SRIT.Features.tamu"], "View_TataTertib": ["SRIT.Features.tatatertib"], "View_Pelanggaran": ["SRIT.Features.pelanggaran"], "View_Pembinaan": ["SRIT.Features.pembinaan"], "View_Insiden": ["SRIT.Features.insiden"], "View_Inspeksi": ["SRIT.Features.inspeksi"], "View_Refleksi": ["SRIT.Features.refleksi"], "View_Penghuni": ["SRIT.Features.penghuni"], "View_Gamifikasi": ["SRIT.Features.gamifikasi"], "View_Peta": ["SRIT.Features.peta"], "View_Alert": ["SRIT.Features.alert-center"], "View_Audit": ["SRIT.Features.audit"]},CORE=["JS_Util", "JS_Data", "JS_UI", "JS_Auth", "JS_Api", "JS_Theme", "JS_Shell", "View_Shared", "JS_Router", "View_LiveTV"];
+  var S={errs:[],booted:false,cur:'Index',parts:[],t0:Date.now(),server:null},EXPECT={"JS_Lib": ["SRITLib"], "Lib_Bootstrap": ["bootstrap"], "JS_Util": ["SRIT", "SRIT.Util"], "JS_Brand": ["SRIT.BrandAsset"], "JS_Data": ["SRIT.LS", "SRIT.Server", "SRIT.Store", "SRIT.Repo", "SRIT.Cache", "SRIT.Sync", "SRIT.Audit"], "JS_UI": ["SRIT.Notify", "SRIT.Loading", "SRIT.Modal", "SRIT.SS", "SRIT.Import", "SRIT.Update", "SRIT.Telegram"], "JS_Auth": ["SRIT.Auth"], "JS_Api": ["SRIT.Api"], "JS_Theme": ["SRIT.Theme", "SRIT.Brand"], "JS_Shell": ["SRIT.UI", "SRIT.MENU", "SRIT.Features"], "View_Shared": ["simpleFeature", "regFeature", "SRIT.anakKet", "SRIT.anakRefSearch", "SRIT.Place"], "JS_Router": ["SRIT.Router"], "View_LiveTV": ["SRIT.LiveTV"], "View_Dashboard": ["SRIT.Features.dashboard"], "View_Anak": ["SRIT.Features.anak"], "View_Absensi": ["SRIT.Features.absensi"], "View_AbsensiKamera": ["SRIT.Features.absensi._showCamError"], "View_Jadwal": ["SRIT.Features.jadwal"], "View_Kegiatan": ["SRIT.Features.kegiatan"], "View_LaporanKinerja": ["SRIT.Features.lapkin"], "View_ProfilSaya": ["SRIT.Features.profil"], "View_JadwalPiket": ["SRIT.Features.jadwal-piket"], "View_JadwalIbadah": ["SRIT.Features.jadwal-ibadah"], "View_DaftarHadir": ["SRIT.Features.daftar-hadir"], "View_Jabatan": ["SRIT.Features.jabatan"], "View_Role": ["SRIT.Features.role"], "View_Keasramaan": ["SRIT.Features.keasramaan", "SRIT.Features.ops-module"], "View_Sarpras": ["SRIT.Features.sarpras"], "View_Program": ["SRIT.Features.program"], "View_Izin": ["SRIT.Features.izin"], "View_IzinKeluar": ["SRIT.Features.izin-keluar"], "View_Tamu": ["SRIT.Features.tamu"], "View_TataTertib": ["SRIT.Features.tatatertib"], "View_Pelanggaran": ["SRIT.Features.pelanggaran"], "View_Pembinaan": ["SRIT.Features.pembinaan"], "View_Insiden": ["SRIT.Features.insiden"], "View_Inspeksi": ["SRIT.Features.inspeksi"], "View_Refleksi": ["SRIT.Features.refleksi"], "View_Penghuni": ["SRIT.Features.penghuni"], "View_Gamifikasi": ["SRIT.Features.gamifikasi"], "View_Peta": ["SRIT.Features.peta"], "View_Alert": ["SRIT.Features.alert-center"], "View_Audit": ["SRIT.Features.audit"]},CORE=["JS_Util", "JS_Data", "JS_UI", "JS_Auth", "JS_Api", "JS_Theme", "JS_Shell", "View_Shared", "JS_Router", "View_LiveTV"];
   S.n=function(name){S.cur=name;S.parts.push(name);};
   function get(p){try{return p.split('.').reduce(function(o,k){return o==null?undefined:o[k];},window);}catch(e){return undefined;}}
   function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
@@ -1887,6 +1887,7 @@ SRIT.MENU=[
   {sec:'UTAMA'},
   {r:'dashboard',t:'Beranda',i:'bi-speedometer2'},
   {r:'alert-center',t:'Pusat Peringatan',i:'bi-bell'},
+  {r:'profil',t:'Profil Saya',i:'bi-person-badge'},
   {sec:'TAHAP 1 · PERSIAPAN AWAL'},
   {r:'jabatan',t:'Jabatan',i:'bi-briefcase'},
   {r:'user',t:'Tenaga Kependidikan',i:'bi-person-badge'},
@@ -1949,7 +1950,7 @@ SRIT.MENU=[
     SRIT.MENU.forEach(m=>{
       if(m.sec){ pendingSec=m.sec; secHasItem=false; no=0; return; }
       no++;
-      if(m.r!=='live'&&!SRIT.Auth.canModule(SRIT.permForRoute(m.r)))return;
+      if(m.r!=='live'&&m.r!=='profil'&&!SRIT.Auth.canModule(SRIT.permForRoute(m.r)))return;
       if(pendingSec&&!secHasItem){h+=`<div class="nav-section">${pendingSec}</div>`;secHasItem=true;}
       h+=`<div class="nav-link-srit" data-route="${m.r}"><i class="bi ${m.i}"></i><span>${no}. ${m.t}</span></div>`;
     });
@@ -5047,6 +5048,29 @@ const F={title:'Laporan Kinerja Harian',tab:'harian',month:'',edit:null,
 };
 SRIT.Features.lapkin=F;
 })();
+</script>
+
+<script>__srit.n('View_ProfilSaya')</script>
+<script>
+//# sourceURL=View_ProfilSaya.html
+SRIT.Features.profil={render(host){
+  SRIT.UI.setPage('Profil','Profil Saya');
+  const all=SRIT.Store.read('USERS'),me=SRIT.Auth.user||{},u=all.find(x=>x.ID===me.ID)||{};
+  const e=v=>String(v==null?'':v).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  const f=(k,n,type)=>`<label class="form-label small mb-1 mt-2">${n}</label><input class="form-control" type="${type||'text'}" name="${k}" value="${type?'':e(u[k])}"${type?' autocomplete="new-password"':''}>`;
+  const sel=(k,n,o)=>`<label class="form-label small mb-1 mt-2">${n}</label><select class="form-select" name="${k}">${[['','-']].concat(o).map(([v,t])=>`<option value="${e(v)}"${v===u[k]?' selected':''}>${e(t)}</option>`).join('')}</select>`;
+  host.innerHTML=`<div id="pfRoot"><div class="card-srit p-3 mb-2"><b class="d-block">Data diri</b>${f('NAME','Nama lengkap')}${f('NIP','NIP / NIK')}${sel('JK','Jenis kelamin',[['L','Laki-laki'],['P','Perempuan']])}${f('HP','No. HP / WhatsApp')}</div>
+  <div class="card-srit p-3 mb-2"><b class="d-block">Data SKP (untuk cetak laporan)</b>${f('PANGKAT','Pangkat / Gol. Ruang')}${f('JABATAN_SKP','Jabatan sesuai SKP')}${f('UNIT_KERJA','Unit kerja')}${f('PERIODE_SKP','Periode penilaian')}${f('DASAR_SK','Dasar (nomor dan isi SK)')}${sel('PENILAI_ID','Pejabat penilai kinerja',all.filter(x=>x.ID!==me.ID).map(x=>[x.ID,x.NAME]))}</div>
+  <div class="card-srit p-3 mb-2"><b class="d-block">Ganti kata sandi</b><div class="small text-muted-2">Kosongkan jika tidak ingin diganti.</div>${f('sandiLama','Kata sandi lama','password')}${f('sandiBaru','Kata sandi baru (minimal 8 karakter)','password')}${f('sandiUlang','Ulangi kata sandi baru','password')}</div>
+  <button class="btn btn-primary w-100 mb-3">Simpan profil</button></div>`;
+  const root=host.querySelector('#pfRoot'),btn=root.querySelector('button');
+  btn.onclick=async()=>{const d={};root.querySelectorAll('[name]').forEach(x=>d[x.name]=x.value);
+    if(d.sandiBaru!==d.sandiUlang)return SRIT.Notify('Ulangan kata sandi tidak sama','err');
+    delete d.sandiUlang;if(!d.sandiBaru){delete d.sandiBaru;delete d.sandiLama;}
+    btn.disabled=true;btn.textContent='Menyimpan…';
+    try{await SRIT.Server.call('apiProfilSaya',d);SRIT.Notify('Profil disimpan','ok');try{await SRIT.Sync.bootstrap();}catch(err){}this.render(host);}
+    catch(err){SRIT.Notify((err&&err.message)||'Gagal menyimpan','err',7000);btn.disabled=false;btn.textContent='Simpan profil';}};
+}};
 </script>
 
 
@@ -17274,7 +17298,7 @@ SRIT.useFeature=function(route,fn){
   SRITLib.view(SRIT.LAZY[route]).then(go).catch(e=>SRIT.Notify('Menu gagal dimuat: '+((e&&e.message)||e),'err',6000));
 };
 SRIT.Router={
-  routes:['dashboard','pendampingan','distribusi','anak','absensi','kegiatan','jadwal','jadwal-piket','jadwal-ibadah','daftar-hadir','jurnal-piket','lapkin','dokumentasi','dokumen','bel','keasramaan','keasramaan-master','penghuni','peta','program','izin','izin-keluar','tamu','tatatertib','pelanggaran','pembinaan','insiden','asesmen-bpss','inspeksi','sarpras','kesehatan','refleksi','penilaian','gamifikasi','profiling','alert-center','analytics','laporan','user','jabatan','role','audit','settings','server'],
+  routes:['dashboard','pendampingan','distribusi','anak','absensi','kegiatan','jadwal','jadwal-piket','jadwal-ibadah','daftar-hadir','jurnal-piket','lapkin','profil','dokumentasi','dokumen','bel','keasramaan','keasramaan-master','penghuni','peta','program','izin','izin-keluar','tamu','tatatertib','pelanggaran','pembinaan','insiden','asesmen-bpss','inspeksi','sarpras','kesehatan','refleksi','penilaian','gamifikasi','profiling','alert-center','analytics','laporan','user','jabatan','role','audit','settings','server'],
   go(){
     const _nav=(this._nav=(this._nav||0)+1);
     let hash=location.hash.replace('#/','')||'live';
@@ -17292,7 +17316,7 @@ SRIT.Router={
     let route=(hash==='ops-module')?'ops-module':(this.routes.includes(hash)?hash:'dashboard');
     // permission guard
     const permRoute=(route==='ops-module')?'keasramaan':route;
-    if(route!=='dashboard'&&!SRIT.Auth.canModule(SRIT.permForRoute(permRoute))){
+    if(route!=='dashboard'&&route!=='profil'&&!SRIT.Auth.canModule(SRIT.permForRoute(permRoute))){
       SRIT.Notify('Anda tidak memiliki akses ke modul ini','err');
       if(location.hash!=='#/dashboard')location.hash='#/dashboard';return;
     }
