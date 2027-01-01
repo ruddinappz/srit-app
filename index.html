@@ -634,14 +634,17 @@ a{text-decoration:none}
         <h1 class="page-title" id="pageTitle">Dashboard</h1>
         <div class="breadcrumb-mini" id="pageCrumb">SRIT / Dashboard</div>
       </div>
-      <button class="icon-btn" onclick="location.hash='#/live'" title="Live TV"><i class="bi bi-display"></i></button>
-      <button class="icon-btn" id="colorBtn" title="Atur warna" onclick="SRIT.Theme.openColors()"><i class="bi bi-palette"></i></button>
-      <button class="icon-btn" id="themeToggle" title="Tema"><i class="bi bi-moon-stars"></i></button>
-      <button class="icon-btn" id="updateApp" title="Perbarui aplikasi (muat ulang tampilan &amp; data dari awal)"><i class="bi bi-arrow-repeat"></i></button>
       <div class="dropdown">
-        <button class="icon-btn" data-bs-toggle="dropdown"><i class="bi bi-bell"></i></button>
-        <div class="dropdown-menu dropdown-menu-end p-2" style="width:280px">
-          <div class="fw-bold px-2 py-1" style="font-size:13px">Notifikasi</div>
+        <button class="icon-btn" data-bs-toggle="dropdown" title="Menu akun" aria-label="Menu akun"><i class="bi bi-person-badge"></i></button>
+        <div class="dropdown-menu dropdown-menu-end p-2" id="userMenu" style="width:260px;max-height:80vh;overflow:auto">
+          <style>#userMenu button.dropdown-item{display:flex;align-items:center;gap:12px;padding:10px;border-radius:8px}#userMenu button.dropdown-item::after{content:attr(data-l)}</style>
+          <button class="dropdown-item" data-l="Profil Saya" onclick="location.hash='#/profil'"><i class="bi bi-person-badge"></i></button>
+          <button class="dropdown-item" data-l="Live TV" onclick="location.hash='#/live'"><i class="bi bi-display"></i></button>
+          <button class="dropdown-item" data-l="Atur warna" id="colorBtn" onclick="SRIT.Theme.openColors()"><i class="bi bi-palette"></i></button>
+          <button class="dropdown-item" data-l="Ganti tema terang/gelap" id="themeToggle"><i class="bi bi-moon-stars"></i></button>
+          <button class="dropdown-item" data-l="Perbarui aplikasi" id="updateApp"><i class="bi bi-arrow-repeat"></i></button>
+          <div class="dropdown-divider"></div>
+          <div class="fw-bold px-2 py-1" style="font-size:13px"><i class="bi bi-bell"></i> Notifikasi</div>
           <div id="notifList"></div>
         </div>
       </div>
@@ -1887,7 +1890,6 @@ SRIT.MENU=[
   {sec:'UTAMA'},
   {r:'dashboard',t:'Beranda',i:'bi-speedometer2'},
   {r:'alert-center',t:'Pusat Peringatan',i:'bi-bell'},
-  {r:'profil',t:'Profil Saya',i:'bi-person-badge'},
   {sec:'TAHAP 1 · PERSIAPAN AWAL'},
   {r:'jabatan',t:'Jabatan',i:'bi-briefcase'},
   {r:'user',t:'Tenaga Kependidikan',i:'bi-person-badge'},
